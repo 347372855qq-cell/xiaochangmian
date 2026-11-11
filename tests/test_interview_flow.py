@@ -418,6 +418,22 @@ async def test_tts_atomic_cache() -> None:
         result2 = await tts.speak(text, "yunyang", 1.0, 0.0, timeout_s=2.0)
         check("tts/cache-hit", result2.state == "ready" and result2.cache == "hit" and result2.attempts == 0, f"cache={result2.cache} attempts={result2.attempts}")
 
+        concurrent = [f"并发缓存测试{i}。" for i in range(6)]
+        await asyncio.gather(
+            tts.pregen(concurrent[:3], "yunyang", 1.0, 0.0),
+            tts.pregen(concurrent[3:], "yunyang", 1.0, 0.0),
+        )
+        concurrent_paths = [
+            tts._cache_path(tts._clean(item), tts.VOICES["yunyang"]["id"], 1.0, 0.0)  # noqa: SLF001
+            for item in concurrent
+        ]
+        check(
+            "tts/concurrent-pregen",
+            all(path.exists() and path.stat().st_size >= tts.MIN_AUDIO_BYTES for path in concurrent_paths)
+            and not list(tts.AUDIO_DIR.glob("*.part")),
+            repr([(p.name, p.exists()) for p in concurrent_paths]),
+        )
+
         FakeCommunicate.mode = "slow"
         slow_text = "原子缓存超时测试。"
         slow_path = tts._cache_path(tts._clean(slow_text), tts.VOICES["yunyang"]["id"], 1.0, 0.0)  # noqa: SLF001
