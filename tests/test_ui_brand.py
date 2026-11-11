@@ -1,0 +1,459 @@
+"""T08 — brand contract: exact strings, icons, brand page, and a real-browser check.
+
+Two layers, both task-owned:
+
+1. **Static** — reads the shipped files and asserts the exact brand slot values from
+   ``docs/brand/final/brand-spec.md``: titles/meta/OG/icon links, both lockups in
+   ``index.html`` (setup + history), all three kickers, the share footer, the copy-only
+   ``share.js`` / ``app.js`` literals, the brand page sections and claim wording, the
+   no-pricing guard, PNG dimensions parsed from IHDR, the ICO directory sizes, the launcher
+   rename, and README naming. Old-brand leftovers are rejected where the clean-cut policy
+   (``S16``) says they must be gone.
+
+2. **Browser** — serves ``web/`` from a private ``ThreadingHTTPServer`` and opens
+   ``/brand.html`` in headless Edge at 1280x900 and 1920x1080 (via ``tests/cdp.py``):
+   rendered ``h1``/slogan/sections/CTA/footer, no horizontal overflow, no JavaScript errors,
+   no ``<script>`` on the page, plus HTTP 200 for the three icon assets. The setup page is
+   opened from the same static server and checked for the new lockup/kicker/slogan/about
+   link; its JS errors are **not** asserted because the static server has no ``/api`` routes
+   (``tests/e2e.py`` covers the real server).
+
+Run from the project root:
+
+    python tests/test_ui_brand.py
+
+Exit code 0 = every check passed. No network, no API key, no microphone.
+"""
+from __future__ import annotations
+
+import asyncio
+import re
+import struct
+import sys
+import threading
+import urllib.request
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+FINAL = ROOT / "docs" / "brand" / "final"
+sys.path.insert(0, str(ROOT / "tests"))
+
+for stream in (sys.stdout, sys.stderr):
+    try:
+        stream.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to GBK
+    except (AttributeError, ValueError):
+        pass
+
+RESULTS: list[tuple[str, bool, str]] = []
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    RESULTS.append((name, bool(cond), detail))
+    print(("[PASS] " if cond else "[FAIL] ") + name + (f" — {detail}" if detail else ""))
+    return bool(cond)
+
+
+# ---------------------------------------------------------------------------
+# Canonical strings — must equal docs/brand/final/brand-spec.md §2
+# ---------------------------------------------------------------------------
+BRAND_ZH = "有谱"
+BRAND_EN = "YOUPU"
+MARK_GLYPH = "谱"
+SLOGAN = "心里有谱，上场不慌。"
+DESCRIPTOR = "语音模拟面试与复盘"
+META_DESC = (
+    "有谱：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，"
+    "练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。"
+)
+INDEX_TITLE = "有谱 · 语音模拟面试与复盘"
+INDEX_KICKER = "YOUPU · 语音模拟面试与复盘"
+HISTORY_KICKER = "YOUPU · 面试记录"
+SHARE_TITLE = "有谱 · 面试复盘"
+SHARE_KICKER = "YOUPU · 面试复盘"
+REPORT_HEADER = "# 有谱复盘"
+SHEET_TOP = "有谱 · 面试复盘"
+FOOTER_LOCKUP = "有谱 YOUPU"
+END_CARD = "这一场，记在谱上了。"
+ABOUT_LINK = "关于有谱"
+DISCLAIMER = "训练参考，不是能力判定"
+
+# Claims that must appear verbatim on the brand page (brand-spec §6).
+PRIVACY_CLAIMS = (
+    "录音只在本机转写，不上传。",
+    "录音只在内存里转写，不落盘。",
+    "不用注册，也没有云端账号。",
+    "面试记录、题库和复盘存在本机 SQLite。",
+    "Key 只保存在本机 data/settings.json。",
+    "回答文字会发给你自己配置的模型服务，用来追问和评分。",
+    "面试官语音由在线语音服务合成，合成结果缓存在本机。",
+    "不是 100% 离线。",
+)
+FORBIDDEN_CLAIMS = (
+    "完全离线",
+    "录音绝不上传",
+    "绝对安全",
+    "云端同步",
+    "自动备份",
+    "没有任何人能看到",
+    "保证提升",
+    "包过",
+)
+PRICING_VOCAB = ("¥", "￥", "价格", "定价", "购买", "订阅", "支付", "套餐")
+SPEC_SLOTS = (
+    ("S1 BRAND_ZH", BRAND_ZH),
+    ("S2 BRAND_EN", BRAND_EN),
+    ("S3 SLOGAN", SLOGAN),
+    ("S4 MARK_GLYPH", MARK_GLYPH),
+    ("S5 POSITIONING", "一场真实的模拟面试，加一份能改的复盘。"),
+    ("S6 INDEX_TITLE", INDEX_TITLE),
+    ("S7 INDEX_KICKER", INDEX_KICKER),
+    ("S7b HISTORY_KICKER", HISTORY_KICKER),
+    ("S9 SHARE_TITLE", SHARE_TITLE),
+    ("S10 SHARE_KICKER", "YOUPU · 面试复盘 · ${date}"),
+    ("S11 SHARE_TAB", "有谱 · ${role} · 面试复盘"),
+    ("S12 FOOTER_LOCKUP", FOOTER_LOCKUP),
+    ("S13 REPORT_HEADER", REPORT_HEADER),
+    ("S14 SHEET_TOP", SHEET_TOP),
+    ("S15 DISCLAIMER", DISCLAIMER),
+    ("S17 END_CARD", END_CARD),
+    ("S18 ABOUT_LINK", ABOUT_LINK),
+)
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def strip_html_comments(text: str) -> str:
+    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or len(data) < 24:
+        return (0, 0)
+    return struct.unpack(">II", data[16:24])
+
+
+def ico_sizes(path: Path) -> set[tuple[int, int]]:
+    data = path.read_bytes()
+    if len(data) < 6:
+        return set()
+    reserved, kind, count = struct.unpack("<HHH", data[:6])
+    if (reserved, kind) != (0, 1):
+        return set()
+    sizes = set()
+    for index in range(count):
+        entry = 6 + 16 * index
+        if entry + 2 > len(data):
+            return set()
+        width, height = data[entry], data[entry + 1]
+        sizes.add((width or 256, height or 256))
+    return sizes
+
+
+# ---------------------------------------------------------------------------
+# 1. Static contract
+# ---------------------------------------------------------------------------
+def static_checks() -> None:
+    index = read(WEB / "index.html")
+    visible_index = strip_html_comments(index)
+    share = read(WEB / "share.html")
+    share_js = read(WEB / "share.js")
+    app_js = read(WEB / "app.js")
+    brand = read(WEB / "brand.html")
+    spec = read(FINAL / "brand-spec.md")
+    readme = read(ROOT / "README.md")
+
+    # --- index head ---
+    check("index/title", f"<title>{INDEX_TITLE}</title>" in index, INDEX_TITLE)
+    check("index/meta-description", f'<meta name="description" content="{META_DESC}"' in index)
+    check("index/meta-length", 60 <= len(META_DESC) <= 140, f"{len(META_DESC)} chars")
+    check("index/theme-color", '<meta name="theme-color" content="#f3efe7" />' in index)
+    for prop, value in (
+        ("og:type", "website"),
+        ("og:site_name", BRAND_ZH),
+        ("og:title", INDEX_TITLE),
+        ("og:description", META_DESC),
+        ("og:locale", "zh_CN"),
+    ):
+        check(f"index/{prop}", f'<meta property="{prop}" content="{value}"' in index)
+    check("index/no-og-image", "og:image" not in index, "no stable absolute URL for a local app")
+    check("index/favicon-link", '<link rel="icon" href="/favicon.ico" sizes="any" />' in index)
+    check("index/icon-192", 'sizes="192x192" href="/icon-192.png"' in index)
+    check("index/icon-512", 'sizes="512x512" href="/icon-512.png"' in index)
+    check("index/apple-touch", 'rel="apple-touch-icon" href="/icon-192.png"' in index)
+
+    # --- lockups (setup + history) ---
+    check("index/brand-mark-count", index.count(f'<span class="brand-mark">{MARK_GLYPH}</span>') == 2)
+    check("index/brand-text-count", index.count(f'<div class="brand-text"><b>{BRAND_ZH}</b></div>') == 2)
+    check(
+        "index/no-old-mark",
+        '<span class="brand-mark">面</span>' not in visible_index,
+        "interviewer avatar stays 面 on purpose; the brand mark does not",
+    )
+
+    # --- setup + history mastheads ---
+    check("index/kicker", f'<div class="mast-kicker">{INDEX_KICKER}</div>' in index)
+    check("index/history-kicker", f'<div class="mast-kicker">{HISTORY_KICKER}</div>' in index)
+    check("index/h1", f"<h1>{DESCRIPTOR}</h1>" in index)
+    check("index/slogan", f'<p class="mast-dek">{SLOGAN}</p>' in index)
+    check("index/about-link", f'<a href="/brand.html">{ABOUT_LINK}</a>' in index)
+    check("index/end-card", f"<h2>{END_CARD}</h2>" in index)
+    check("index/disclaimer", f'<div class="tape-card-foot">{DISCLAIMER}</div>' in index)
+    check(
+        "index/history-hooks",
+        all(
+            token in index
+            for token in (
+                'id="screen-history"',
+                'id="btn-history-back"',
+                'id="history-trend"',
+                'id="history-list"',
+            )
+        ),
+    )
+    check("index/no-old-name", "面镜" not in visible_index and "MIRROR INTERVIEW" not in index)
+
+    # --- share page ---
+    check("share/title", f"<title>{SHARE_TITLE}</title>" in share)
+    check("share/meta-description", f'<meta name="description" content="{META_DESC}"' in share)
+    check("share/kicker", f'<div class="mast-kicker" id="mast-kicker">{SHARE_KICKER}</div>' in share)
+    check("share/footer-lockup", f'<span><a href="brand.html">{FOOTER_LOCKUP}</a></span>' in share)
+    check("share/disclaimer", DISCLAIMER in share)
+    check(
+        "share/hooks",
+        all(
+            token in share
+            for token in (
+                'id="mast-kicker"',
+                'id="report-title"',
+                'id="report-dek"',
+                'id="content"',
+                'id="reading-progress"',
+                'href="share.css"',
+                'src="share.js"',
+            )
+        ),
+    )
+    check("share/no-old-name", "面镜" not in strip_html_comments(share) and "MIRROR INTERVIEW" not in share)
+
+    # --- copy-only JS literals (no logic assertion beyond the untouched contract) ---
+    check(
+        "share.js/kicker-literal",
+        "`YOUPU · 面试复盘 · ${dateText(session.created_at)}`" in share_js,
+        "S10 with the date suffix preserved",
+    )
+    check(
+        "share.js/tab-title",
+        "document.title = `有谱 · ${role} · 面试复盘`;" in share_js,
+        "S11",
+    )
+    check("share.js/no-old-brand", "MIRROR INTERVIEW" not in share_js and "面镜 · 面试复盘`" not in share_js)
+    check("app.js/markdown-header", app_js.count(f'["{REPORT_HEADER}", ""]') == 2, "v1 + v2 paths")
+    check("app.js/sheet-top", f"<span>{SHEET_TOP}</span>" in app_js)
+    check("app.js/no-old-strings", "# 面镜复盘" not in app_js and "<span>面镜 · 面试复盘</span>" not in app_js)
+    check("app.js/report-paths-intact", "reportToMarkdown" in app_js and "reportMarkdownV2" in app_js)
+
+    # --- brand page ---
+    check("brand/one-h1", brand.count("<h1") == 1 and f"<h1>{BRAND_ZH}</h1>" in brand)
+    check("brand/title", f"<title>{INDEX_TITLE}</title>" in brand)
+    check("brand/meta-description", f'<meta name="description" content="{META_DESC}"' in brand)
+    check("brand/kicker", f'<div class="mast-kicker">{INDEX_KICKER}</div>' in brand)
+    check("brand/slogan", f'<p class="dek brand-slogan">{SLOGAN}</p>' in brand)
+    check("brand/positioning", "一场真实的模拟面试，加一份能改的复盘。" in brand)
+    check(
+        "brand/sections",
+        all(f'id="{anchor}"' in brand for anchor in ("positioning", "how-it-works", "privacy", "disclaimer")),
+    )
+    check(
+        "brand/section-heads",
+        all(title in brand for title in ("怎么练", "哪些在本机，哪些会联网", "这是练习，不是招聘")),
+    )
+    check("brand/cta", '<a class="hero-cta" href="/">' in brand)
+    check("brand/footer", f"<span>{FOOTER_LOCKUP}</span>" in brand)
+    check("brand/disclaimer", DISCLAIMER in brand)
+    check("brand/no-script", "<script" not in brand, "renders without JavaScript")
+    check("brand/no-external-url", "http://" not in brand and "https://" not in brand)
+    for claim in PRIVACY_CLAIMS:
+        check(f"brand/claim::{claim[:12]}", claim in brand)
+    for claim in FORBIDDEN_CLAIMS:
+        check(f"brand/forbidden::{claim}", claim not in brand)
+    for token in PRICING_VOCAB:
+        check(f"brand/no-pricing::{token}", token not in brand)
+    check("brand/no-old-name", "面镜" not in brand and "MIRROR INTERVIEW" not in brand)
+
+    # --- icons: true dimensions, multi-size ICO, committed generator ---
+    check("icons/spec", (FINAL / "brand-spec.md").exists() and (FINAL / "copy-inventory.md").exists())
+    check("icons/192", png_size(WEB / "icon-192.png") == (192, 192), str(png_size(WEB / "icon-192.png")))
+    check("icons/512", png_size(WEB / "icon-512.png") == (512, 512), str(png_size(WEB / "icon-512.png")))
+    sizes = ico_sizes(WEB / "favicon.ico")
+    check(
+        "icons/ico-sizes",
+        sizes == {(16, 16), (32, 32), (64, 64), (128, 128), (256, 256)},
+        str(sorted(sizes)),
+    )
+    check("icons/favicon-bytes", (WEB / "favicon.ico").stat().st_size > 500)
+    check("icons/generator", (FINAL / "make_icons.py").exists())
+    check("icons/preview", png_size(FINAL / "icon-preview.png")[0] > 400)
+    check("icons/brand-page-shot", (FINAL / "brand-page.png").stat().st_size > 20_000)
+
+    # --- launchers + README naming ---
+    start = ROOT / "启动有谱.bat"
+    stop = ROOT / "停止有谱.bat"
+    check("launch/new-names", start.exists() and stop.exists())
+    check("launch/old-names-gone", not (ROOT / "启动面镜.bat").exists() and not (ROOT / "停止面镜.bat").exists())
+    raw = start.read_bytes()
+    check("launch/crlf", raw.count(b"\n") == raw.count(b"\r\n") and raw.count(b"\r\n") > 0)
+    check("launch/maximized", b"--start-maximized" in raw)
+    start_text = raw.decode("utf-8")
+    check("launch/brand-echo", FOOTER_LOCKUP in start_text and SLOGAN in start_text)
+    check("launch/stop-echo", BRAND_ZH in stop.read_bytes().decode("utf-8"))
+
+    check("readme/title", readme.startswith(f"# {BRAND_ZH} {BRAND_EN}"))
+    check("readme/slogan", SLOGAN in readme)
+    check("readme/descriptor", DESCRIPTOR in readme)
+    check("readme/launch-names", "启动有谱.bat" in readme and "停止有谱.bat" in readme)
+    check("readme/no-old-launcher", "启动面镜.bat" not in readme and "停止面镜.bat" not in readme)
+    check("readme/no-old-name", "面镜" not in readme)
+
+    # --- the spec is the source of truth for every slot ---
+    for slot, value in SPEC_SLOTS:
+        check(f"spec/{slot}", f"`{value}`" in spec, slot)
+
+
+# ---------------------------------------------------------------------------
+# 2. HTTP + browser checks
+# ---------------------------------------------------------------------------
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):  # noqa: ANN002
+        pass
+
+
+def http_get(base: str, path: str) -> tuple[int, bytes]:
+    with urllib.request.urlopen(base + path, timeout=10) as response:
+        return response.status, response.read()
+
+
+async def browser_checks(base: str) -> None:
+    from cdp import Browser
+
+    browser = Browser(width=1280, height=900)
+    await browser.start()
+    try:
+        await browser.add_init_script(
+            "window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message||e.error)));"
+            "addEventListener('unhandledrejection',e=>window.__errs.push('promise:'+String(e.reason)));"
+        )
+
+        await browser.navigate(base + "/brand.html", wait=1.2)
+        page = await browser.evaluate(
+            """(() => ({
+              title: document.title,
+              h1: (document.querySelector('h1')?.textContent || '').trim(),
+              kicker: (document.querySelector('.mast-kicker')?.textContent || '').trim(),
+              slogan: (document.querySelector('.brand-slogan')?.textContent || '').trim(),
+              sections: Array.from(document.querySelectorAll('main section[id]')).map(s => s.id),
+              cta: document.querySelector('.hero-cta')?.getAttribute('href') || '',
+              footer: (document.querySelector('.page-foot')?.textContent || ''),
+              scripts: document.scripts.length,
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+              errs: window.__errs.slice(),
+            }))()"""
+        )
+        check("browser/brand-title", page["title"] == INDEX_TITLE, page["title"])
+        check("browser/brand-h1", page["h1"] == BRAND_ZH, page["h1"])
+        check("browser/brand-kicker", page["kicker"] == INDEX_KICKER, page["kicker"])
+        check("browser/brand-slogan", page["slogan"] == SLOGAN, page["slogan"])
+        check(
+            "browser/brand-sections",
+            page["sections"] == ["positioning", "how-it-works", "privacy", "disclaimer"],
+            str(page["sections"]),
+        )
+        check("browser/brand-cta", page["cta"] == "/", page["cta"])
+        check(
+            "browser/brand-footer",
+            FOOTER_LOCKUP in page["footer"] and "回到开始页" in page["footer"],
+        )
+        check("browser/brand-no-script", page["scripts"] == 0, f"scripts={page['scripts']}")
+        check("browser/brand-no-overflow-1280", page["overflow"] <= 1, f"{page['overflow']}px")
+        check("browser/brand-no-js-errors", not page["errs"], repr(page["errs"]))
+
+        await browser.set_viewport(1920, 1080)
+        await browser.navigate(base + "/brand.html", wait=0.8)
+        wide = await browser.evaluate(
+            """(() => ({
+              h1: (document.querySelector('h1')?.textContent || '').trim(),
+              h1Size: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
+              footer: !!document.querySelector('.page-foot'),
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+              errs: window.__errs.slice(),
+            }))()"""
+        )
+        check(
+            "browser/brand-1920-h1",
+            wide["h1"] == BRAND_ZH and wide["h1Size"] >= 100,
+            f"{wide['h1Size']}px",
+        )
+        check("browser/brand-1920-footer", wide["footer"] is True)
+        check("browser/brand-1920-overflow", wide["overflow"] <= 1, f"{wide['overflow']}px")
+        check("browser/brand-1920-no-errors", not wide["errs"], repr(wide["errs"]))
+
+        # Setup page from the static server: DOM only, JS errors expected (no /api).
+        await browser.set_viewport(1280, 900)
+        await browser.navigate(base + "/", wait=1.6)
+        setup = await browser.evaluate(
+            """(() => ({
+              active: document.getElementById('screen-setup')?.classList.contains('active') || false,
+              lockups: Array.from(document.querySelectorAll('.brand-lockup .brand-text b')).map(e => e.textContent),
+              marks: Array.from(document.querySelectorAll('.brand-lockup .brand-mark')).map(e => e.textContent),
+              kicker: (document.querySelector('#screen-setup .mast-kicker')?.textContent || '').trim(),
+              historyKicker: (document.querySelector('#screen-history .mast-kicker')?.textContent || '').trim(),
+              slogan: (document.querySelector('.mast-dek')?.textContent || '').trim(),
+              about: document.querySelector('.brand-about a')?.getAttribute('href') || '',
+              h1: (document.querySelector('#screen-setup h1')?.textContent || '').trim(),
+            }))()"""
+        )
+        check("browser/setup-active", setup["active"] is True)
+        check("browser/setup-lockups", setup["lockups"] == [BRAND_ZH, BRAND_ZH], str(setup["lockups"]))
+        check("browser/setup-marks", setup["marks"] == [MARK_GLYPH, MARK_GLYPH], str(setup["marks"]))
+        check("browser/setup-kicker", setup["kicker"] == INDEX_KICKER, setup["kicker"])
+        check("browser/history-kicker", setup["historyKicker"] == HISTORY_KICKER, setup["historyKicker"])
+        check("browser/setup-slogan", setup["slogan"] == SLOGAN, setup["slogan"])
+        check("browser/setup-h1", setup["h1"] == DESCRIPTOR, setup["h1"])
+        check("browser/setup-about", setup["about"] == "/brand.html", setup["about"])
+    finally:
+        await browser.close()
+
+
+def main() -> int:
+    static_checks()
+
+    handler = partial(QuietHandler, directory=str(WEB))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    base = f"http://127.0.0.1:{port}"
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        for path in ("/", "/brand.html", "/share.html", "/favicon.ico", "/icon-192.png", "/icon-512.png"):
+            status, body = http_get(base, path)
+            check(f"http::{path}", status == 200 and len(body) > 100, f"{len(body)} bytes")
+        asyncio.run(browser_checks(base))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    failed = [name for name, ok, _ in RESULTS if not ok]
+    print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
+    if failed:
+        print("FAILED:", ", ".join(failed))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

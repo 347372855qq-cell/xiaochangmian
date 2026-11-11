@@ -373,7 +373,7 @@
   }
 
   function renderLegacy(report, session, role) {
-    document.title = `${role} · 面试复盘`;
+    document.title = `有谱 · ${role} · 面试复盘`;
     $("#content").innerHTML = `
       <section class="section">
         <div class="section-head"><span class="section-index">01 / 03</span><h2>这场结论</h2></div>
@@ -429,14 +429,14 @@
     const session = data.session || {};
     const role = session.role || "模拟面试";
     const kind = reportKind(report);
-    $("#mast-kicker").textContent = `MIRROR INTERVIEW · 面试复盘 · ${dateText(session.created_at)}`;
+    $("#mast-kicker").textContent = `YOUPU · 面试复盘 · ${dateText(session.created_at)}`;
     $("#report-title").textContent = "面试复盘";
     $("#report-dek").textContent = report.summary || (kind === "insufficient" ? "样本不足，本次不评分。" : "训练参考，不是能力判定。");
     if (kind === "v2") renderV2(report, session, role);
     else if (kind === "insufficient") renderInsufficient(report, session, role);
     else if (kind === "legacy") renderLegacy(report, session, role);
     else renderUnknown(report, session, role);
-    document.title = `${role} · 面试复盘`;
+    document.title = `有谱 · ${role} · 面试复盘`;
   }
 
   let scoreStarted = false;
