@@ -364,17 +364,27 @@ async def delete_bank(qid: int) -> dict[str, Any]:
 
 
 @app.get("/api/sessions")
-async def get_sessions() -> dict[str, Any]:
-    return {"items": db.recent_sessions(20)}
+async def get_sessions(limit: int = db.HISTORY_DEFAULT_LIMIT, offset: int = 0) -> dict[str, Any]:
+    """Paginated history: ``block_defs``, ``items``, ``total``, ``has_more``.
+
+    Additive replacement for the old five-column list: ``items`` and its old
+    fields are kept, every item gains the report summary (status/score/blocks).
+    """
+    return {"ok": True, **db.history_page(limit, offset)}
+
+
+@app.get("/api/trend")
+async def get_trend(limit: int = db.HISTORY_DEFAULT_LIMIT) -> dict[str, Any]:
+    """Chronological overall + per-block score trend over the newest sessions."""
+    return {"ok": True, **db.trend(limit)}
 
 
 @app.get("/api/sessions/{sid}/report")
 async def get_report(sid: int) -> dict[str, Any]:
-    row = db.get_session(sid)
-    if not row:
+    detail = db.session_detail(sid)
+    if not detail:
         return JSONResponse({"ok": False, "message": "not found"}, status_code=404)
-    report = json.loads(row["report"]) if row.get("report") else None
-    return {"ok": True, "session": {k: row[k] for k in ("id", "created_at", "role", "duration_sec", "end_reason")}, "report": report}
+    return {"ok": True, **detail}
 
 
 # ---------------------------------------------------------------------------

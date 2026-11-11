@@ -9,10 +9,15 @@ Tables:
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
+import statistics
 import time
 from pathlib import Path
+from typing import Any
+
+from . import scoring
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
@@ -73,6 +78,7 @@ def init() -> None:
             CREATE INDEX IF NOT EXISTS idx_turns_session ON turns(session_id);
             CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id);
             CREATE INDEX IF NOT EXISTS idx_questions_role ON questions(role);
+            CREATE INDEX IF NOT EXISTS idx_sessions_created ON sessions(created_at DESC, id DESC);
             """
         )
         # additive migration: per-turn prosody metrics (JSON)
@@ -252,3 +258,499 @@ def recent_report_rows(limit: int = 20) -> list[dict]:
             item["report"] = None
         out.append(item)
     return out
+
+
+# ---------------------------------------------------------------------------
+# History and score trend (T05, D-24 / D-25)
+# ---------------------------------------------------------------------------
+# Read model consumed from :mod:`app.scoring` (T04, verified at c85a827):
+#
+#   * ``sessions.report_version`` INTEGER, ``NULL`` = legacy v1 report;
+#     written by ``finish_session(..., report_version=2)``.
+#   * ``normalize_report(report)`` -> ``{schema_version, is_legacy, score,
+#     band{key,label,lo,hi}, blocks[{key,name,score,...}],
+#     baseline{difficulty, training_line, training_line_source, ...},
+#     source, insufficient, ...}``; idempotent and never raises, so a v1 row
+#     stays readable and its band (display-only) can be dropped deliberately.
+#   * ``personal_baseline(scores)`` -> ``{median, samples, window, sufficient,
+#     note}`` over the last up to ``PERSONAL_WINDOW`` (5) chronological scores,
+#     current session excluded.
+#
+# Status mapping (D-24): a v2 report with a numeric score is ``scored`` (band +
+# blocks + training line); a v2 report without one is ``insufficient``
+# (training line only); a v1 report is ``legacy`` and keeps its raw score but
+# never gets a v2 band, blocks or baseline and stays out of every v2 median.
+# ``missing`` / ``unreadable`` mean the session has no usable report.  No
+# re-scoring happens here: the report JSON stays the single source of truth.
+STATUS_SCORED = "scored"
+STATUS_INSUFFICIENT = "insufficient"
+STATUS_LEGACY = "legacy"
+STATUS_MISSING = "missing"
+STATUS_UNREADABLE = "unreadable"
+STATUSES: tuple[str, ...] = (
+    STATUS_SCORED,
+    STATUS_INSUFFICIENT,
+    STATUS_LEGACY,
+    STATUS_MISSING,
+    STATUS_UNREADABLE,
+)
+HISTORY_DEFAULT_LIMIT = 20
+HISTORY_MAX_LIMIT = 100
+BASELINE_WINDOW = scoring.PERSONAL_WINDOW
+HISTORY_COLUMNS = "id, created_at, role, duration_sec, end_reason, report_version, report"
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _as_int(value: Any) -> int | None:
+    if not _is_number(value):
+        return None
+    number = float(value)
+    if not math.isfinite(number):
+        return None
+    return int(round(number))
+
+
+def _round1(value: Any) -> float | None:
+    if not _is_number(value):
+        return None
+    number = float(value)
+    if not math.isfinite(number):
+        return None
+    return round(number, 1)
+
+
+def _median(values: list[float]) -> float | None:
+    """One-decimal median, or ``None`` for an empty list."""
+    return _round1(statistics.median(values)) if values else None
+
+
+def _clamp_limit(value: Any, default: int = HISTORY_DEFAULT_LIMIT, maximum: int = HISTORY_MAX_LIMIT) -> int:
+    """Clamp a page size to ``1..maximum``; a non-integer falls back to ``default``."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        return default
+    return max(1, min(maximum, value))
+
+
+def _clamp_offset(value: Any) -> int:
+    """Clamp an offset to ``>= 0``; a non-integer falls back to ``0``."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        return 0
+    return max(0, value)
+
+
+def _parse_report(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
+    """Parse the stored report text: ``(None, None)`` means there is no report.
+
+    Idempotent: an already-parsed dict (``history_rows`` output) passes through.
+    """
+    if raw is None:
+        return None, None
+    if isinstance(raw, dict):
+        return raw, None
+    if not isinstance(raw, str):
+        return None, STATUS_UNREADABLE
+    text = raw.strip()
+    if not text:
+        return None, None
+    try:
+        report = json.loads(text)
+    except (TypeError, ValueError):
+        return None, STATUS_UNREADABLE
+    if not isinstance(report, dict):
+        return None, STATUS_UNREADABLE
+    return report, None
+
+
+def _normalize(report: dict[str, Any] | None) -> dict[str, Any]:
+    """T04's version-agnostic view; an unusable report yields ``{}``."""
+    if not isinstance(report, dict):
+        return {}
+    view = scoring.normalize_report(report)
+    return view if isinstance(view, dict) else {}
+
+
+def _status(view: dict[str, Any], report_error: str | None) -> str:
+    if report_error == STATUS_UNREADABLE:
+        return STATUS_UNREADABLE
+    if not view:
+        return STATUS_MISSING
+    if view.get("is_legacy"):
+        return STATUS_LEGACY
+    if view.get("insufficient") or _as_int(view.get("score")) is None:
+        return STATUS_INSUFFICIENT
+    return STATUS_SCORED
+
+
+def _report_version(row: dict[str, Any], view: dict[str, Any], status: str) -> int | None:
+    """API schema version: the stored DB marker when present (D-24), else the
+    marker inside the report itself (hand-written / pre-column rows)."""
+    if status in (STATUS_MISSING, STATUS_UNREADABLE):
+        return None
+    stored = row.get("report_version")
+    if isinstance(stored, int) and not isinstance(stored, bool) and stored > 0:
+        return stored
+    schema = view.get("schema_version")
+    if isinstance(schema, int) and not isinstance(schema, bool) and schema > 0:
+        return schema
+    return None
+
+
+def _band(value: Any) -> dict[str, Any] | None:
+    """Keep exactly the four display fields T04 publishes for a band."""
+    if not isinstance(value, dict):
+        return None
+    key = value.get("key")
+    label = value.get("label")
+    lo = _as_int(value.get("lo"))
+    hi = _as_int(value.get("hi"))
+    if not isinstance(key, str) or not isinstance(label, str) or lo is None or hi is None:
+        return None
+    return {"key": key, "label": label, "lo": lo, "hi": hi}
+
+
+def _blocks(view: dict[str, Any], status: str) -> list[dict[str, Any]]:
+    """Ordered ``[{key,name,score}]`` from T04's blocks; empty unless scored."""
+    if status != STATUS_SCORED:
+        return []
+    out: list[dict[str, Any]] = []
+    for block in view.get("blocks") or []:
+        if not isinstance(block, dict):
+            continue
+        key = block.get("key")
+        score = _as_int(block.get("score"))
+        if not isinstance(key, str) or not key or score is None:
+            continue
+        name = block.get("name")
+        out.append({"key": key, "name": name if isinstance(name, str) and name else key, "score": score})
+    return out
+
+
+def _line_fields(view: dict[str, Any], status: str) -> tuple[int | None, int | None]:
+    """``(training_line, difficulty)`` for a v2 report; ``(None, None)`` else."""
+    if status not in (STATUS_SCORED, STATUS_INSUFFICIENT):
+        return None, None
+    baseline = view.get("baseline")
+    if not isinstance(baseline, dict):
+        return None, None
+    return _as_int(baseline.get("training_line")), _as_int(baseline.get("difficulty"))
+
+
+def _summarize(row: dict[str, Any], view: dict[str, Any], report_error: str | None) -> dict[str, Any]:
+    """One history item: the five session fields plus the normalized summary."""
+    status = _status(view, report_error)
+    parsed = status in (STATUS_SCORED, STATUS_INSUFFICIENT, STATUS_LEGACY)
+    score = _as_int(view.get("score")) if status in (STATUS_SCORED, STATUS_LEGACY) else None
+    training_line, difficulty = _line_fields(view, status)
+    source = view.get("source")
+    return {
+        "id": row.get("id"),
+        "created_at": row.get("created_at"),
+        "role": str(row.get("role") or ""),
+        "duration_sec": _round1(row.get("duration_sec")),
+        "end_reason": row.get("end_reason"),
+        "status": status,
+        "report_available": parsed,
+        "report_version": _report_version(row, view, status),
+        "legacy": status == STATUS_LEGACY,
+        "score": score,
+        "score_band": _band(view.get("band")) if status == STATUS_SCORED else None,
+        "blocks": _blocks(view, status),
+        "training_line": training_line,
+        "difficulty": difficulty,
+        "source": source if isinstance(source, str) and source else None,
+        "insufficient": bool(view.get("insufficient")) if parsed else False,
+        "delta": None,
+    }
+
+
+def _delta(item: dict[str, Any], older: dict[str, Any] | None) -> int | None:
+    """Score difference against the immediately older session, scored rows only."""
+    if not older or item.get("status") != STATUS_SCORED or older.get("status") != STATUS_SCORED:
+        return None
+    score = item.get("score")
+    previous = older.get("score")
+    if not _is_number(score) or not _is_number(previous):
+        return None
+    return int(score - previous)
+
+
+def _entry(row: dict[str, Any]) -> dict[str, Any]:
+    """Internal row + parsed report + normalized view + public summary."""
+    if "report_error" in row:  # already parsed by history_rows (keep the error)
+        report, report_error = row.get("report"), row.get("report_error")
+    else:
+        report, report_error = _parse_report(row.get("report"))
+    view = _normalize(report)
+    return {
+        "row": row,
+        "report": report,
+        "report_error": report_error,
+        "view": view,
+        "summary": _summarize(row, view, report_error),
+    }
+
+
+def _entries(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [_entry(row) for row in rows]
+
+
+def _attach_deltas(entries: list[dict[str, Any]]) -> None:
+    """Newest-first entries: each item's delta compares it to its older neighbour."""
+    for index in range(len(entries) - 1):
+        entries[index]["summary"]["delta"] = _delta(entries[index]["summary"], entries[index + 1]["summary"])
+
+
+def _block_defs(summaries: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Block order and names from the newest scored sessions, never hardcoded."""
+    definitions: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for summary in summaries:
+        if summary.get("status") != STATUS_SCORED:
+            continue
+        for block in summary.get("blocks") or []:
+            key = block.get("key")
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            definitions.append({"key": key, "name": block.get("name") or key})
+    return definitions
+
+
+def _block_score(summary: dict[str, Any], key: str) -> int | None:
+    for block in summary.get("blocks") or []:
+        if block.get("key") == key:
+            return block.get("score")
+    return None
+
+
+def _count_sessions() -> int:
+    with connect() as c:
+        row = c.execute("SELECT COUNT(*) AS n FROM sessions").fetchone()
+    return int(row["n"]) if row else 0
+
+
+def history_rows(limit: int = HISTORY_DEFAULT_LIMIT, offset: int = 0) -> list[dict[str, Any]]:
+    """Newest-first session rows for history pages, with the parsed report.
+
+    Returns up to ``limit + 1`` rows: the extra row is the immediate older
+    neighbour of the page's last item, which is what ``delta`` needs at a page
+    boundary (the caller drops it).  ``report`` is the parsed JSON (or ``None``)
+    and ``report_error`` is ``"unreadable"`` when the stored text is not a JSON
+    object.  A malformed blob never raises.
+    """
+    size = _clamp_limit(limit)
+    start = _clamp_offset(offset)
+    with connect() as c:
+        rows = c.execute(
+            f"SELECT {HISTORY_COLUMNS} FROM sessions ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+            (size + 1, start),
+        ).fetchall()
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        item["report"], item["report_error"] = _parse_report(item.get("report"))
+        out.append(item)
+    return out
+
+
+def history_page(limit: int = HISTORY_DEFAULT_LIMIT, offset: int = 0) -> dict[str, Any]:
+    """Paginated history list: ``block_defs``, ``items``, ``total``, ``has_more``."""
+    size = _clamp_limit(limit)
+    start = _clamp_offset(offset)
+    total = _count_sessions()
+    entries = _entries(history_rows(size, start))
+    _attach_deltas(entries)
+    items = [entry["summary"] for entry in entries[:size]]
+    return {
+        "block_defs": _block_defs(items),
+        "items": items,
+        "total": total,
+        "limit": size,
+        "offset": start,
+        "has_more": start + len(items) < total,
+    }
+
+
+def session_detail(session_id: int) -> dict[str, Any] | None:
+    """One session for the report page: old ``session`` fields + summary + report.
+
+    Returns ``None`` when the id does not exist.  A corrupt report yields
+    ``report=None`` and ``report_error="unreadable"`` instead of raising.
+    """
+    with connect() as c:
+        row = c.execute(f"SELECT {HISTORY_COLUMNS} FROM sessions WHERE id=?", (session_id,)).fetchone()
+        if row is None:
+            return None
+        older = c.execute(
+            f"SELECT {HISTORY_COLUMNS} FROM sessions "
+            "WHERE created_at < ? OR (created_at = ? AND id < ?) "
+            "ORDER BY created_at DESC, id DESC LIMIT 1",
+            (row["created_at"], row["created_at"], row["id"]),
+        ).fetchone()
+    entry = _entry(dict(row))
+    older_entry = _entry(dict(older)) if older is not None else None
+    entry["summary"]["delta"] = _delta(entry["summary"], older_entry["summary"] if older_entry else None)
+    return {
+        "session": {key: entry["row"].get(key) for key in ("id", "created_at", "role", "duration_sec", "end_reason")},
+        "summary": entry["summary"],
+        "report": entry["report"],
+        "report_error": entry["report_error"],
+    }
+
+
+def _point(summary: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not summary:
+        return None
+    return {"session_id": summary["id"], "created_at": summary["created_at"], "score": summary["score"]}
+
+
+def _series(sessions: list[dict[str, Any]], definitions: list[dict[str, str]]) -> dict[str, Any]:
+    """Index-aligned Series: one slot per session, ``null`` where there is no
+    v2 score/block for that point (never interpolated)."""
+    overall = [summary["score"] if summary["status"] == STATUS_SCORED else None for summary in sessions]
+    blocks = {
+        definition["key"]: [
+            _block_score(summary, definition["key"]) if summary["status"] == STATUS_SCORED else None
+            for summary in sessions
+        ]
+        for definition in definitions
+    }
+    return {"overall": overall, "blocks": blocks}
+
+
+def _personal_baseline(scored: list[dict[str, Any]], definitions: list[dict[str, str]]) -> dict[str, Any]:
+    """Prior-5 median baseline (current session excluded) from v2 scores only."""
+    prior = scored[:-1]
+    info = scoring.personal_baseline([summary["score"] for summary in prior])
+    used = int(info.get("samples") or 0)
+    window = int(info.get("window") or BASELINE_WINDOW)
+    blocks: dict[str, dict[str, Any]] = {}
+    for definition in definitions:
+        key = definition["key"]
+        values = [score for score in (_block_score(summary, key) for summary in prior[-window:]) if _is_number(score)]
+        if values:
+            blocks[key] = {"value": _median([float(value) for value in values]), "sessions_used": len(values)}
+    return {
+        "kind": "personal_median_5",
+        "window": window,
+        "value": _round1(info.get("median")),
+        "sessions_used": used,
+        "enough_data": bool(info.get("sufficient")),
+        "sessions_needed": max(0, window - used),
+        "provisional": 0 < used < window,
+        "blocks": blocks,
+    }
+
+
+def _training_reference(entries: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Training line of the newest v2 scored report, else the newest v2 report."""
+    chosen: dict[str, Any] | None = None
+    for entry in entries:  # newest first
+        summary = entry["summary"]
+        if summary.get("status") == STATUS_LEGACY:
+            continue
+        baseline = entry["view"].get("baseline")
+        if not isinstance(baseline, dict) or _as_int(baseline.get("training_line")) is None:
+            continue
+        if summary.get("status") == STATUS_SCORED:
+            chosen = entry
+            break
+        if chosen is None:
+            chosen = entry
+    if chosen is None:
+        return None
+    baseline = chosen["view"]["baseline"]
+    source = baseline.get("training_line_source")
+    return {
+        "value": _as_int(baseline.get("training_line")),
+        "difficulty": _as_int(baseline.get("difficulty")),
+        "source": source if source in ("computed", "default") else "default",
+        "label": "训练线",
+    }
+
+
+def trend(limit: int = HISTORY_DEFAULT_LIMIT) -> dict[str, Any]:
+    """Chronological overall/block trend over the newest ``limit`` sessions.
+
+    Only v2 ``scored`` sessions feed the series, the statistics and the
+    baseline; legacy and insufficient rows stay in ``sessions`` (labelled, with
+    ``null`` series slots) so the chart can show the gaps instead of hiding
+    them.  The response is deterministic apart from ``generated_at``.
+    """
+    size = _clamp_limit(limit)
+    total = _count_sessions()
+    entries = _entries(history_rows(size, 0))  # newest first, size + 1 lookahead
+    _attach_deltas(entries)
+    window_entries = entries[:size]
+    sessions = [entry["summary"] for entry in reversed(window_entries)]  # oldest -> newest
+    definitions = _block_defs([entry["summary"] for entry in window_entries])
+    scored = [summary for summary in sessions if summary["status"] == STATUS_SCORED]
+    scores = [summary["score"] for summary in scored]
+    counts = {status: 0 for status in STATUSES}
+    for summary in sessions:
+        counts[summary["status"]] = counts.get(summary["status"], 0) + 1
+
+    latest = scored[-1] if scored else None
+    previous = scored[-2] if len(scored) > 1 else None
+    overall = {
+        "latest": _point(latest),
+        "previous": _point(previous),
+        "delta": int(latest["score"] - previous["score"]) if latest and previous else None,
+        "count": len(scores),
+        "best": max(scores) if scores else None,
+        "median": _median([float(score) for score in scores]),
+        "mean": _round1(statistics.fmean(scores)) if scores else None,
+    }
+    baseline = _personal_baseline(scored, definitions)
+    training = _training_reference(window_entries)
+    latest_score = latest["score"] if latest else None
+    baseline_value = baseline["value"]
+    gaps: dict[str, Any] = {
+        "overall": {
+            "vs_baseline": _round1(latest_score - baseline_value)
+            if latest_score is not None and baseline_value is not None
+            else None,
+            "vs_training_line": _round1(latest_score - training["value"])
+            if latest_score is not None and training
+            else None,
+        },
+        "blocks": {},
+    }
+    for block in (latest["blocks"] if latest else []):
+        reference = baseline["blocks"].get(block["key"])
+        if reference and _is_number(reference.get("value")):
+            gaps["blocks"][block["key"]] = {"vs_baseline": _round1(block["score"] - reference["value"])}
+
+    if total == 0:
+        reason = "no_sessions"
+    elif not scored:
+        reason = "no_scored_sessions"
+    elif len(scored) == 1:
+        reason = "one_scored_session"
+    else:
+        reason = None
+    return {
+        "generated_at": round(time.time(), 3),
+        "window": {
+            "limit": size,
+            "total_sessions": total,
+            "returned": len(sessions),
+            "scored": counts[STATUS_SCORED],
+            "legacy": counts[STATUS_LEGACY],
+            "insufficient": counts[STATUS_INSUFFICIENT],
+            "missing": counts[STATUS_MISSING],
+            "unreadable": counts[STATUS_UNREADABLE],
+        },
+        "minimum_data": len(scored) < 2,
+        "minimum_data_reason": reason,
+        "block_defs": definitions,
+        "sessions": sessions,
+        "series": _series(sessions, definitions),
+        "overall": overall,
+        "baseline": baseline,
+        "training_line": training,
+        "gaps": gaps,
+    }
