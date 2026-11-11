@@ -476,6 +476,7 @@ async def interview_ws(websocket: WebSocket) -> None:
             elif mtype == "user_utterance" and engine:
                 text = (msg.get("text") or "").strip()
                 tone = msg.get("tone") if isinstance(msg.get("tone"), dict) else None
+                asr = msg.get("asr") if isinstance(msg.get("asr"), dict) else None
                 # quick backchannel to mask LLM/TTS latency (and feel human)
                 if engine.backchannels and random.random() < 0.65:
                     choices = [k for k in engine.backchannels if k != last_filler] or list(engine.backchannels)
@@ -485,7 +486,7 @@ async def interview_ws(websocket: WebSocket) -> None:
                         {"type": "filler", "text": filler, "audio_url": engine.backchannels[filler]}
                     )
                 try:
-                    actions = await engine.on_answer(text, msg.get("metrics"), tone)
+                    actions = await engine.on_answer(text, msg.get("metrics"), tone, asr)
                 except Exception as exc:  # noqa: BLE001
                     logger.exception("on_answer failed (session %s)", engine.sid)
                     await websocket.send_json({"type": "error", "message": f"处理回答失败：{exc}"})
