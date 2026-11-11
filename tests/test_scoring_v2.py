@@ -471,6 +471,111 @@ def test_aggregation() -> None:
     check("aggregate/unanswered-blocks", len(mixed["blocks"]) == 3, str(len(mixed["blocks"])))
 
 
+def test_schema_keys() -> None:
+    section("schema: every key the plan pins")
+    report = report_for(GOOD_ANSWERS)
+    top = {
+        "schema_version",
+        "scoring_version",
+        "generated_at",
+        "insufficient",
+        "reason",
+        "source",
+        "source_detail",
+        "score",
+        "score_band",
+        "duration_sec",
+        "end_reason",
+        "questions_asked",
+        "answers",
+        "total_chars",
+        "filler_total",
+        "filler_rate",
+        "filler_detail",
+        "baseline",
+        "blocks",
+        "fact_consistency",
+        "banned_phrases",
+        "timeup",
+        "closing_question",
+        "expression",
+        "information_density",
+        "per_question",
+        "dimensions",
+        "qa",
+        "events",
+        "transcript",
+        "summary",
+        "next_focus",
+        "warnings",
+        "unscored_note",
+        "disclaimer",
+    }
+    check("schema/top-level", top <= set(report), str(sorted(top - set(report))))
+    entry = report["per_question"][0]
+    question_keys = {
+        "index",
+        "parent_index",
+        "layer",
+        "attempt",
+        "attempts_count",
+        "primary_attempt",
+        "question",
+        "asked_text",
+        "question_type",
+        "question_difficulty",
+        "ask_points",
+        "clues",
+        "time_budget_s",
+        "duration_s",
+        "timed_out",
+        "interrupted",
+        "insufficient",
+        "score",
+        "problems",
+        "evaluation",
+        "anchor",
+        "attempts",
+    }
+    check("schema/per-question", question_keys <= set(entry), str(sorted(question_keys - set(entry))))
+    evaluation_keys = {
+        "relevance",
+        "first_sentence",
+        "duration",
+        "clue_usage",
+        "correction",
+        "closing",
+        "banned_phrases",
+        "follow_up",
+        "structure",
+        "pressure_recovery",
+        "information_density",
+    }
+    check("schema/evaluation", evaluation_keys <= set(entry["evaluation"]), str(sorted(evaluation_keys - set(entry["evaluation"]))))
+    block_keys = {"key", "name", "score", "weight", "one_liner", "dims"}
+    check("schema/block", block_keys <= set(report["blocks"][0]), str(sorted(block_keys - set(report["blocks"][0]))))
+    dim_keys = {"key", "name", "score", "weight", "comment"}
+    check("schema/dim", dim_keys <= set(report["blocks"][0]["dims"][0]), str(sorted(dim_keys - set(report["blocks"][0]["dims"][0]))))
+    baseline_keys = {
+        "difficulty",
+        "difficulty_scale",
+        "difficulty_source",
+        "difficulty_note",
+        "target",
+        "training_line",
+        "training_line_source",
+        "personal",
+        "delta_vs_personal",
+        "delta_vs_training_line",
+    }
+    check("schema/baseline", baseline_keys <= set(report["baseline"]), str(sorted(baseline_keys - set(report["baseline"]))))
+    check("schema/personal", {"median", "samples", "window", "sufficient", "note"} <= set(report["baseline"]["personal"]))
+    check("schema/band", {"key", "label", "lo", "hi"} <= set(report["score_band"]))
+    check("schema/source-detail", {"per_question", "session_pass", "fallback_fields", "llm_calls", "llm_failures"} <= set(report["source_detail"]))
+    check("schema/timeup", {"session_end", "count", "questions", "penalty", "note"} <= set(report["timeup"]))
+    check("schema/qa", {"question", "answer", "duration_ms", "relevance", "score", "advice", "anchor"} <= set(report["qa"][0]))
+
+
 def test_attempts() -> None:
     section("aggregate: first answer vs retry")
     report = report_for(
@@ -899,6 +1004,7 @@ def main() -> int:
     test_fact_consistency()
     test_density_expression()
     test_aggregation()
+    test_schema_keys()
     test_attempts()
     test_baseline()
     test_insufficient()
