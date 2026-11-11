@@ -2490,7 +2490,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function reportMarkdownLegacy(report) {
-    const lines = ["# 面镜复盘", ""];
+    const lines = ["# 有谱复盘", ""];
     lines.push(`- 分数：${report.score != null ? report.score : "—"}`);
     lines.push(`- 版本：旧版评分（内容 / 结构 / 流畅 / 表达）`);
     const meta = reportMeta(report);
@@ -2515,7 +2515,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function reportMarkdownV2(report) {
-    const lines = ["# 面镜复盘", ""];
+    const lines = ["# 有谱复盘", ""];
     const band = report.score_band && report.score_band.label;
     lines.push(`- 分数：${report.score != null ? report.score : "—"}${band ? `（${band}）` : ""}`);
     const meta = reportMeta(report);
@@ -2653,7 +2653,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function sheetTopHtml(date) {
-    return `<div class="sheet-top"><span>面镜 · 面试复盘</span><span>${escapeHtml(date)}</span></div>`;
+    return `<div class="sheet-top"><span>有谱 · 面试复盘</span><span>${escapeHtml(date)}</span></div>`;
   }
 
   function reportActionsHtml() {

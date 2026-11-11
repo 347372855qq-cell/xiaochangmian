@@ -62,6 +62,12 @@ code{font-family:var(--mono);font-size:12px;background:var(--paper-2);padding:1p
 .mast-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
 .setup-hero h1{font-size:clamp(38px,5.6vw,56px);line-height:1.18;font-weight:500;letter-spacing:.02em;margin:16px 0 20px}
 .mast-rule{height:2px;background:var(--ink);width:100%;transform-origin:center}
+/* T08 brand: slogan line + quiet brand-page link, same magazine masthead */
+.mast-dek{max-width:660px;margin:0 auto 18px;color:var(--muted);font-size:15px;line-height:1.8}
+.brand-about{margin:12px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+.brand-about a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:2px;transition:color .16s,border-color .16s}
+.brand-about a:hover{color:var(--accent);border-color:var(--accent)}
+.brand-about a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
 .setup-main{margin-top:6px}
 .setup-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
 .setup-col{counter-reset:section}
@@ -422,10 +428,16 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
 @keyframes mastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ruleIn{to{opacity:1;transform:scaleX(1)}}
 @keyframes panelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.setup-hero .mast-dek,.setup-hero .brand-about{opacity:0;animation:mastIn .7s var(--ease) forwards}
+.setup-hero .mast-dek{animation-delay:.19s}
+.setup-hero .brand-about{animation-delay:.3s}
 .report-sheet .dim-row .eq-bar i{animation-play-state:running}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
   .setup-hero .mast-kicker,.setup-hero h1,.setup-hero .mast-rule,.setup-col .panel,.start-card{opacity:1 !important;transform:none !important;animation:none !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .setup-hero .mast-dek,.setup-hero .brand-about{opacity:1 !important;transform:none !important;animation:none !important}
 }
 
 /* ---------------- responsive ---------------- */
