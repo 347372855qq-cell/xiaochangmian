@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Concept C · Instrument</title>
+<style>
+  :root{--bg:#e6e9ed;--panel:#f7f8fa;--panel2:#fff;--ink:#0d1015;--muted:#66707c;--faint:#98a1ad;
+        --line:#cfd5dc;--line2:#b9c1ca;--blue:#2f5bff;--green:#0a9d75;--red:#e5484d;--amber:#c9860a;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+  .board{width:2480px;padding:36px 40px 30px;
+         background-image:linear-gradient(rgba(13,16,21,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(13,16,21,.035) 1px,transparent 1px);
+         background-size:40px 40px}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+  .kicker{font-family:Consolas,monospace;font-size:11px;letter-spacing:.28em;color:var(--blue);text-transform:uppercase}
+  .title{font-size:31px;font-weight:700;letter-spacing:-.01em;margin:9px 0 4px}
+  .sub{color:var(--muted);font-size:13px}
+  .tags{display:flex;gap:8px;font-family:Consolas,monospace;font-size:11px;color:var(--muted)}
+  .tags span{border:1px solid var(--line2);padding:5px 10px;background:rgba(255,255,255,.4)}
+  .screens{display:flex;gap:24px}
+  .screen{width:780px;height:940px;background:var(--panel);border:1px solid var(--line2);border-radius:6px;overflow:hidden;position:relative;box-shadow:0 26px 50px -34px rgba(20,30,45,.5)}
+  .pad{padding:26px 28px;height:100%;position:relative;display:flex;flex-direction:column}
+  .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line2);padding-bottom:10px}
+  .mono{font-family:Consolas,monospace;letter-spacing:.1em;font-size:10px;color:var(--muted)}
+  .mono b{color:var(--ink)}
+  .chips{display:flex;gap:6px}
+  .chip{font-family:Consolas,monospace;font-size:9px;letter-spacing:.08em;border:1px solid var(--line2);padding:3px 7px;background:var(--panel2);color:var(--muted)}
+  .chip.ok{color:var(--green);border-color:rgba(10,157,117,.4)}
+  .h1{font-size:24px;font-weight:700;margin:18px 0 2px;letter-spacing:-.01em}
+  .sub2{color:var(--muted);font-size:11.5px}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin-top:16px}
+  .sec{border:1px solid var(--line);background:var(--panel2)}
+  .sec-h{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 10px;font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.14em;color:var(--muted)}
+  .sec-b{padding:12px}
+  .field{margin-bottom:12px}
+  .lab{font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-bottom:4px}
+  .inp{border:1px solid var(--line);background:#fbfcfd;padding:8px 9px;font-size:12px;line-height:1.6;min-height:30px}
+  .inp.area{min-height:62px;color:#39414b;font-size:11px;line-height:1.7}
+  .presets{display:flex;border:1px solid var(--line);margin-bottom:12px}
+  .ps{flex:1;text-align:center;font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.06em;padding:7px 0;color:var(--muted);border-right:1px solid var(--line)}
+  .ps:last-child{border-right:none}
+  .ps.on{background:var(--ink);color:#fff}
+  .prow{display:grid;grid-template-columns:64px 38px 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dotted var(--line)}
+  .prow:last-child{border-bottom:none}
+  .prow .k{font-size:10px;color:var(--muted)}
+  .prow .v{font-family:Consolas,monospace;font-size:11px;text-align:right}
+  .track{height:4px;background:#e4e8ec;position:relative}
+  .track i{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}
+  .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dotted var(--line);font-size:10.5px;color:var(--muted)}
+  .kv:last-child{border-bottom:none}
+  .kv b{color:var(--ink);font-weight:600;font-family:Consolas,monospace;font-size:10px}
+  .cta{margin-top:auto;display:flex;align-items:center;gap:14px;border-top:1px solid var(--line2);padding-top:14px}
+  .btn{background:var(--blue);color:#fff;border:none;padding:13px 22px;font-size:12.5px;font-weight:700;letter-spacing:.04em}
+  .cta .st{font-family:Consolas,monospace;font-size:9px;color:var(--faint);letter-spacing:.08em;line-height:1.7}
+  .foot{position:absolute;left:28px;right:28px;bottom:12px;display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:8.5px;color:var(--faint);letter-spacing:.08em}
+
+  /* call */
+  .call-top{display:flex;justify-content:space-between;align-items:center}
+  .leds{display:flex;gap:12px;align-items:center}
+  .led{display:flex;align-items:center;gap:5px;font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.08em;color:var(--muted)}
+  .led i{width:6px;height:6px;border-radius:50%;background:#c9d0d8}
+  .led.on i{background:var(--green);box-shadow:0 0 0 3px rgba(10,157,117,.15)}
+  .led.rec i{background:var(--red)}
+  .timer{font-family:Consolas,monospace;font-size:30px;letter-spacing:.06em;margin-top:18px}
+  .wavepanel{border:1px solid var(--line);background:var(--panel2);margin-top:8px;padding:10px 8px;display:flex;align-items:center;gap:2px;height:120px}
+  .wavepanel i{flex:1;background:var(--blue);opacity:.75;min-width:1px}
+  .wavepanel i.hot{background:var(--green);opacity:.9}
+  .capwrap{display:flex;flex-direction:column;gap:10px;margin-top:14px;flex:1}
+  .block{border:1px solid var(--line);background:var(--panel2)}
+  .bh{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 9px;font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.1em;color:var(--muted)}
+  .bh .sp{color:var(--blue)}.bh .me{color:var(--muted)}
+  .bb{padding:10px;font-size:13px;line-height:1.75}
+  .evt{font-family:Consolas,monospace;font-size:8.5px;color:var(--amber);letter-spacing:.06em;padding-left:2px}
+  .controls{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;border-top:1px solid var(--line2);padding-top:12px;margin-top:10px}
+  .ctl{border:1px solid var(--line2);background:#fff;padding:12px 6px;font-family:Consolas,monospace;font-size:10px;letter-spacing:.06em;color:#39414b}
+  .ctl.primary{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+  .ctl.danger{color:var(--red);border-color:rgba(229,72,77,.5)}
+  .statusbar{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:8px;color:var(--faint);letter-spacing:.08em;margin-top:8px}
+
+  /* report */
+  .r-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line2);padding-bottom:10px}
+  .r-actions{display:flex;gap:6px}
+  .r-actions button{border:1px solid var(--line2);background:#fff;font-family:Consolas,monospace;font-size:9px;letter-spacing:.06em;padding:6px 10px;color:#39414b}
+  .sum{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:14px}
+  .scorecard{border:1px solid var(--line);background:var(--panel2);padding:16px;display:flex;gap:18px;align-items:center}
+  .ring{width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--blue) 0 78%,#e4e8ec 78% 100%);display:grid;place-items:center}
+  .ring .in{width:86px;height:86px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:30px;font-weight:700}
+  .scoremeta .band{font-family:Consolas,monospace;font-size:10px;letter-spacing:.12em;color:var(--blue)}
+  .scoremeta .rn{font-size:11px;color:var(--muted);line-height:1.7;margin-top:5px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{border:1px solid var(--line);background:var(--panel2);padding:10px 11px}
+  .kpi .k{font-family:Consolas,monospace;font-size:8px;letter-spacing:.1em;color:var(--faint);text-transform:uppercase}
+  .kpi .v{font-family:Consolas,monospace;font-size:18px;margin-top:5px}
+  .kpi .v small{font-size:9px;color:var(--muted)}
+  .dims{margin-top:14px;border:1px solid var(--line);background:var(--panel2)}
+  .drow{display:grid;grid-template-columns:56px 1fr 40px 150px;gap:10px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line);font-size:11px}
+  .drow:last-child{border-bottom:none}
+  .drow .nm{font-family:Consolas,monospace;font-size:9px;letter-spacing:.08em;color:var(--muted)}
+  .drow .track2{height:5px;background:#e4e8ec;position:relative}
+  .drow .track2 i{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}
+  .drow .sc{font-family:Consolas,monospace;font-size:12px;text-align:right}
+  .drow .cm{font-size:9.5px;color:var(--muted);text-align:right;line-height:1.4}
+  .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}
+  .panel{border:1px solid var(--line);background:var(--panel2)}
+  .panel .h{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 10px;font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.12em;color:var(--muted)}
+  .panel .b{padding:10px}
+  .quote{border-left:2px solid var(--blue);padding:6px 0 6px 10px;font-size:11px;line-height:1.75;color:#39414b}
+  .quote .ts{display:block;font-family:Consolas,monospace;font-size:8.5px;color:var(--faint);margin-top:4px}
+  .todo{display:flex;gap:8px;padding:7px 0;border-bottom:1px dotted var(--line);font-size:10.5px;line-height:1.6;color:#39414b}
+  .todo:last-child{border-bottom:none}
+  .todo .n{font-family:Consolas,monospace;font-size:9px;color:var(--blue)}
+  .log{width:100%;border-collapse:collapse;font-size:9.5px;color:#39414b}
+  .log td{padding:5px 4px;border-bottom:1px dotted var(--line)}
+  .log .t{font-family:Consolas,monospace;font-size:8.5px;color:var(--faint);width:44px}
+  .log .ty{font-family:Consolas,monospace;font-size:8.5px;color:var(--amber);width:64px}
+  .rfoot{position:absolute;left:28px;right:28px;bottom:12px;display:flex;justify-content:space-between;border-top:1px solid var(--line2);padding-top:7px;font-family:Consolas,monospace;font-size:8px;color:var(--faint);letter-spacing:.08em}
+  .sys{margin-top:14px;border:1px solid var(--line);background:var(--panel2)}
+  .sys .row{display:grid;grid-template-columns:74px 1fr 88px;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:10px;color:#39414b}
+  .sys .row:last-child{border-bottom:none}
+  .sys .row .k{font-family:Consolas,monospace;font-size:8px;letter-spacing:.08em;color:var(--faint)}
+  .sys .row .v{font-family:Consolas,monospace;font-size:9px;color:var(--muted);text-align:right}
+  .ok-dot{color:var(--green)}
+  .logbox{margin-top:8px;border:1px solid var(--line);background:var(--panel2);padding:8px 10px}
+  .logbox .h{font-family:Consolas,monospace;font-size:8px;letter-spacing:.12em;color:var(--faint);margin-bottom:5px;display:flex;justify-content:space-between}
+  .logline{display:flex;gap:8px;font-family:Consolas,monospace;font-size:8px;color:var(--muted);padding:3px 0}
+  .logline .t{color:var(--faint);width:38px}
+  .logline .y{color:var(--amber)}
+  .nextpanel{margin-top:12px;border:1px solid var(--line);background:var(--panel2);display:grid;grid-template-columns:120px 1fr 130px;gap:10px;align-items:center;padding:9px 12px;font-size:10.5px;color:#39414b}
+  .nextpanel .k{font-family:Consolas,monospace;font-size:8px;letter-spacing:.12em;color:var(--faint)}
+  .nextpanel b{font-family:Consolas,monospace;font-size:9px;color:var(--blue);font-weight:600}
+  .listen{text-align:center;font-family:Consolas,monospace;font-size:9px;letter-spacing:.14em;color:var(--faint);padding:18px 0 4px}
+  .recent2{margin-top:14px;border:1px solid var(--line);background:var(--panel2)}
+  .recent2 .hr{display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid var(--line);font-family:Consolas,monospace;font-size:8px;letter-spacing:.12em;color:var(--faint)}
+  .recent2 .r{display:grid;grid-template-columns:1fr 120px 40px;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:10px;color:#39414b}
+  .recent2 .r:last-child{border-bottom:none}
+  .recent2 .r .m{color:var(--muted);font-family:Consolas,monospace;font-size:8.5px;text-align:right}
+  .recent2 .r .s{font-family:Consolas,monospace;text-align:right}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="head">
+    <div>
+      <div class="kicker">Concept C · Instrument</div>
+      <div class="title">把面试当作一台仪表，数据清晰、克制冷峻</div>
+      <div class="sub">冷灰 + 等宽字 + 模块化面板；像专业音频设备与开发者工具，适合高信息密度与「认真训练」的定位。</div>
+    </div>
+    <div class="tags"><span>冷灰</span><span>仪表感</span><span>专业</span></div>
+  </div>
+
+  <div class="screens">
+    <!-- SETUP -->
+    <div class="screen"><div class="pad">
+      <div class="bar"><div class="mono"><b>MIRROR</b> / CONFIG</div><div class="chips"><span class="chip ok">KEY OK</span><span class="chip ok">MIC OK</span><span class="chip">BANK 72</span></div></div>
+      <div class="h1">配置本场面试</div>
+      <div class="sub2">语音模拟 · 6–15 分钟 · 结束由面试官决定 · 数据留在本机</div>
+      <div class="grid">
+        <div>
+          <div class="sec">
+            <div class="sec-h"><span>01 / INPUT</span><span>必填 3 项</span></div>
+            <div class="sec-b">
+              <div class="field"><div class="lab">Target role</div><div class="inp">高级产品经理 · 互联网 · 3–5 年</div></div>
+              <div class="field"><div class="lab">Background</div><div class="inp area">3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目，DAU 2 万→8 万；熟悉 SQL 与 A/B 测试。</div></div>
+              <div class="field" style="margin-bottom:0"><div class="lab">Job description</div><div class="inp area">负责商业化产品规划与落地；主导定价与打包策略；推动跨部门协作，用数据验证增长假设。</div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sec">
+            <div class="sec-h"><span>02 / PARAMETERS</span><span>PRESET</span></div>
+            <div class="sec-b">
+              <div class="presets"><div class="ps">温和</div><div class="ps on">标准</div><div class="ps">压力</div></div>
+              <div class="prow"><span class="k">打断</span><span class="v">15%</span><div class="track"><i style="width:25%"></i></div></div>
+              <div class="prow"><span class="k">严厉</span><span class="v">3/5</span><div class="track"><i style="width:60%"></i></div></div>
+              <div class="prow"><span class="k">压力题</span><span class="v">15%</span><div class="track"><i style="width:30%"></i></div></div>
+              <div class="prow"><span class="k">意外</span><span class="v">25%</span><div class="track"><i style="width:50%"></i></div></div>
+              <div class="prow"><span class="k">停顿</span><span class="v">3.5s</span><div class="track"><i style="width:70%"></i></div></div>
+            </div>
+          </div>
+          <div class="sec" style="margin-top:12px">
+            <div class="sec-h"><span>03 / OUTPUT</span><span>EST.</span></div>
+            <div class="sec-b">
+              <div class="kv"><span>面试官</span><b>李经理 / 标准</b></div>
+              <div class="kv"><span>时长</span><b>06–15 MIN</b></div>
+              <div class="kv"><span>费用</span><b>~¥0.3 / 场</b></div>
+              <div class="kv"><span>声音</span><b>云扬 / 沉稳</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sys">
+        <div class="row"><span class="k">MODEL</span><span>deepseek-flash · 已连接</span><span class="v ok-dot">✓ ONLINE</span></div>
+        <div class="row"><span class="k">ASR</span><span>Edge Web Speech · 中文</span><span class="v ok-dot">✓ READY</span></div>
+        <div class="row"><span class="k">TTS</span><span>云扬（沉稳）</span><span class="v ok-dot">✓ READY</span></div>
+        <div class="row"><span class="k">DATA</span><span>仅存本机 · 不上传录音</span><span class="v">LOCAL</span></div>
+      </div>
+      <div class="recent2">
+        <div class="hr"><span>RECENT SESSIONS</span><span>LOCAL</span></div>
+        <div class="r"><span>产品经理 · 标准面</span><span class="m">11-06 · 08:12 · 6Q</span><span class="s">78</span></div>
+        <div class="r"><span>产品经理 · 标准面</span><span class="m">11-02 · 07:40 · 5Q</span><span class="s">71</span></div>
+        <div class="r"><span>运营 · 温和面</span><span class="m">10-28 · 09:05 · 6Q</span><span class="s">68</span></div>
+      </div>
+      <div class="cta"><button class="btn">START SESSION →</button><div class="st">SYSTEM READY · 上局 78 · 2 天前<br>未配置 DeepSeek Key 也可以先试听</div></div>
+      <div class="foot"><span>MIRROR v0.1 · LOCAL</span><span>NO UPLOAD / NO ACCOUNT</span></div>
+    </div></div>
+
+    <!-- CALL -->
+    <div class="screen"><div class="pad">
+      <div class="call-top">
+        <div class="mono"><b>SESSION 01</b> / PRODUCT MANAGER</div>
+        <div class="leds"><div class="led on"><i></i>LISTENING</div><div class="led rec"><i></i>REC</div></div>
+      </div>
+      <div class="timer">08:12</div>
+      <div class="wavepanel">
+        <i style="height:16%"></i><i style="height:28%"></i><i style="height:44%"></i><i style="height:22%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:38%"></i><i style="height:18%"></i><i style="height:34%"></i><i style="height:52%" class="hot"></i><i style="height:66%"></i><i style="height:40%"></i><i style="height:24%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:30%"></i><i style="height:16%"></i><i style="height:42%"></i><i style="height:56%" class="hot"></i><i style="height:78%"></i><i style="height:46%"></i><i style="height:26%"></i><i style="height:38%"></i><i style="height:60%"></i><i style="height:70%"></i><i style="height:36%"></i><i style="height:20%"></i><i style="height:50%"></i><i style="height:64%"></i><i style="height:30%"></i><i style="height:16%"></i><i style="height:44%"></i><i style="height:54%" class="hot"></i><i style="height:74%"></i><i style="height:42%"></i><i style="height:24%"></i><i style="height:34%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:46%"></i><i style="height:28%"></i><i style="height:40%"></i><i style="height:62%"></i><i style="height:68%"></i><i style="height:38%"></i><i style="height:20%"></i><i style="height:48%"></i><i style="height:64%"></i><i style="height:32%"></i><i style="height:18%"></i><i style="height:42%"></i><i style="height:52%" class="hot"></i><i style="height:68%"></i><i style="height:36%"></i><i style="height:24%"></i><i style="height:46%"></i><i style="height:60%"></i><i style="height:28%"></i><i style="height:14%"></i>
+      </div>
+      <div class="capwrap">
+        <div class="block"><div class="bh"><span class="sp">INTERVIEWER</span><span>08:04</span></div><div class="bb">你刚才说这个项目是你主导的——如果预算砍半，你会先砍哪块？</div></div>
+        <div class="block"><div class="bh"><span class="me">YOU</span><span>08:05</span></div><div class="bb">嗯，我觉得应该先保核心的付费链路，<span style="background:#fff1cf;padding:0 2px">因为</span>它直接影响到付费转化……</div></div>
+        <div class="evt">08:07 / EVENT / 面试官打断 · 等待回答</div>
+      </div>
+      <div class="listen">LISTENING · 停顿 3.5 秒自动提交，或点「说完了」</div>
+      <div class="logbox"><div class="h"><span>SESSION LOG</span><span>3 EVENTS</span></div>
+        <div class="logline"><span class="t">03:42</span><span class="y">INTERRUPT</span><span>要求先给结论</span></div>
+        <div class="logline"><span class="t">04:12</span><span class="y">PROBE</span><span>追问数据来源</span></div>
+        <div class="logline"><span class="t">08:04</span><span class="y">END</span><span>面试官结束通话</span></div>
+      </div>
+      <div class="controls"><button class="ctl primary">说完了</button><button class="ctl">静音</button><button class="ctl">字幕</button><button class="ctl danger">挂断</button></div>
+      <div class="statusbar"><span>ASR · ONLINE</span><span>NO PROGRESS · INTERVIEWER CONTROLS END</span></div>
+    </div></div>
+
+    <!-- REPORT -->
+    <div class="screen"><div class="pad">
+      <div class="r-top">
+        <div class="mono"><b>REPORT</b> / SESSION 01 · 2026-11-09 08:12</div>
+        <div class="r-actions"><button>COPY MD</button><button>EXPORT</button><button>NEW RUN →</button></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr;gap:0;margin-top:12px">
+        <div class="sum">
+          <div class="scorecard">
+            <div class="ring"><div class="in">78</div></div>
+            <div class="scoremeta"><div class="band">BAND B · RULE RANGE 72–84</div>
+              <div class="rn">规则估算 · 6/6 题 · 参考区间，不是能力判定</div>
+              <div style="margin-top:10px;font-family:Consolas,monospace;font-size:9px;color:var(--muted)">TREND 62 → 68 → 71 → 78</div>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="k">DURATION</div><div class="v">08:12</div></div>
+            <div class="kpi"><div class="k">ANSWERS</div><div class="v">6<small>/6</small></div></div>
+            <div class="kpi"><div class="k">FILLERS</div><div class="v">9</div></div>
+            <div class="kpi"><div class="k">FIRST REPLY</div><div class="v">1.1<small>s</small></div></div>
+          </div>
+        </div>
+        <div class="dims">
+          <div class="drow"><span class="nm">CONTENT</span><div class="track2"><i style="width:81%"></i></div><span class="sc">81</span><span class="cm">证据充分，结果数据偏少</span></div>
+          <div class="drow"><span class="nm">STRUCT</span><div class="track2"><i style="width:74%"></i></div><span class="sc">74</span><span class="cm">结论常在后半段</span></div>
+          <div class="drow"><span class="nm">FLUENCY</span><div class="track2"><i style="width:71%"></i></div><span class="sc">71</span><span class="cm">填充词 9 次 · 长停顿 4</span></div>
+          <div class="drow"><span class="nm">DELIVERY</span><div class="track2"><i style="width:78%"></i></div><span class="sc">78</span><span class="cm">语速 246 字/分 · 音高 2.9 半音</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="panel"><div class="h"><span>EVIDENCE / Q2 04:12</span><span>CONTENT</span></div>
+          <div class="b">
+            <div class="quote">“嗯，我觉得应该先保核心的付费链路，因为它直接影响到付费转化……”<span class="ts">04:12 · 结论清楚，但缺数字/前例支撑</span></div>
+            <div class="quote" style="margin-top:8px;border-left-color:var(--green)">“我会先砍探索性需求，保付费链路——上个季度试过，ROI 是探索需求的 3 倍。”<span class="ts">建议改写 · 示范开头</span></div>
+          </div>
+        </div>
+        <div class="panel"><div class="h"><span>NEXT RUN</span><span>3 ACTIONS</span></div>
+          <div class="b">
+            <div class="todo"><span class="n">01</span><span>先给结论，再讲过程（Q2 直接说砍哪块）</span></div>
+            <div class="todo"><span class="n">02</span><span>每个结论配一个数字：3 倍、12%、8 万</span></div>
+            <div class="todo"><span class="n">03</span><span>被打断后 3 秒内拉回：先说结论再补</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:12px"><div class="h"><span>EVENT LOG</span><span>4 EVENTS</span></div>
+        <div class="b" style="padding-top:4px">
+          <table class="log"><tr><td class="t">03:42</td><td class="ty">INTERRUPT</td><td>面试官打断，要求先给结论</td></tr>
+          <tr><td class="t">04:12</td><td class="ty">PROBE</td><td>追问数据来源</td></tr>
+          <tr><td class="t">05:01</td><td class="ty">STRESS</td><td>“如果这次没过，原因是什么”</td></tr>
+          <tr><td class="t">08:04</td><td class="ty">END</td><td>面试官结束通话</td></tr></table>
+        </div>
+      </div>
+      <div class="nextpanel"><span class="k">NEXT SESSION</span><span>建议：压力 +1 档，专项练「被打断后 3 秒内拉回」</span><b>OPEN CONFIG →</b></div>
+      <div class="rfoot"><span>MIRROR / TRAINING AID · NOT A HIRING DECISION</span><span>DATA STORED LOCALLY</span></div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

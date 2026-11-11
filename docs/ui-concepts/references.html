@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>参考图板 · Mirror Interview UI references</title>
+<style>
+  :root{--bg:#0a0c11;--panel:#11151d;--line:#232a37;--text:#e9edf7;--dim:#8b93a7;--faint:#5d6577;
+        --mint:#3ee0c0;--amber:#ffb454;--rust:#c5522d;--blue:#7c9bff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","Segoe UI",sans-serif}
+  .wrap{width:2400px;padding:44px 48px 40px}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+  .kicker{font-size:13px;letter-spacing:.22em;color:var(--mint);text-transform:uppercase}
+  h1{font-size:34px;margin:10px 0 6px;font-weight:700;letter-spacing:.02em}
+  .sub{color:var(--dim);font-size:14px}
+  .legend{display:flex;gap:10px;align-items:center;color:var(--faint);font-size:12px}
+  .tag{border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .shot{height:390px;background:#05070b;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  .meta{padding:14px 16px 16px}
+  .meta b{font-size:14.5px}
+  .meta .src{font-size:11.5px;color:var(--faint);margin-left:8px}
+  .meta p{margin:6px 0 0;color:var(--dim);font-size:12.5px;line-height:1.6}
+  .note{background:linear-gradient(150deg,#101a2e,#0c1018);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+  .note h3{margin:0 0 10px;font-size:15px}
+  .note ul{margin:0;padding-left:18px;color:var(--dim);font-size:12.5px;line-height:1.8}
+  .note li b{color:var(--text);font-weight:600}
+  .foot{margin-top:24px;color:var(--faint);font-size:11.5px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="kicker">Reference board · 2026-11</div>
+      <h1>同类产品界面参考</h1>
+      <div class="sub">AI 面试 / 求职工具 / 语音练习类产品，按「深色沉浸」「暖白编辑」「冷灰工具」三种气质归类</div>
+    </div>
+    <div class="legend">
+      <span class="tag">Aural · MIT</span><span class="tag">TechSpar · AGPL</span><span class="tag">Lujie · Apache</span><span class="tag">DeepInterview · Apache</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-aural-hero.webp" alt="Aural interview + report" /></div>
+      <div class="meta"><b>Aural · 面试报告 + 录像</b><span class="src">aural-oss</span>
+        <p>暖白底 + 赤陶色主色 + 衬线数字。报告左中右三栏：题目 / 评分 / 录像，信息密度高但不压抑。</p></div>
+    </div>
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-aural-practice.webp" alt="Aural practice session" /></div>
+      <div class="meta"><b>Aural · 练习回放</b><span class="src">aural-oss</span>
+        <p>回答转写用大面积色块突出；「What worked / Improve next」双栏反馈；右下角常驻教练操作条。</p></div>
+    </div>
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-techspar-home.png" alt="TechSpar home" /></div>
+      <div class="meta"><b>TechSpar · 首页</b><span class="src">TechSpar（截图实际为 webp）</span>
+        <p>暖白 + 琥珀渐变，四张功能卡 + 训练概览；亲和、面向学生，但偏「工具集合」。</p></div>
+    </div>
+
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-techspar-review.png" alt="TechSpar review" /></div>
+      <div class="meta"><b>TechSpar · 录音复盘</b><span class="src">TechSpar</span>
+        <p>左工作区 + 右决策面板；步骤引导（选择模式 / 准备内容 / 获取文本）值得借鉴到「首次配置」。</p></div>
+    </div>
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-lujie-interview.png" alt="Lujie mock interview" /></div>
+      <div class="meta"><b>录阶 · 模拟面试</b><span class="src">Lujie CareerKit</span>
+        <p>极简留白 + 大号衬线问题 + 左侧题目导航；把「问题」当主角，适合面试阅读节奏。</p></div>
+    </div>
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-deepinterview-call.png" alt="DeepInterview call" /></div>
+      <div class="meta"><b>DeepInterview · 通话界面</b><span class="src">ngoanpv/DeepInterview</span>
+        <p>深色沉浸 + 声波 + 极简控制；和我们的通话页同路，参考其「一屏只做一件事」。</p></div>
+    </div>
+
+    <div class="cell">
+      <div class="shot"><img src="refs/ref-deepinterview-report.png" alt="DeepInterview report" /></div>
+      <div class="meta"><b>DeepInterview · 报告</b><span class="src">ngoanpv/DeepInterview</span>
+        <p>深色 + 大分数 + 分项条形；结构清楚，但报告可行动性偏弱（实测反馈）。</p></div>
+    </div>
+    <div class="note">
+      <h3>可借鉴的 6 个模式</h3>
+      <ul>
+        <li><b>暖白 + 衬线</b>：Aural 证明「不像 AI 工具」反而更专业，适合正式面试。</li>
+        <li><b>三栏报告</b>：题目 / 证据 / 评分同屏，避免来回跳转。</li>
+        <li><b>双栏反馈</b>：「做对了什么 / 下一遍改什么」，可直接用于逐题复盘。</li>
+        <li><b>步骤引导</b>：TechSpar 的 3 步配置，可解决我们的 API Key 门槛。</li>
+        <li><b>大号问题排版</b>：录阶把问题做成主角，减少面试阅读负担。</li>
+        <li><b>深色沉浸</b>：DeepInterview 证明「通话页越少 UI 越真」。</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>要避开的 3 个坑</h3>
+      <ul>
+        <li><b>功能集合感</b>：多入口卡片堆叠（TechSpar 首页）会让产品像工具箱，不是「一场面试」。</li>
+        <li><b>信息过密</b>：Aural 报告三栏对教练很好，对第一次用的学生偏重。</li>
+        <li><b>纯深色 + 冷蓝</b>：容易被当成开发者工具；我们当前主视觉就有这个问题。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Mirror Interview · 视觉参考板 · 图片来自对应开源仓库，仅用于设计研究</span><span>下一张：3 个前端视觉方向</span></div>
+</div>
+</body>
+</html>

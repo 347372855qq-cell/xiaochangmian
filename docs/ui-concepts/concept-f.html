@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Concept F · Coach Notebook</title>
+<style>
+  :root{--desk:#8e877a;--paper:#f8f1e3;--paper2:#f2e9d7;--ink:#2d3b4c;--pencil:#7a7060;--faint:#a99d89;
+        --red:#c0392b;--blue:#3d6b8f;--hl:rgba(245,215,110,.55);--tape:rgba(225,212,185,.72);}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--desk);color:var(--ink);font-family:"KaiTi","STKaiti","Kaiti SC","Microsoft YaHei",serif}
+  .board{width:2480px;padding:34px 40px 28px;background:
+    radial-gradient(1200px 700px at 50% -20%,#a49c8d 0%,#8e877a 55%,#756f64 100%)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px}
+  .kicker{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:11px;letter-spacing:.3em;color:#3d4a5a;text-transform:uppercase}
+  .title{font-size:32px;font-weight:700;margin:9px 0 4px;color:#2b3340;letter-spacing:.02em}
+  .sub{color:#4b5460;font-size:13px;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+  .tags{display:flex;gap:8px;font-size:10px;color:#e9e3d6;font-family:"Segoe UI",sans-serif}
+  .tags span{border:1px solid rgba(255,255,255,.25);padding:5px 10px;background:rgba(60,55,45,.2)}
+  .screens{display:flex;gap:24px}
+  .screen{width:780px;height:940px;background:var(--paper);border-radius:3px;position:relative;overflow:hidden;
+    box-shadow:0 26px 55px -26px rgba(30,25,18,.7);padding:26px 26px 20px 54px;
+    background-image:repeating-linear-gradient(180deg,transparent 0 27px,rgba(120,130,150,.16) 27px 28px)}
+  .screen::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:1px;background:rgba(192,57,43,.35)}
+  .holes{position:absolute;left:12px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around;padding:30px 0}
+  .holes i{width:16px;height:16px;border-radius:50%;background:#e6dccb;box-shadow:inset 0 2px 4px rgba(80,65,45,.35)}
+  .tape{position:absolute;width:92px;height:24px;background:var(--tape);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(60,50,35,.15)}
+  .tape.tl{left:-18px;top:16px;transform:rotate(-35deg)}
+  .tape.tr{right:-16px;top:12px;transform:rotate(28deg)}
+  .h-title{font-size:27px;font-weight:700;line-height:1.3;margin:8px 0 2px;color:#25303e}
+  .h-sub{font-size:13px;color:var(--pencil);font-family:"KaiTi",serif}
+  .date{position:absolute;right:30px;top:22px;font-size:13px;color:var(--pencil);transform:rotate(2deg)}
+  .underline{border-bottom:1px solid #a99d89;padding-bottom:2px}
+  .field{margin-top:14px}
+  .flab{font-family:"Microsoft YaHei","Segoe UI",sans-serif;font-size:9px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
+  .fval{font-size:16px;line-height:1.7;color:#2d3b4c;margin-top:3px}
+  .fval.small{font-size:13px;color:#4a4a45;line-height:1.75}
+  .hl{background:linear-gradient(transparent 26%,var(--hl) 26% 86%,transparent 86%);padding:0 2px}
+  .plan{margin-top:14px;border-top:1px dashed #b9ab93;padding-top:10px}
+  .plan .item{display:flex;gap:9px;align-items:center;font-size:14px;color:#34404f;padding:5px 0}
+  .cb{width:14px;height:14px;border:1.5px solid #7a7060;display:inline-grid;place-items:center;font-size:11px;color:var(--red);line-height:1}
+  .sticky{background:#ffe9a8;box-shadow:3px 4px 8px rgba(70,55,30,.22);padding:12px 14px;position:relative;transform:rotate(-2deg)}
+  .sticky::after{content:"";position:absolute;right:0;bottom:0;border-width:0 0 16px 16px;border-style:solid;border-color:transparent transparent rgba(190,160,80,.35) transparent}
+  .sticky.pink{background:#ffd9d2}
+  .sticky .st{font-size:16px;font-weight:700;line-height:1.4}
+  .sticky .ss{font-size:11px;color:#7a5b2c;margin-top:4px;font-family:"Microsoft YaHei",sans-serif}
+  .cta-row{position:absolute;left:54px;right:26px;bottom:24px;display:flex;align-items:flex-end;gap:14px}
+  .cta{background:#2d3b4c;color:#f8f1e3;border:none;padding:14px 24px;font-family:"KaiTi",serif;font-size:18px;transform:rotate(-1deg);box-shadow:2px 3px 0 #b9ab93}
+  .cta-note{font-size:11px;color:var(--pencil);line-height:1.7;font-family:"Microsoft YaHei",sans-serif}
+
+  /* call */
+  .rec-sticky{position:absolute;right:30px;top:22px;width:150px;transform:rotate(3deg);z-index:2}
+  .rec-sticky .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:5px}
+  .time-big{font-size:44px;letter-spacing:.04em;color:#2d3b4c;margin-top:6px;font-family:"KaiTi",serif}
+  .call-sub{font-family:"Microsoft YaHei",sans-serif;font-size:11px;color:var(--pencil);letter-spacing:.06em}
+  .note-wave{display:flex;align-items:center;gap:4px;height:64px;margin:14px 0 6px;border-bottom:1px dashed #b9ab93;padding-bottom:6px}
+  .note-wave i{flex:1;background:#3d4a5a;border-radius:2px;opacity:.85}
+  .say{margin-top:12px;font-size:16px;line-height:1.9;color:#2d3b4c}
+  .say .who{display:inline-block;font-family:"Microsoft YaHei",sans-serif;font-size:10px;letter-spacing:.08em;color:var(--red);margin-right:8px;vertical-align:2px}
+  .say.me .who{color:var(--blue)}
+  .say.me{color:#3a4a5c}
+  .scribble{position:absolute;right:30px;top:360px;width:158px;transform:rotate(2deg)}
+  .controls{position:absolute;left:54px;right:26px;bottom:26px;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:9px;border-top:1px dashed #b9ab93;padding-top:14px}
+  .cbtn{border:1.5px solid #7a7060;background:rgba(255,255,255,.25);padding:12px 4px;font-family:"KaiTi",serif;font-size:15px;color:#2d3b4c;box-shadow:1px 2px 0 #c9bda9}
+  .cbtn.primary{background:#2d3b4c;color:#f8f1e3;border-color:#2d3b4c;font-weight:700}
+  .cbtn.danger{color:var(--red);border-color:var(--red)}
+  .hint{position:absolute;left:54px;bottom:96px;font-family:"Microsoft YaHei",sans-serif;font-size:10.5px;color:var(--pencil)}
+
+  /* report */
+  .score-wrap{position:relative;display:inline-block;margin-top:4px}
+  .score{font-size:96px;line-height:.9;color:#2d3b4c;font-family:"KaiTi",serif}
+  .score small{font-size:14px;color:var(--pencil);margin-left:6px}
+  .pen-circle{position:absolute;inset:-12px -20px;border:2.5px solid var(--red);border-radius:50%;transform:rotate(-7deg);opacity:.8}
+  .pen-arrow{position:absolute;right:-150px;top:20px;font-size:13px;color:var(--red);transform:rotate(-6deg)}
+  .band{font-size:14px;color:var(--red);transform:rotate(-2deg);margin-top:8px}
+  .dimlist{display:flex;flex-direction:column;gap:9px;margin-top:8px}
+  .dim{display:flex;align-items:center;gap:9px}
+  .dim .nm{font-size:13px;width:56px;color:#3a4656}
+  .dim .hlbar{flex:1;height:12px;background:repeating-linear-gradient(90deg,transparent 0 38px,rgba(0,0,0,.06) 38px 39px);position:relative;border-bottom:1px solid #c9bda9}
+  .dim .hlbar i{position:absolute;left:0;top:2px;height:8px;background:var(--hl)}
+  .dim .sc{font-size:15px;color:#2d3b4c;width:26px;text-align:right}
+  .next{margin-top:10px}
+  .next .item{font-size:14px;line-height:1.9;color:#2f3b49}
+  .next .item b{color:var(--red)}
+  .demo{background:rgba(245,215,110,.3);padding:8px 10px;font-size:13px;line-height:1.8;margin-top:6px;border-left:3px solid var(--red)}
+  .mini{font-family:"Microsoft YaHei",sans-serif;font-size:10.5px;color:var(--pencil);line-height:1.8}
+  .copyrow{position:absolute;left:54px;right:26px;bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px dashed #b9ab93;padding-top:10px}
+  .copyrow .btns{display:flex;gap:8px}
+  .copyrow button{border:1.5px solid #7a7060;background:rgba(255,255,255,.25);padding:8px 12px;font-size:12px;color:#2d3b4c;font-family:"KaiTi",serif}
+  .copyrow button.primary{background:#2d3b4c;color:#f8f1e3}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="head">
+    <div>
+      <div class="kicker">Concept F · Coach Notebook</div>
+      <div class="title">把面试做成教练的批注手帐</div>
+      <div class="sub">方格纸 + 楷体手写 + 荧光笔 + 便利贴 + 红笔圈注；特色元素：页边批注、胶带、错题式复盘、可撕页。</div>
+    </div>
+    <div class="tags"><span>手写</span><span>荧光笔</span><span>便利贴</span></div>
+  </div>
+  <div class="screens">
+    <!-- SETUP -->
+    <div class="screen">
+      <div class="holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tape tl"></div><div class="tape tr"></div>
+      <div class="date">11.09 周日 · 夜</div>
+      <div class="h-title">今晚练一场，<span class="hl">专治「结论说得太晚」</span></div>
+      <div class="h-sub">语音模拟面试 · 6–15 分钟 · 他什么时候喊停就什么时候停</div>
+      <div class="field"><div class="flab">目标岗位</div><div class="fval underline">高级产品经理 · 互联网 · 3–5 年</div></div>
+      <div class="field"><div class="flab">我的背景</div><div class="fval small underline">3 年 SaaS 产品，做会员增长；0-1 项目 DAU 2 万→8 万；会 SQL 和 A/B 测试。</div></div>
+      <div class="field"><div class="flab">职位描述</div><div class="fval small underline">商业化产品规划与落地；定价与打包策略；跨部门协作，用数据验证增长假设。</div></div>
+      <div class="plan">
+        <div class="flab" style="margin-bottom:4px">今天的计划</div>
+        <div class="item"><span class="cb">✓</span>标准面，打断 15%</div>
+        <div class="item"><span class="cb">✓</span>只练一件事：<span class="hl">先给结论，再讲过程</span></div>
+        <div class="item"><span class="cb"> </span>练完把“Q2 示范开头”抄下来</div>
+      </div>
+      <div class="sticky" style="position:absolute;right:26px;top:330px;width:186px">
+        <div class="st">上次 78 分<br>Q2 只有 58</div>
+        <div class="ss">今天重点还是它 →</div>
+      </div>
+      <div class="sticky pink" style="position:absolute;right:36px;bottom:150px;width:170px;transform:rotate(2deg)">
+        <div class="st">练完贴在这里：<br>下次先说的那句话</div>
+        <div class="ss">“我会先砍探索需求……”</div>
+      </div>
+      <div class="cta-row"><button class="cta">开始面试 →</button><div class="cta-note">声音：云扬（沉稳）<br>约 ¥0.3 / 场 · 数据只在本机</div></div>
+    </div>
+
+    <!-- CALL -->
+    <div class="screen">
+      <div class="holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tape tl"></div>
+      <div class="rec-sticky sticky pink"><div class="st"><span class="dot"></span>录音中</div><div class="ss">08:12 · 别慌，慢慢说</div></div>
+      <div class="h-title" style="font-size:22px">和 李经理 的模拟面试</div>
+      <div class="call-sub">标准面 · 没有进度条 · 结束由他决定</div>
+      <div class="time-big">08:12</div>
+      <div class="note-wave"><i style="height:10px"></i><i style="height:22px"></i><i style="height:38px"></i><i style="height:18px"></i><i style="height:44px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:34px"></i><i style="height:20px"></i><i style="height:48px"></i><i style="height:30px"></i><i style="height:12px"></i><i style="height:36px"></i><i style="height:40px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:28px"></i><i style="height:42px"></i><i style="height:16px"></i><i style="height:32px"></i><i style="height:24px"></i><i style="height:46px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:36px"></i><i style="height:30px"></i><i style="height:14px"></i><i style="height:40px"></i><i style="height:22px"></i><i style="height:10px"></i><i style="height:48px"></i><i style="height:26px"></i><i style="height:18px"></i><i style="height:34px"></i><i style="height:14px"></i><i style="height:42px"></i><i style="height:20px"></i><i style="height:10px"></i><i style="height:30px"></i><i style="height:38px"></i></div>
+      <div class="say"><span class="who">他</span>你刚才说这个项目是你主导的——如果预算砍半，你会先砍哪块？</div>
+      <div class="say me"><span class="who">我</span>嗯，我觉得应该先保核心的付费链路，<span class="hl">因为</span>它直接影响到付费转化……</div>
+      <div class="say"><span class="who">他</span>（停顿 1.2 秒）好，那具体砍哪一块？依据是什么？</div>
+      <div class="say me"><span class="who">我</span>我会先砍探索性需求，保付费链路——上个季度试过，<span class="hl">ROI 是探索需求的 3 倍</span>。</div>
+      <div class="scribble sticky" style="transform:rotate(2deg)">
+        <div class="st" style="font-size:14px">先给结论！</div>
+        <div class="ss">别又从“我觉得”开始</div>
+      </div>
+      <div class="hint">停顿 3.5 秒自动提交，或点「说完了」/ 说「我说完了」</div>
+      <div class="controls"><button class="cbtn primary">说完了</button><button class="cbtn">静音</button><button class="cbtn">字幕</button><button class="cbtn danger">挂断</button></div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="screen">
+      <div class="holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tape tl"></div><div class="tape tr"></div>
+      <div class="date">11.09 · 复盘</div>
+      <div class="h-title" style="font-size:24px">这场 78 分，<span class="hl">但 Q2 只有 58</span></div>
+      <div class="h-sub">产品经理 · 08:12 · 6 题 · 标准面</div>
+      <div class="score-wrap">
+        <div class="score">78<small>/ 100</small></div>
+        <div class="pen-circle"></div>
+        <div class="pen-arrow">↖ 比上次 +7，<br>但没到你该有的分</div>
+      </div>
+      <div class="band">BAND B · 参考区间 72–84 · 训练参考，不是能力判定</div>
+      <div class="dimlist">
+        <div class="dim"><span class="nm">内容</span><div class="hlbar"><i style="width:81%"></i></div><span class="sc">81</span></div>
+        <div class="dim"><span class="nm">结构</span><div class="hlbar"><i style="width:74%"></i></div><span class="sc">74</span></div>
+        <div class="dim"><span class="nm">流畅</span><div class="hlbar"><i style="width:71%"></i></div><span class="sc">71</span></div>
+        <div class="dim"><span class="nm">表达</span><div class="hlbar"><i style="width:78%"></i></div><span class="sc">78</span></div>
+      </div>
+      <div class="next">
+        <div class="item"><b>①</b> Q2 开场先给结论：<span class="hl">“我会先砍探索性需求，保付费链路。”</span></div>
+        <div class="item"><b>②</b> 每个结论补一个数字：3 倍 / 12% / 8 万。</div>
+        <div class="item"><b>③</b> 被打断后 3 秒内拉回：“我接着刚才的结论……”</div>
+        <div class="demo">示范开头：“我会先砍探索性需求，保付费链路——上个季度我们试过，付费链路的 ROI 是探索需求的 3 倍。”</div>
+        <div class="mini" style="margin-top:10px">逐题速记：Q1 82 · Q2 58 · Q3 74 · Q4 80 · Q5 76 · Q6 79</div>
+        <div class="mini">事件：追问 ×2 · 打断 ×2 · 冷场 ×1；填充词 9 · 长停顿 4</div>
+      </div>
+      <div class="sticky pink" style="position:absolute;right:30px;top:560px;width:180px;transform:rotate(3deg)">
+        <div class="st" style="font-size:14px">下一场只盯这一句</div>
+        <div class="ss">先给结论，再讲过程。<br>说不出来就罚自己再练一场。</div>
+      </div>
+      <div class="copyrow"><div class="mini">填充词 9 · 长停顿 4 · 首答 1.1s<br>事件：追问 ×2 · 打断 ×2</div><div class="btns"><button class="primary">复印一页</button><button>再练一场 →</button></div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+<rect width="1600" height="1120" fill="#0b0f17"/>
+<defs><radialGradient id="g" cx="70%" cy="0%" r="70%"><stop offset="0%" stop-color="#1a2440" stop-opacity="0.9"/><stop offset="100%" stop-color="#0b0f17" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="1120" fill="url(#g)"/>
+<text x="60" y="66" font-size="16" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">面镜 Mirror Interview</text>
+<text x="60" y="108" font-size="34" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">第 1 轮用户测试 → 修改方案图</text>
+<text x="60" y="140" font-size="15" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">3 个虚拟人设的桌面走查（非真实用户）· 3 条主线的共同痛点 · P0/P1/P2 实施顺序</text>
+<rect x="1080" y="83" width="44" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="1102.0" y="97" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0 立即</text>
+<rect x="1190" y="83" width="44" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="1212.0" y="97" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1 一周</text>
+<rect x="1300" y="83" width="44" height="20" rx="6" fill="#5d6577" fill-opacity="0.14" stroke="#5d6577" stroke-width="1"/><text x="1322.0" y="97" font-size="11" fill="#5d6577" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P2 later</text>
+<text x="1080" y="132" font-size="12" fill="#5d6577" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0 立即 / P1 一周 / P2 后续</text>
+<rect x="60" y="180" width="284" height="520" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="76" y="214" font-size="13" fill="#7c9bff" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Consolas','Cascadia Code',monospace">01</text>
+<text x="106" y="214" font-size="17" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">首次打开 / 配置</text>
+<line x1="76" y1="230" x2="328" y2="230" stroke="#232b3d"/>
+<text x="76" y="252" font-size="12" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">测试发现</text>
+<rect x="76" y="266" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="88" y="278" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">API Key 要自己注册充值</text>
+<rect x="76" y="292" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="88" y="304" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">页面不说多少钱、多久</text>
+<rect x="76" y="318" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="88" y="330" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">「未配置」不像可点入口</text>
+<text x="76" y="348" font-size="12" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">改后体验</text>
+<rect x="72" y="362" width="260" height="48" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="80" y="363" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="97.0" y="377" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="122" y="378" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">首屏一句话：约 6–15 分钟 +</text>
+<text x="122" y="396" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif"> 自带 Key</text>
+<rect x="72" y="418" width="260" height="48" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="80" y="419" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="97.0" y="433" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="122" y="434" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">「未配置」做成明显按钮 + 费用估</text>
+<text x="122" y="452" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">算</text>
+<rect x="72" y="474" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="80" y="475" width="34" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="97.0" y="489" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1</text>
+<text x="122" y="490" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">首次进入的 3 步配置引导</text>
+<rect x="364" y="180" width="284" height="520" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="380" y="214" font-size="13" fill="#7c9bff" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Consolas','Cascadia Code',monospace">02</text>
+<text x="410" y="214" font-size="17" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">面试设置</text>
+<line x1="380" y1="230" x2="632" y2="230" stroke="#232b3d"/>
+<text x="380" y="252" font-size="12" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">测试发现</text>
+<rect x="380" y="266" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="392" y="278" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">压力 15% 是什么的 15%？</text>
+<rect x="380" y="292" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="392" y="304" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">默认 25% 意外偏吵</text>
+<rect x="380" y="318" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="392" y="330" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">背景/JD 需 ≥10 字但提示没写</text>
+<text x="380" y="348" font-size="12" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">改后体验</text>
+<rect x="376" y="362" width="260" height="48" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="384" y="363" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="401.0" y="377" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="426" y="378" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">三档预设：温和 / 标准 / 压力</text>
+<text x="426" y="396" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">面</text>
+<rect x="376" y="418" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="384" y="419" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="401.0" y="433" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="426" y="434" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">每根滑杆一句人话示例</text>
+<rect x="376" y="456" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="384" y="457" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="401.0" y="471" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="426" y="472" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">必填提示改成「至少 10 个字」</text>
+<rect x="376" y="494" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="384" y="495" width="34" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="401.0" y="509" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1</text>
+<text x="426" y="510" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">训练目标 + 面试官角色预设</text>
+<rect x="668" y="180" width="284" height="520" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="684" y="214" font-size="13" fill="#7c9bff" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Consolas','Cascadia Code',monospace">03</text>
+<text x="714" y="214" font-size="17" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">通话中</text>
+<line x1="684" y1="230" x2="936" y2="230" stroke="#232b3d"/>
+<text x="684" y="252" font-size="12" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">测试发现</text>
+<rect x="684" y="266" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="696" y="278" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">不知道要撑多久</text>
+<rect x="684" y="292" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="696" y="304" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">卡顿/突然结束分不清真假</text>
+<rect x="684" y="318" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="696" y="330" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">「说完了」和语音暗号难发现</text>
+<text x="684" y="348" font-size="12" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">改后体验</text>
+<rect x="680" y="362" width="260" height="48" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="688" y="363" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="705.0" y="377" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="730" y="378" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">开始前预告 6–15 分钟 + 结</text>
+<text x="730" y="396" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">束原因</text>
+<rect x="680" y="418" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="688" y="419" width="34" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="705.0" y="433" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1</text>
+<text x="730" y="434" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">意外事件轻提示（可关）</text>
+<rect x="680" y="456" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="688" y="457" width="34" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="705.0" y="471" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1</text>
+<text x="730" y="472" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">首次通话一行操作提示</text>
+<rect x="680" y="494" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="688" y="495" width="34" height="20" rx="6" fill="#5d6577" fill-opacity="0.14" stroke="#5d6577" stroke-width="1"/><text x="705.0" y="509" font-size="11" fill="#5d6577" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P2</text>
+<text x="730" y="510" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">暂停 / 重答</text>
+<rect x="972" y="180" width="284" height="520" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="988" y="214" font-size="13" fill="#7c9bff" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Consolas','Cascadia Code',monospace">04</text>
+<text x="1018" y="214" font-size="17" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">复盘</text>
+<line x1="988" y1="230" x2="1240" y2="230" stroke="#232b3d"/>
+<text x="988" y="252" font-size="12" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">测试发现</text>
+<rect x="988" y="266" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="1000" y="278" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">只说哪差，不说怎么改</text>
+<rect x="988" y="292" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="1000" y="304" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">62 分像能力判定、无参照</text>
+<rect x="988" y="318" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="1000" y="330" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">不能导出 / 复制</text>
+<text x="988" y="348" font-size="12" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">改后体验</text>
+<rect x="984" y="362" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="992" y="363" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="1009.0" y="377" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="1034" y="378" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">逐题：一句改法 + 示范开头</text>
+<rect x="984" y="400" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="992" y="401" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="1009.0" y="415" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="1034" y="416" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">维度附原话 + 时间戳证据</text>
+<rect x="984" y="438" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="992" y="439" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="1009.0" y="453" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="1034" y="454" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">规则/模型标签 + 参考区间</text>
+<rect x="984" y="476" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="992" y="477" width="34" height="20" rx="6" fill="#ff6b7a" fill-opacity="0.14" stroke="#ff6b7a" stroke-width="1"/><text x="1009.0" y="491" font-size="11" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0</text>
+<text x="1034" y="492" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">一键复制 Markdown</text>
+<rect x="1276" y="180" width="284" height="520" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="1292" y="214" font-size="13" fill="#7c9bff" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Consolas','Cascadia Code',monospace">05</text>
+<text x="1322" y="214" font-size="17" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">持续使用</text>
+<line x1="1292" y1="230" x2="1544" y2="230" stroke="#232b3d"/>
+<text x="1292" y="252" font-size="12" fill="#ff6b7a" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">测试发现</text>
+<rect x="1292" y="266" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="1304" y="278" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">练完看不到进步</text>
+<rect x="1292" y="292" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="1304" y="304" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">无历史/同题对比</text>
+<rect x="1292" y="318" width="4" height="14" rx="2" fill="#ff6b7a" fill-opacity="0.75" stroke="#ff6b7a" stroke-width="1"/>
+<text x="1304" y="330" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">教练拿不走报告</text>
+<text x="1292" y="348" font-size="12" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">改后体验</text>
+<rect x="1288" y="362" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="1296" y="363" width="34" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="1313.0" y="377" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1</text>
+<text x="1338" y="378" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">历史趋势 + 同题对比</text>
+<rect x="1288" y="400" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="1296" y="401" width="34" height="20" rx="6" fill="#ffb454" fill-opacity="0.14" stroke="#ffb454" stroke-width="1"/><text x="1313.0" y="415" font-size="11" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1</text>
+<text x="1338" y="416" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">隐私说明 + 一键删除数据</text>
+<rect x="1288" y="438" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="1296" y="439" width="34" height="20" rx="6" fill="#5d6577" fill-opacity="0.14" stroke="#5d6577" stroke-width="1"/><text x="1313.0" y="453" font-size="11" fill="#5d6577" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P2</text>
+<text x="1338" y="454" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">导出 PDF / 教练视角</text>
+<rect x="1288" y="476" width="260" height="30" rx="8" fill="#0e131b" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<rect x="1296" y="477" width="34" height="20" rx="6" fill="#5d6577" fill-opacity="0.14" stroke="#5d6577" stroke-width="1"/><text x="1313.0" y="491" font-size="11" fill="#5d6577" fill-opacity="1.0" font-weight="bold" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P2</text>
+<text x="1338" y="492" font-size="12" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">英文面试 / 群面</text>
+<text x="60" y="732" font-size="13.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">共同结论：入口要透明、过程要有预期、复盘要能直接改下一遍；声音/打断/评分的真实质量必须留给真人测试。</text>
+<rect x="60" y="760" width="620" height="300" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="80" y="790" font-size="15" fill="#e9edf7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">优先级矩阵（影响 × 成本）</text>
+<line x1="120" y1="1010" x2="650" y2="1010" stroke="#232b3d"/>
+<line x1="120" y1="820" x2="120" y2="1010" stroke="#232b3d"/>
+<text x="80" y="830" font-size="11" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">高影响</text>
+<text x="590" y="1028" font-size="11" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">高成本</text>
+<text x="210" y="840" font-size="12" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">先做</text>
+<text x="490" y="840" font-size="12" fill="#ffb454" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">规划</text>
+<text x="210" y="990" font-size="12" fill="#8b93a7" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">顺手</text>
+<text x="490" y="990" font-size="12" fill="#5d6577" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">延后</text>
+<circle cx="156" cy="871" r="4" fill="#ff6b7a"/>
+<text x="170" y="875" font-size="11.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0 首屏预期/费用</text>
+<circle cx="316" cy="906" r="4" fill="#ff6b7a"/>
+<text x="330" y="910" font-size="11.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0 复盘逐题改法</text>
+<circle cx="206" cy="951" r="4" fill="#ff6b7a"/>
+<text x="220" y="955" font-size="11.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P0 压力预设</text>
+<circle cx="426" cy="876" r="4" fill="#ffb454"/>
+<text x="440" y="880" font-size="11.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1 历史趋势</text>
+<circle cx="546" cy="926" r="4" fill="#ffb454"/>
+<text x="560" y="930" font-size="11.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P1 训练目标/角色</text>
+<circle cx="466" cy="981" r="4" fill="#5d6577"/>
+<text x="480" y="985" font-size="11.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">P2 教练视角/PDF</text>
+<rect x="710" y="760" width="380" height="300" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="730" y="790" font-size="15" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">不动的优势（别改坏）</text>
+<text x="734" y="826" font-size="14" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">✓</text>
+<text x="756" y="826" font-size="13" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">通话式界面 + 面试官决定结束</text>
+<text x="734" y="860" font-size="14" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">✓</text>
+<text x="756" y="860" font-size="13" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">样本不足不评分</text>
+<text x="734" y="894" font-size="14" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">✓</text>
+<text x="756" y="894" font-size="13" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">填充词 / 逐题秒数 / 逐字稿证据链</text>
+<text x="734" y="928" font-size="14" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">✓</text>
+<text x="756" y="928" font-size="13" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">压力 / 打断可调</text>
+<text x="734" y="962" font-size="14" fill="#3ee0c0" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">✓</text>
+<text x="756" y="962" font-size="13" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">无账号、数据留本机</text>
+<text x="730" y="1020" font-size="12" fill="#5d6577" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">原则：真实性优先于「好看」，克制优先于堆功能。</text>
+<rect x="1120" y="760" width="420" height="300" rx="14" fill="#11161f" fill-opacity="1.0" stroke="#232b3d" stroke-width="1"/>
+<text x="1140" y="790" font-size="15" fill="#7c9bff" fill-opacity="1.0" font-weight="bold" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">验收指标（P0 完成后）</text>
+<text x="1144" y="828" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">配置完成率</text>
+<text x="1270" y="828" font-size="12.5" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">≥ 70%（从打开到开始第一场）</text>
+<text x="1144" y="870" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">首场完成率</text>
+<text x="1270" y="870" font-size="12.5" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">≥ 65%（进入面试到出复盘）</text>
+<text x="1144" y="912" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">报告操作率</text>
+<text x="1270" y="912" font-size="12.5" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">≥ 40%（复制 / 导出 / 展开证据）</text>
+<text x="1144" y="954" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">7 日复练率</text>
+<text x="1270" y="954" font-size="12.5" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">≥ 30%</text>
+<text x="1144" y="996" font-size="12.5" fill="#8b93a7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">真实测试</text>
+<text x="1270" y="996" font-size="12.5" fill="#e9edf7" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">本人 2 场 + 3 位真人（脱敏）</text>
+<text x="1144" y="1038" font-size="12" fill="#ffb454" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">未达标先别加功能，先修 P0。</text>
+<text x="60" y="1092" font-size="11.5" fill="#5d6577" fill-opacity="1.0" font-weight="normal" text-anchor="start" font-family="'Microsoft YaHei','PingFang SC','Segoe UI',sans-serif">面镜 Mirror Interview · 第 1 轮模拟用户测试修改方案 · 2026-11-09 · 详细报告见 round1-modification-report.md</text>
+</svg>

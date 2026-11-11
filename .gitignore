@@ -1,0 +1,9 @@
+# Mirror Interview 本地数据目录
+# 音频缓存 / SQLite / 设置（含 API Key）都不进 git
+data/
+__pycache__/
+*.pyc
+.env
+.venv/
+# 本地渲染/截图用的临时浏览器 profile
+.tmp-*/

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Concept D · ON AIR</title>
+<style>
+  :root{--bg:#241a12;--bg2:#1a120c;--panel:#17110c;--panel2:#22180f;--line:#4a3724;--line2:#6a4e32;
+        --cream:#f2e4ca;--dim:#b49a76;--faint:#7d6748;--amber:#e8a33d;--red:#d94f3d;--green:#8fbf6a;--lcd:#a9e08a;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--cream);font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+  .board{width:2480px;padding:34px 40px 28px;position:relative;
+    background:radial-gradient(1200px 600px at 50% -10%,#3a2a1c 0%,#241a12 55%,#1a120c 100%)}
+  .grain{position:absolute;inset:0;opacity:.35;pointer-events:none;
+    background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;position:relative}
+  .kicker{font-family:Consolas,monospace;font-size:11px;letter-spacing:.3em;color:var(--amber);text-transform:uppercase}
+  .title{font-size:31px;font-weight:800;margin:9px 0 4px;letter-spacing:.01em;color:#f7ead4;text-shadow:0 2px 0 #0d0906}
+  .sub{color:var(--dim);font-size:13px}
+  .tags{display:flex;gap:8px;font-family:Consolas,monospace;font-size:10px;color:var(--dim)}
+  .tags span{border:1px solid var(--line2);padding:5px 10px;border-radius:2px;background:rgba(0,0,0,.25)}
+  .screens{display:flex;gap:24px;position:relative}
+  .screen{width:780px;height:940px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);
+          border-radius:10px;overflow:hidden;position:relative;box-shadow:0 30px 60px -30px #000, inset 0 1px 0 rgba(255,235,200,.08)}
+  .pad{padding:26px 28px;height:100%;position:relative;display:flex;flex-direction:column}
+  .mono{font-family:Consolas,monospace;letter-spacing:.1em;font-size:10px;color:var(--faint)}
+  .mono b{color:var(--cream)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px}
+  .tape-tag{font-family:Consolas,monospace;font-size:9px;letter-spacing:.16em;color:var(--amber);border:1px dashed var(--line2);padding:4px 8px}
+  .h1{font-size:25px;font-weight:800;margin:18px 0 2px;letter-spacing:.02em}
+  .sub2{color:var(--dim);font-size:11.5px}
+  .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:14px;flex:1}
+  .rack{background:#120d09;border:1px solid var(--line);border-radius:4px;padding:10px;box-shadow:inset 0 1px 0 rgba(255,235,200,.06)}
+  .rack-h{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.14em;color:var(--faint);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}
+  .ch{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #2a1e14}
+  .ch:last-child{border-bottom:none}
+  .ch .num{font-family:Consolas,monospace;font-size:9px;color:var(--amber);width:26px;padding-top:3px}
+  .ch .body{flex:1}
+  .ch .k{font-family:Consolas,monospace;font-size:8px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
+  .ch .v{font-size:12px;line-height:1.6;margin-top:3px;color:#f0e2c8}
+  .ch .v.dim{color:var(--dim);font-size:11px}
+  .fader{width:18px;align-self:stretch;position:relative;display:flex;align-items:center;justify-content:center}
+  .fader::before{content:"";width:2px;height:100%;background:#2f2217}
+  .fader i{position:absolute;width:20px;height:9px;background:linear-gradient(180deg,#c9b08a,#7c6142);border-radius:2px;top:38%}
+  .monitor{display:flex;flex-direction:column;gap:10px}
+  .vu-row{display:flex;gap:10px}
+  .vu{flex:1;background:#0d0906;border:1px solid var(--line);border-radius:3px;padding:8px;position:relative}
+  .vu .lab{font-family:Consolas,monospace;font-size:7.5px;letter-spacing:.12em;color:var(--faint);display:flex;justify-content:space-between}
+  .vubar{height:7px;background:#231a12;margin-top:6px;position:relative;overflow:hidden;border-radius:2px}
+  .vubar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--green),var(--amber) 70%,var(--red));border-radius:2px}
+  .knobs{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#120d09;border:1px solid var(--line);border-radius:4px;padding:10px}
+  .knob{display:flex;gap:9px;align-items:center}
+  .dial{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#3b2c1e,#1b130c 70%);
+        border:2px solid #4a3724;position:relative;box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+  .dial::before{content:"";position:absolute;left:50%;top:8px;width:2px;height:12px;background:var(--amber);transform:translateX(-50%) rotate(30deg);transform-origin:50% 14px}
+  .knob .kt{font-family:Consolas,monospace;font-size:7.5px;letter-spacing:.1em;color:var(--faint);text-transform:uppercase}
+  .knob .kv{font-family:Consolas,monospace;font-size:12px;color:var(--cream);margin-top:2px}
+  .tape-read{display:flex;justify-content:space-between;align-items:center;background:#0d0906;border:1px solid var(--line);border-radius:3px;padding:8px 10px;font-family:Consolas,monospace;font-size:9px;color:var(--lcd);letter-spacing:.1em}
+  .onair{display:flex;align-items:center;gap:8px;font-family:Consolas,monospace;font-size:9px;letter-spacing:.18em;color:var(--faint)}
+  .lamp{width:40px;height:14px;border:1px solid var(--line2);border-radius:3px;position:relative;background:#1a120c}
+  .lamp::after{content:"ON AIR";position:absolute;inset:0;font-size:6px;letter-spacing:.12em;display:grid;place-items:center;color:#5c4630}
+  .lamp.live{background:linear-gradient(180deg,#ff7a5c,#c63b2a);border-color:#ff9b7f;box-shadow:0 0 18px rgba(255,90,60,.6)}
+  .lamp.live::after{color:#2a0b05;font-weight:700}
+  .start{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .recbtn{width:78px;height:78px;border-radius:50%;border:3px solid #f3d9b0;background:radial-gradient(circle at 38% 30%,#ef6a4d,#a52d1d 72%);
+          box-shadow:0 10px 22px rgba(0,0,0,.5), inset 0 3px 6px rgba(255,255,255,.25);position:relative}
+  .recbtn::after{content:"";position:absolute;inset:16px;border-radius:50%;border:2px solid rgba(255,240,220,.5)}
+  .start .txt{font-size:12.5px;line-height:1.6}
+  .start .txt b{display:block;font-size:14px}
+  .start .txt span{color:var(--dim);font-size:10.5px}
+  .foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-family:Consolas,monospace;font-size:8px;letter-spacing:.1em;color:var(--faint)}
+
+  /* call */
+  .rec-top{display:flex;justify-content:space-between;align-items:center}
+  .lcd-time{font-family:Consolas,monospace;font-size:40px;letter-spacing:.04em;color:var(--lcd);text-shadow:0 0 16px rgba(169,224,138,.45);margin-top:10px}
+  .deck{display:flex;align-items:center;gap:16px;background:#100b07;border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:10px}
+  .reel{width:102px;height:102px;border-radius:50%;border:7px solid #5c432b;position:relative;flex:none;
+        background:repeating-conic-gradient(#2c2016 0deg 18deg,#3a2b1d 18deg 36deg);box-shadow:inset 0 0 0 10px #1b130d,0 4px 10px rgba(0,0,0,.6)}
+  .reel::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#0d0906;border:2px solid #6c5138}
+  .reel.small{width:76px;height:76px}
+  .deckmid{flex:1;text-align:center}
+  .deckmid .cnt{font-family:Consolas,monospace;font-size:9px;letter-spacing:.16em;color:var(--faint)}
+  .deckmid .bar{height:34px;display:flex;gap:3px;align-items:center;justify-content:center;margin:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0}
+  .deckmid .bar i{width:3px;background:linear-gradient(180deg,var(--amber),#8a5a1c);border-radius:1px}
+  .comms{background:#f2e4ca;color:#21160d;border-radius:3px;padding:12px 14px;font-family:"Courier New",Consolas,monospace;font-size:12.5px;line-height:1.85;margin-top:12px;box-shadow:inset 0 0 18px rgba(120,90,50,.18)}
+  .comms .who{font-size:8.5px;letter-spacing:.16em;color:#8a5a2c;display:block;margin-bottom:4px}
+  .comms.me{background:#e7d3ae}
+  .evline{font-family:Consolas,monospace;font-size:8.5px;color:var(--amber);letter-spacing:.06em;margin-top:8px}
+  .pads{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+  .padbtn{background:linear-gradient(180deg,#3a2b1d,#241a12);border:1px solid var(--line2);border-radius:4px;padding:12px 4px;color:var(--cream);
+          font-family:Consolas,monospace;font-size:9px;letter-spacing:.1em;box-shadow:inset 0 1px 0 rgba(255,235,200,.12),0 3px 0 #0b0705}
+  .padbtn.primary{background:linear-gradient(180deg,#e8a33d,#b06f16);color:#241503;border-color:#ffcf8a;font-weight:700}
+  .padbtn.danger{background:linear-gradient(180deg,#d94f3d,#8f2a1d);border-color:#ff8a78;color:#2b0903}
+  .recnote{font-family:Consolas,monospace;font-size:8px;color:var(--faint);letter-spacing:.08em;margin-top:8px;display:flex;justify-content:space-between}
+
+  /* report */
+  .case{background:#efe0c4;color:#241a10;border-radius:4px;padding:18px;height:100%;display:flex;flex-direction:column;box-shadow:inset 0 0 40px rgba(120,90,50,.16)}
+  .case .c-top{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:8px;letter-spacing:.14em;color:#7a5f3c;border-bottom:1px solid #c9b28a;padding-bottom:8px}
+  .case .c-title{font-family:Consolas,monospace;font-size:11px;letter-spacing:.2em;margin-top:10px;color:#7a5f3c}
+  .case .score-row{display:flex;align-items:flex-end;gap:16px;margin-top:6px}
+  .case .big{font-family:"KaiTi","STKaiti",serif;font-size:112px;line-height:.85;color:#b4492a;transform:rotate(-2deg)}
+  .case .stampbox{border:2px solid #b4492a;color:#b4492a;font-family:Consolas,monospace;font-size:9px;letter-spacing:.12em;padding:5px 9px;transform:rotate(-4deg);opacity:.85}
+  .case .meta{font-family:Consolas,monospace;font-size:9px;color:#7a5f3c;line-height:1.8;margin-top:8px}
+  .eq{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+  .eq .row{display:flex;align-items:center;gap:9px}
+  .eq .nm{font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.12em;color:#7a5f3c;width:52px}
+  .eq .scale{flex:1;height:9px;background:repeating-linear-gradient(90deg,#d8c5a3 0 1px,transparent 1px 12px);border-bottom:1px solid #c9b28a;position:relative}
+  .eq .scale i{position:absolute;left:0;bottom:0;height:5px;background:#b4492a;opacity:.75}
+  .eq .sc{font-family:"KaiTi",serif;font-size:17px;width:24px;text-align:right}
+  .tracks{margin-top:12px;border-top:1px solid #c9b28a;padding-top:8px}
+  .tr{display:flex;gap:8px;align-items:baseline;font-family:Consolas,monospace;font-size:8.5px;color:#5d472c;padding:4px 0;border-bottom:1px dotted #c9b28a}
+  .tr .n{color:#b4492a;width:18px}
+  .tr .s{margin-left:auto;font-size:11px;color:#241a10}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .note{font-family:"KaiTi","STKaiti",serif;font-size:13px;line-height:1.75;color:#3a2b1b;background:#f7ecd7;border:1px solid #d8c5a3;padding:9px 11px;position:relative}
+  .note::before{content:"✓";color:#b4492a;margin-right:5px}
+  .note b{color:#8f2a1d}
+  .case-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #c9b28a;padding-top:8px;font-family:Consolas,monospace;font-size:8px;color:#7a5f3c}
+  .case-foot button{background:#241a10;color:#efe0c4;border:none;padding:7px 12px;font-family:Consolas,monospace;font-size:8.5px;letter-spacing:.1em}
+  .case-foot button.ghost{background:transparent;border:1px solid #a58a62;color:#5d472c;margin-left:6px}
+  .case-mid{margin-top:12px;border-top:1px solid #c9b28a;padding-top:9px;flex:1;display:flex;flex-direction:column}
+  .take{font-family:"KaiTi","STKaiti",serif;font-size:12.5px;line-height:1.8;color:#3a2b1b}
+  .case-wave{display:flex;align-items:flex-end;gap:4px;height:48px;margin-top:auto;border-top:1px dashed #c9b28a;padding-top:10px}
+  .case-wave i{flex:1;background:#b4492a;opacity:.55;border-radius:1px}
+  .scope{background:#0d0906;border:1px solid var(--line);border-radius:3px;padding:9px 10px;margin-top:10px}
+  .scope .h{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:8px;letter-spacing:.12em;color:var(--faint);margin-bottom:6px}
+  .scope .bars{display:flex;align-items:flex-end;gap:3px;height:44px}
+  .scope .bars i{flex:1;background:linear-gradient(180deg,var(--amber),#8a5a1c);opacity:.8;border-radius:1px}
+  .filler{flex:1;border:1px dashed #3a2b1d;margin-top:10px;display:grid;place-items:center;font-family:Consolas,monospace;font-size:8px;letter-spacing:.14em;color:#4a3826;min-height:54px}
+</style>
+</head>
+<body>
+<div class="board"><div class="grain"></div>
+  <div class="head">
+    <div>
+      <div class="kicker">Concept D · ON AIR</div>
+      <div class="title">把面试做成一台模拟录音设备</div>
+      <div class="sub">质感来自旋钮、VU 表、磁带盘和时间码；特色元素：ON AIR 灯、磁带标签复盘、通道推子。适合强调「声音训练」。</div>
+    </div>
+    <div class="tags"><span>模拟硬件</span><span>录音棚</span><span>特色</span></div>
+  </div>
+  <div class="screens">
+    <!-- SETUP -->
+    <div class="screen"><div class="pad">
+      <div class="topbar"><div class="mono"><b>MIRROR STUDIO</b> / SETUP</div><div class="tape-tag">TAPE 003 · SIDE A</div></div>
+      <div class="h1">今晚录一场。</div>
+      <div class="sub2">语音模拟面试 · 约 6–15 分钟 · 由面试官决定何时停</div>
+      <div class="grid">
+        <div class="rack">
+          <div class="rack-h"><span>INPUT CHANNELS</span><span>3 CH</span></div>
+          <div class="ch"><div class="num">CH1</div><div class="body"><div class="k">Target role</div><div class="v">高级产品经理 · 互联网 · 3–5 年</div></div><div class="fader"><i></i></div></div>
+          <div class="ch"><div class="num">CH2</div><div class="body"><div class="k">Background</div><div class="v dim">3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目，DAU 2 万→8 万。</div></div><div class="fader"><i></i></div></div>
+          <div class="ch"><div class="num">CH3</div><div class="body"><div class="k">Job description</div><div class="v dim">负责商业化产品规划与落地；主导定价与打包策略；推动跨部门协作。</div></div><div class="fader"><i></i></div></div>
+          <div class="rack-h" style="margin-top:10px;border-top:1px solid var(--line);border-bottom:none;padding-top:8px"><span>RECENT TAKES</span><span>LOCAL</span></div>
+          <div class="ch"><div class="num">01</div><div class="body"><div class="v">产品经理 · 标准面 <span style="color:var(--faint)">08:12 · 6 题</span></div></div><div class="mono" style="color:var(--amber);font-size:12px">78</div></div>
+          <div class="ch"><div class="num">02</div><div class="body"><div class="v">产品经理 · 标准面 <span style="color:var(--faint)">07:40 · 5 题</span></div></div><div class="mono" style="color:var(--cream);font-size:12px">71</div></div>
+          <div class="rack-h" style="margin-top:10px;border-top:1px solid var(--line);border-bottom:none;padding-top:8px"><span>OUTPUT NOTES</span><span>TAKE 003</span></div>
+          <div class="ch"><div class="num">N1</div><div class="body"><div class="v">声音：云扬（沉稳）· 停顿 3.5s 算说完</div></div></div>
+          <div class="ch"><div class="num">N2</div><div class="body"><div class="v dim">本次重点：先给结论，再讲过程；录音只存本机。</div></div></div>
+          <div class="filler">SPARE RACK UNIT · 06</div>
+        </div>
+        <div class="monitor">
+          <div class="vu-row">
+            <div class="vu"><div class="lab"><span>LEVEL L</span><span>-12</span></div><div class="vubar"><i style="width:62%"></i></div></div>
+            <div class="vu"><div class="lab"><span>LEVEL R</span><span>-08</span></div><div class="vubar"><i style="width:78%"></i></div></div>
+          </div>
+          <div class="knobs">
+            <div class="knob"><div class="dial"></div><div><div class="kt">Interrupt</div><div class="kv">15%</div></div></div>
+            <div class="knob"><div class="dial" style="--a:1"></div><div><div class="kt">Harshness</div><div class="kv">3 / 5</div></div></div>
+            <div class="knob"><div class="dial"></div><div><div class="kt">Stress</div><div class="kv">15%</div></div></div>
+            <div class="knob"><div class="dial"></div><div><div class="kt">Accident</div><div class="kv">25%</div></div></div>
+          </div>
+          <div class="tape-read"><span>STOP · 3.5s</span><span>COST ~¥0.3</span></div>
+          <div class="tape-read"><span>MIC OK</span><span>ASR OK</span><span>LLM OK</span></div>
+          <div class="onair"><div class="lamp"></div><span>READY</span></div>
+          <div class="vu-row" style="margin-top:2px">
+            <div class="vu"><div class="lab"><span>TAKE NAME</span><span>AUTO</span></div><div class="vubar"><i style="width:44%"></i></div></div>
+          </div>
+          <div class="filler" style="margin-top:0">MONITOR OUT · STEREO</div>
+        </div>
+      </div>
+      <div class="start"><button class="recbtn"></button><div class="txt"><b>开始录制这场面试</b><span>按下后直接进入语音通话 · 没有进度条</span></div></div>
+      <div class="foot"><span>MIRROR STUDIO · LOCAL</span><span>NO UPLOAD · KEY OK</span></div>
+    </div></div>
+
+    <!-- CALL -->
+    <div class="screen"><div class="pad">
+      <div class="rec-top"><div class="mono"><b>REC</b> · SESSION 03</div><div class="onair"><div class="lamp live"></div></div></div>
+      <div class="lcd-time">08:12</div>
+      <div class="deck">
+        <div class="reel"></div>
+        <div class="deckmid"><div class="cnt">TAPE COUNTER 0284</div>
+          <div class="bar"><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:16px"></i><i style="height:30px"></i><i style="height:22px"></i><i style="height:10px"></i><i style="height:24px"></i><i style="height:14px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:9px"></i><i style="height:22px"></i><i style="height:30px"></i><i style="height:15px"></i></div>
+          <div class="cnt">LIVE · 08:12</div>
+        </div>
+        <div class="reel small"></div>
+      </div>
+      <div class="comms"><span class="who">INTERVIEWER · 李经理</span>你刚才说这个项目是你主导的——如果预算砍半，你会先砍哪块？</div>
+      <div class="comms me"><span class="who">YOU</span>嗯，我觉得应该先保核心的付费链路，<span style="background:#d9b77f;padding:0 3px">因为</span>它直接影响到付费转化……</div>
+      <div class="comms"><span class="who">INTERVIEWER · 李经理</span>（停顿 1.2 秒）好，那具体砍哪一块？依据是什么？</div>
+      <div class="evline">◦ 08:07 / 面试官打断 · 等待回答　　◦ 08:09 / 追问数据来源</div>
+      <div class="scope"><div class="h"><span>MONITOR / LEVEL</span><span>LIVE</span></div>
+        <div class="bars"><i style="height:10px"></i><i style="height:22px"></i><i style="height:16px"></i><i style="height:34px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:38px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:30px"></i><i style="height:42px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:36px"></i><i style="height:24px"></i><i style="height:14px"></i><i style="height:32px"></i><i style="height:40px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:28px"></i><i style="height:44px"></i><i style="height:18px"></i><i style="height:30px"></i><i style="height:10px"></i><i style="height:36px"></i><i style="height:22px"></i><i style="height:16px"></i><i style="height:34px"></i><i style="height:26px"></i><i style="height:12px"></i><i style="height:40px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:30px"></i></div>
+      </div>
+      <div class="pads"><button class="padbtn primary">说完了</button><button class="padbtn">静音</button><button class="padbtn">字幕</button><button class="padbtn danger">挂断</button></div>
+      <div class="recnote"><span>录音仅存本机</span><span>NO PROGRESS · END = INTERVIEWER</span></div>
+    </div></div>
+
+    <!-- REPORT -->
+    <div class="screen"><div class="pad" style="padding:18px"><div class="case">
+      <div class="c-top"><span>MIRROR STUDIO · TAPE LABEL</span><span>2026-11-09 / SIDE A</span></div>
+      <div class="c-title">SESSION REVIEW / 复盘</div>
+      <div class="score-row"><div class="big">78</div><div class="stampbox">BAND B<br>RANGE 72–84</div></div>
+      <div class="meta">产品经理 · 08:12 · 6 题 · 规则估算<br>TREND 62 → 68 → 71 → 78</div>
+      <div class="eq">
+        <div class="row"><span class="nm">CONTENT</span><div class="scale"><i style="width:81%"></i></div><span class="sc">81</span></div>
+        <div class="row"><span class="nm">STRUCT</span><div class="scale"><i style="width:74%"></i></div><span class="sc">74</span></div>
+        <div class="row"><span class="nm">FLUENCY</span><div class="scale"><i style="width:71%"></i></div><span class="sc">71</span></div>
+        <div class="row"><span class="nm">DELIVERY</span><div class="scale"><i style="width:78%"></i></div><span class="sc">78</span></div>
+      </div>
+      <div class="tracks">
+        <div class="tr"><span class="n">A1</span><span>自我介绍</span><span class="s">82</span></div>
+        <div class="tr"><span class="n">A2</span><span>资源砍半先砍哪块 → 已给示范开头</span><span class="s">58</span></div>
+        <div class="tr"><span class="n">A3</span><span>失败复盘</span><span class="s">74</span></div>
+      </div>
+      <div class="notes">
+        <div class="note"><b>先给结论：</b>Q2 直接说砍哪块，再补证据。</div>
+        <div class="note"><b>每个结论配数字：</b>“3 倍 / 12% / 8 万”比“大幅提升”可信。</div>
+      </div>
+      <div class="case-mid">
+        <div class="mono" style="color:#7a5f3c;font-size:8px;letter-spacing:.14em">SIDE B / NEXT TAKE</div>
+        <div class="take">① 先给结论：Q2 第一句就说「砍探索需求，保付费链路」。</div>
+        <div class="take">② 每个结论配一个数字；被打断后 3 秒内拉回。</div>
+        <div class="take">③ 下一场：压力 +1 档，专练「被追问数据」。 </div>
+        <div class="case-wave"><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:20px"></i><i style="height:28px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:22px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:20px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:10px"></i><i style="height:14px"></i></div>
+      </div>
+      <div class="case-foot"><span>训练参考 · 不是能力判定</span><span><button>DUPLICATE</button><button class="ghost">NEW TAPE</button></span></div>
+    </div></div></div>
+  </div>
+</div>
+</body>
+</html>

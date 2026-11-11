@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Concept B · Studio Paper</title>
+<style>
+  :root{--bg:#eae2d4;--paper:#f8f4ec;--paper2:#f1eadf;--ink:#1b1712;--muted:#7b7061;--faint:#a39684;
+        --line:#d8ccb9;--line2:#c4b7a2;--rust:#b4492a;--olive:#5b6a45;--gold:#a8792f;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","Segoe UI",sans-serif}
+  .board{width:2480px;padding:36px 40px 30px;
+         background:radial-gradient(900px 500px at 12% 0%,#f4ecdd 0%,transparent 60%),var(--bg)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+  .kicker{font-family:Consolas,monospace;font-size:11px;letter-spacing:.28em;color:var(--rust);text-transform:uppercase}
+  .title{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:31px;font-weight:700;margin:9px 0 4px}
+  .sub{color:var(--muted);font-size:13px}
+  .tags{display:flex;gap:8px;color:var(--muted);font-size:11px;font-family:Consolas,monospace}
+  .tags span{border:1px solid var(--line2);border-radius:2px;padding:5px 10px}
+  .screens{display:flex;gap:24px}
+  .screen{width:780px;height:940px;background:var(--paper);border:1px solid var(--line2);border-radius:6px;overflow:hidden;
+          position:relative;box-shadow:0 30px 60px -34px rgba(60,44,24,.45)}
+  .pad{padding:34px 36px;position:relative;height:100%}
+  .mast{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:10px}
+  .brand{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:16px;font-weight:700;letter-spacing:.04em}
+  .brand small{font-family:Consolas,monospace;font-size:9px;letter-spacing:.22em;color:var(--muted);margin-left:8px}
+  .meta{font-family:Consolas,monospace;font-size:10px;letter-spacing:.14em;color:var(--muted)}
+  .headline{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:40px;line-height:1.28;margin:24px 0 8px;letter-spacing:.01em}
+  .dek{color:var(--muted);font-size:12.5px;line-height:1.7}
+  .rule{height:2px;background:var(--ink);margin:18px 0 0}
+  .rule.thin{height:1px;background:var(--line2)}
+  .grid2{display:grid;grid-template-columns:1.28fr .92fr;gap:28px;margin-top:18px}
+  .f{margin-bottom:17px}
+  .lab{font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+  .val{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:17px;border-bottom:1px solid var(--line2);padding-bottom:7px}
+  .val.small{font-family:"Microsoft YaHei",sans-serif;font-size:12.5px;line-height:1.7;color:#3a3227;border-bottom:1px dashed var(--line2)}
+  .presets{display:flex;gap:18px;margin-top:4px}
+  .preset{font-family:Consolas,monospace;font-size:11px;letter-spacing:.08em;color:var(--muted);padding-bottom:4px;border-bottom:1px solid transparent}
+  .preset.on{color:var(--rust);border-bottom-color:var(--rust);font-weight:700}
+  .slip{border:1px dashed var(--line2);background:var(--paper2);padding:18px 18px 14px;position:relative}
+  .slip h4{margin:0;font-family:Consolas,monospace;font-size:10px;letter-spacing:.2em;color:var(--rust);text-transform:uppercase}
+  .slip .no{font-family:Georgia,serif;font-size:12px;color:var(--muted);margin-top:2px}
+  .slip .row{display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px dotted var(--line2);color:#3a3227}
+  .slip .row:last-of-type{border-bottom:none}
+  .slip .row span:first-child{color:var(--muted)}
+  .slip .row b{font-weight:600}
+  .stamp{position:absolute;right:14px;bottom:12px;width:58px;height:58px;border:1px solid var(--rust);border-radius:50%;
+         display:grid;place-items:center;color:var(--rust);font-family:Consolas,monospace;font-size:8px;letter-spacing:.1em;text-align:center;transform:rotate(-8deg);opacity:.75}
+  .cta{display:flex;align-items:center;gap:16px;margin-top:22px}
+  .btn{background:var(--rust);color:#fff8ef;border:none;padding:15px 26px;font-size:14px;font-weight:700;letter-spacing:.06em;border-radius:2px}
+  .cta .note{color:var(--muted);font-size:11px;line-height:1.7}
+  .foot{position:absolute;left:36px;right:36px;bottom:18px;display:flex;justify-content:space-between;color:var(--faint);font-size:10px;font-family:Consolas,monospace;letter-spacing:.08em}
+
+  /* call */
+  .rec-top{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:10px;letter-spacing:.16em;color:var(--muted)}
+  .rec-dot{color:var(--rust)}
+  .timecode{font-family:Georgia,serif;font-size:34px;letter-spacing:.02em;margin-top:26px;font-variant-numeric:tabular-nums}
+  .tape{display:flex;align-items:center;gap:3px;height:120px;margin:18px 0 8px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:0 2px}
+  .tape i{flex:1;background:var(--ink);opacity:.82;border-radius:1px;min-width:2px}
+  .tape i.hot{background:var(--rust)}
+  .who-line{display:flex;justify-content:space-between;align-items:baseline}
+  .who-line .n{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:24px}
+  .who-line .r{font-family:Consolas,monospace;font-size:10px;color:var(--muted);letter-spacing:.1em}
+  .transcript{margin-top:26px}
+  .t-row{padding:16px 0;border-top:1px solid var(--line)}
+  .t-lab{font-family:Consolas,monospace;font-size:9px;letter-spacing:.2em;color:var(--rust);margin-bottom:6px}
+  .t-lab.me{color:var(--muted)}
+  .t-text{font-size:15px;line-height:1.85;color:#241f18}
+  .t-note{font-family:Consolas,monospace;font-size:10px;color:var(--faint);margin-top:8px}
+  .controls{position:absolute;left:36px;right:36px;bottom:26px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;border-top:2px solid var(--ink);padding-top:14px}
+  .ctl{border:1px solid var(--line2);background:transparent;padding:13px 8px;font-size:12px;color:#3a3227;border-radius:2px;letter-spacing:.04em}
+  .ctl.primary{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}
+  .ctl.danger{color:var(--rust);border-color:var(--rust)}
+  .rec-note{position:absolute;left:36px;bottom:86px;font-family:Consolas,monospace;font-size:9.5px;color:var(--faint);letter-spacing:.08em}
+
+  /* report */
+  .r-mast{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:9px}
+  .r-title{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:38px;line-height:1.1;margin:20px 0 4px}
+  .r-dek{font-family:Consolas,monospace;font-size:10px;letter-spacing:.12em;color:var(--muted)}
+  .score-line{display:flex;align-items:flex-end;gap:24px;margin-top:16px}
+  .big{font-family:Georgia,"Times New Roman","SimSun",serif;font-size:104px;line-height:.86;font-variant-numeric:tabular-nums}
+  .bandbox{display:flex;flex-direction:column;gap:6px;padding-bottom:8px}
+  .band{font-family:Georgia,serif;font-size:22px;color:var(--rust)}
+  .band small{font-family:Consolas,monospace;font-size:9px;color:var(--muted);letter-spacing:.1em}
+  .range{font-size:11.5px;color:var(--muted);line-height:1.7}
+  .r-actions{margin-left:auto;display:flex;gap:8px;padding-bottom:8px}
+  .r-actions button{border:1px solid var(--line2);background:transparent;padding:8px 12px;font-size:11px;color:#3a3227;border-radius:2px}
+  .cols{display:grid;grid-template-columns:1.22fr .88fr;gap:26px;margin-top:14px}
+  .sec-h{font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
+  .dim-row{display:flex;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .dim-row .nm{font-size:12.5px;width:46px;color:#3a3227}
+  .dim-row .dots{flex:1;border-bottom:1px dotted var(--line2);transform:translateY(-3px)}
+  .dim-row .sc{font-family:Georgia,serif;font-size:19px;font-variant-numeric:tabular-nums}
+  .dim-row .cm{font-size:10.5px;color:var(--muted);width:150px;text-align:right;line-height:1.5}
+  .quote{margin-top:16px;border-left:3px solid var(--rust);padding:10px 0 10px 14px;font-family:Georgia,"Times New Roman","SimSun",serif;font-size:15.5px;line-height:1.8;color:#2a241c}
+  .quote small{display:block;font-family:Consolas,monospace;font-size:9.5px;color:var(--muted);margin-top:7px;letter-spacing:.08em}
+  .next .item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .next .no{font-family:Georgia,serif;font-size:20px;color:var(--rust);line-height:1}
+  .next .tx{font-size:11.5px;line-height:1.7;color:#3a3227}
+  .next .tx b{display:block;font-size:12px;color:var(--ink);margin-bottom:2px}
+  .demoq{margin-top:12px;background:var(--paper2);border:1px solid var(--line);padding:12px;font-size:11.5px;line-height:1.75;color:#3a3227}
+  .demoq b{font-family:Consolas,monospace;font-size:9px;letter-spacing:.12em;color:var(--rust);display:block;margin-bottom:4px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .chips span{font-family:Consolas,monospace;font-size:9px;color:var(--muted);border:1px solid var(--line2);padding:3px 7px;border-radius:2px}
+  .qtable{margin-top:16px;border-top:2px solid var(--ink)}
+  .qtr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+  .qtr .q{flex:1;color:#3a3227}
+  .qtr .s{font-family:Georgia,serif;font-size:16px}
+  .qtr .tag{font-family:Consolas,monospace;font-size:9px;color:var(--rust);letter-spacing:.06em}
+  .r-foot{position:absolute;left:36px;right:36px;bottom:18px;display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding-top:8px;font-family:Consolas,monospace;font-size:9.5px;color:var(--muted);letter-spacing:.08em}
+  .recent-table{margin-top:18px;border-top:2px solid var(--ink)}
+  .rt-row{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:#3a3227}
+  .rt-row .d{font-family:Consolas,monospace;font-size:9px;color:var(--faint);width:64px}
+  .rt-row .s{margin-left:auto;font-family:Georgia,serif;font-size:15px}
+  .plan-row{margin-top:14px;border-top:2px solid var(--ink);padding-top:10px;display:flex;gap:12px;align-items:baseline}
+  .plan-row .t{font-family:Consolas,monospace;font-size:9px;letter-spacing:.14em;color:var(--rust);white-space:nowrap}
+  .plan-row span{font-size:10.5px;color:#3a3227}
+  .pull{margin-top:26px;border-top:1px solid var(--line2);padding-top:14px;font-family:Georgia,"Times New Roman","SimSun",serif;font-size:19px;line-height:1.7;color:#2a241c}
+  .pull small{display:block;margin-top:6px;font-family:Consolas,monospace;font-size:9.5px;color:var(--muted);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="head">
+    <div>
+      <div class="kicker">Concept B · Studio Paper</div>
+      <div class="title">把面试做成一份「纸质档案」</div>
+      <div class="sub">暖白、衬线、细线表格，接近 Aural 的专业感；降低 AI 感，适合正式场景与教练使用。</div>
+    </div>
+    <div class="tags"><span>暖白</span><span>编辑感</span><span>正式</span></div>
+  </div>
+
+  <div class="screens">
+    <!-- SETUP -->
+    <div class="screen"><div class="pad">
+      <div class="mast"><div class="brand">面镜<small>MIRROR INTERVIEW</small></div><div class="meta">SETUP · NO.03</div></div>
+      <div class="headline">今天，练哪一场？</div>
+      <div class="dek">一场 6–15 分钟，由面试官决定何时结束。声音与题目只留在本机。</div>
+      <div class="rule"></div>
+      <div class="grid2">
+        <div>
+          <div class="f"><div class="lab">目标岗位</div><div class="val">高级产品经理 · 互联网 · 3–5 年</div></div>
+          <div class="f"><div class="lab">你的背景</div><div class="val small">3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目，DAU 2 万→8 万；熟悉 SQL 与 A/B 测试。</div></div>
+          <div class="f"><div class="lab">职位描述 / JD</div><div class="val small">负责商业化产品规划与落地；主导定价与打包策略；推动跨部门协作，用数据验证增长假设。</div></div>
+          <div class="f"><div class="lab">压力预设</div>
+            <div class="presets"><span class="preset">温和</span><span class="preset on">标准</span><span class="preset">压力面</span><span class="preset" style="margin-left:auto">自定义 →</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="slip">
+            <h4>Interview Slip</h4>
+            <div class="no">面试单 · 2026-11-09</div>
+            <div class="row"><span>面试官</span><b>李经理 · 标准面</b></div>
+            <div class="row"><span>时长</span><b>6–15 分钟</b></div>
+            <div class="row"><span>结束</span><b>由面试官决定</b></div>
+            <div class="row"><span>打断</span><b>15%</b></div>
+            <div class="row"><span>严厉</span><b>3 / 5</b></div>
+            <div class="row"><span>停顿</span><b>3.5s 算说完</b></div>
+            <div class="row"><span>费用</span><b>约 ¥0.3 / 场</b></div>
+            <div class="stamp">BETA<br>LOCAL</div>
+          </div>
+        </div>
+      </div>
+      <div class="cta"><button class="btn">开始面试 →</button><div class="note">上一次：产品经理 · 78 分 · 2 天前<br>声音：云扬（沉稳）</div></div>
+      <div class="recent-table">
+        <div class="rt-row"><span class="d">11-06</span><span>产品经理 · 标准面</span><span style="color:var(--muted)">08:12 · 6 题</span><span class="s">78</span></div>
+        <div class="rt-row"><span class="d">11-02</span><span>产品经理 · 标准面</span><span style="color:var(--muted)">07:40 · 5 题</span><span class="s">71</span></div>
+        <div class="rt-row"><span class="d">10-28</span><span>运营 · 温和面</span><span style="color:var(--muted)">09:05 · 6 题</span><span class="s">68</span></div>
+      </div>
+      <div class="pull">“真实面试不会告诉你什么时候结束。”<small>所以我们也不显示进度条——练的是“不知道还要撑多久”的那一刻。</small></div>
+      <div class="foot"><span>LOCAL ONLY · NO UPLOAD</span><span>题库 72 · KEY OK</span></div>
+    </div></div>
+
+    <!-- CALL -->
+    <div class="screen"><div class="pad">
+      <div class="rec-top"><span><span class="rec-dot">●</span> REC · SESSION 03</span><span>MIRROR RECORDER</span></div>
+      <div class="timecode">08:12</div>
+      <div class="tape">
+        <i style="height:18%"></i><i style="height:34%"></i><i style="height:52%" class="hot"></i><i style="height:28%"></i><i style="height:64%"></i><i style="height:82%"></i><i style="height:48%"></i><i style="height:22%"></i><i style="height:38%"></i><i style="height:58%" class="hot"></i><i style="height:74%"></i><i style="height:44%"></i><i style="height:26%"></i><i style="height:54%"></i><i style="height:70%"></i><i style="height:36%"></i><i style="height:20%"></i><i style="height:46%"></i><i style="height:62%" class="hot"></i><i style="height:88%"></i><i style="height:52%"></i><i style="height:30%"></i><i style="height:42%"></i><i style="height:66%"></i><i style="height:78%"></i><i style="height:40%"></i><i style="height:24%"></i><i style="height:56%"></i><i style="height:72%"></i><i style="height:34%"></i><i style="height:18%"></i><i style="height:48%"></i><i style="height:60%" class="hot"></i><i style="height:80%"></i><i style="height:46%"></i><i style="height:28%"></i><i style="height:38%"></i><i style="height:64%"></i><i style="height:84%"></i><i style="height:50%"></i><i style="height:32%"></i><i style="height:44%"></i><i style="height:68%"></i><i style="height:76%"></i><i style="height:42%"></i><i style="height:22%"></i><i style="height:54%"></i><i style="height:70%"></i><i style="height:36%"></i><i style="height:20%"></i><i style="height:46%"></i><i style="height:58%" class="hot"></i><i style="height:74%"></i><i style="height:40%"></i><i style="height:26%"></i><i style="height:52%"></i><i style="height:66%"></i><i style="height:30%"></i><i style="height:16%"></i>
+      </div>
+      <div class="who-line"><div class="n">李经理</div><div class="r">PRODUCT LEAD · STANDARD</div></div>
+      <div class="transcript">
+        <div class="t-row"><div class="t-lab">INTERVIEWER</div><div class="t-text">你刚才说这个项目是你主导的——如果预算砍半，你会先砍哪块？</div></div>
+        <div class="t-row"><div class="t-lab me">YOU</div><div class="t-text">嗯，我觉得应该先保核心的付费链路，<span style="background:#eddfc9;padding:0 3px">因为</span>它直接影响到付费转化……</div><div class="t-note">FILLER ×1 · 停顿 0.8s</div></div>
+        <div class="t-row"><div class="t-lab">INTERVIEWER</div><div class="t-text">（停顿 1.2 秒）好，那具体砍哪一块？</div></div>
+      </div>
+      <div class="rec-note">录音仅保存在本机 · 可随时删除</div>
+      <div class="controls"><button class="ctl primary">说完了</button><button class="ctl">静音</button><button class="ctl">字幕</button><button class="ctl danger">挂断</button></div>
+    </div></div>
+
+    <!-- REPORT -->
+    <div class="screen"><div class="pad">
+      <div class="r-mast"><div class="brand">面镜<small>AFTER THE CALL</small></div><div class="meta">REPORT · 2026-11-09</div></div>
+      <div class="r-title">复盘</div>
+      <div class="r-dek">产品经理 · 08:12 · 6 题 · 标准面</div>
+      <div class="score-line">
+        <div class="big">78</div>
+        <div class="bandbox"><div class="band">B <small>BAND</small></div><div class="range">参考区间 72–84<br>规则估算 · 覆盖 6 题</div></div>
+        <div class="r-actions"><button>复制 Markdown</button><button>再练一场</button></div>
+      </div>
+      <div class="rule"></div>
+      <div class="cols">
+        <div>
+          <div class="sec-h">四维评分 / Dimensions</div>
+          <div class="dim-row"><span class="nm">内容</span><span class="dots"></span><span class="sc">81</span><span class="cm">证据充分，结果偏少</span></div>
+          <div class="dim-row"><span class="nm">结构</span><span class="dots"></span><span class="sc">74</span><span class="cm">结论常在后半段</span></div>
+          <div class="dim-row"><span class="nm">流畅</span><span class="dots"></span><span class="sc">71</span><span class="cm">填充词 9 次</span></div>
+          <div class="dim-row"><span class="nm">表达</span><span class="dots"></span><span class="sc">78</span><span class="cm">语速 246 字/分</span></div>
+          <div class="quote">“我会先保付费链路，因为上个季度试过，ROI 是探索需求的 3 倍。”<small>候选回答 · 04:12 · 已按建议改写</small></div>
+          <div class="qtable">
+            <div class="qtr"><span class="tag">Q1</span><span class="q">自我介绍</span><span class="s">82</span></div>
+            <div class="qtr"><span class="tag">Q2</span><span class="q">资源砍半先砍哪块</span><span class="s">58</span></div>
+            <div class="qtr"><span class="tag">Q3</span><span class="q">失败复盘</span><span class="s">74</span></div>
+          </div>
+        </div>
+        <div class="next">
+          <div class="sec-h">下一遍怎么改 / Next run</div>
+          <div class="item"><div class="no">1</div><div class="tx"><b>先给结论，再讲过程</b>Q2 直接说砍哪块，再补理由。</div></div>
+          <div class="item"><div class="no">2</div><div class="tx"><b>每个结论配一个数字</b>“3 倍”“12%”比“大幅提升”可信。</div></div>
+          <div class="item"><div class="no">3</div><div class="tx"><b>被打断后 3 秒内拉回</b>先说“我接着刚才的结论”，再补。</div></div>
+          <div class="demoq"><b>示范开头</b>“我会先砍探索性需求，保付费链路——因为上个季度我们试过，付费链路的 ROI 是探索需求的 3 倍。”</div>
+          <div class="chips"><span>填充词 9</span><span>长停顿 4</span><span>首答 1.1s</span><span>被打断 2</span></div>
+        </div>
+      </div>
+      <div class="plan-row"><span class="t">本周训练</span><span>① 结论先行 ×10 题　② 数字支撑 ×5 题　③ 压力面 1 场</span></div>
+      <div class="r-foot"><span>训练参考 · 不是能力判定</span><span>事件：追问 ×2 · 打断 ×2 · 冷场 ×1</span></div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

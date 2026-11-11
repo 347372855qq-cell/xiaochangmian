@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>面镜 · 语音模拟面试</title>
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body data-screen="setup">
+<div class="error-banner" id="error-banner">
+  <div class="eb-msg" id="error-msg"></div>
+  <div class="eb-actions">
+    <button class="ghost-btn small" id="btn-retry">重试</button>
+    <button class="ghost-btn small" id="eb-copy">复制</button>
+    <button class="ghost-btn small" id="eb-close">关闭</button>
+  </div>
+</div>
+
+<div id="app">
+  <!-- ================= SETUP ================= -->
+  <section id="screen-setup" class="screen active">
+    <div class="studio-shell">
+      <header class="studio-top">
+        <div class="brand-lockup">
+          <span class="brand-mark">面</span>
+          <div class="brand-text"><b>面镜</b></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
+          <button class="chip-btn" id="btn-settings">模型设置</button>
+          <span class="badge off" id="llm-badge">未配置</span>
+        </div>
+      </header>
+
+      <main class="setup-main">
+        <div class="setup-hero">
+          <div class="mast-kicker">MIRROR INTERVIEW · 语音模拟面试</div>
+          <h1>语音模拟面试</h1>
+          <div class="mast-rule" aria-hidden="true"></div>
+        </div>
+
+        <div class="setup-layout">
+          <div class="setup-col">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>面试信息</h2>
+              </div>
+              <label class="field">
+                <span class="field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span>
+                <input id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span class="field-label"><b>个人背景</b><em>*</em><small>教育、工作、项目、技能，至少 10 个字</small></span>
+                <textarea id="f-background" rows="4" placeholder="例如：3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目，DAU 2 万→8 万。"></textarea>
+              </label>
+              <label class="field">
+                <span class="field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span>
+                <textarea id="f-jd" rows="5" placeholder="例如：负责商业化产品规划与落地；主导定价与打包策略；推动跨部门协作。"></textarea>
+              </label>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>面试设置</h2>
+              </div>
+
+              <label class="field">
+                <span class="field-label"><b>面试官声音</b></span>
+                <span class="inline">
+                  <select id="f-voice"></select>
+                  <button class="chip-btn" id="btn-preview" type="button">试听</button>
+                </span>
+              </label>
+
+              <div class="setting-block">
+                <div class="setting-head"><b>压力强度</b></div>
+                <div class="preset-row" role="group" aria-label="压力预设">
+                  <button class="preset" id="preset-gentle" type="button" data-preset="gentle">温和</button>
+                  <button class="preset on" id="preset-standard" type="button" data-preset="standard">标准</button>
+                  <button class="preset" id="preset-pressure" type="button" data-preset="pressure">压力面</button>
+                </div>
+              </div>
+
+              <div class="param-grid">
+                <div class="param-field">
+                  <label>打断 <b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label>
+                  <input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" />
+                </div>
+                <div class="param-field">
+                  <label>严厉 <b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label>
+                  <input id="p-harsh" type="range" min="1" max="5" step="1" value="3" />
+                </div>
+                <div class="param-field">
+                  <label>压力测试 <b id="v-stress">15%</b><small>出压力题的概率</small></label>
+                  <input id="p-stress" type="range" min="0" max="50" step="5" value="15" />
+                </div>
+                <div class="param-field">
+                  <label>意外事件 <b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label>
+                  <input id="p-event" type="range" min="0" max="50" step="5" value="25" />
+                </div>
+              </div>
+
+              <label class="field end-silence">
+                <span class="field-label"><b>停顿多久算说完</b><small>说完后停顿这么久自动提交</small></span>
+                <div class="silence-control">
+                  <div class="silence-value"><b id="v-endsilence">3.5 秒</b><span>推荐 3–5 秒</span></div>
+                  <input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" />
+                  <div class="silence-scale"><span>1 秒</span><span class="recommend">推荐区间 3–5 秒</span><span>10 秒</span></div>
+                </div>
+              </label>
+            </section>
+          </div>
+
+          <aside class="start-card">
+            <button class="start-btn" id="btn-start" disabled type="button">开始面试<small>约 6–15 分钟</small></button>
+            <div class="start-hint" id="start-hint"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ================= CALL ================= -->
+  <section id="screen-call" class="screen">
+    <div class="call-shell">
+      <header class="call-top">
+        <div class="call-state"><span class="live-dot"></span><span id="call-state">正在接通</span></div>
+        <div class="call-timer" id="call-timer">00:00</div>
+      </header>
+
+      <div class="call-stage">
+        <main class="call-main">
+          <div class="avatar-wrap">
+            <div class="avatar-ring" id="avatar-ring"></div>
+            <div class="avatar">面</div>
+          </div>
+          <div class="call-name">面试官</div>
+          <div class="call-sub" id="call-sub"></div>
+          <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </main>
+
+        <div class="captions" id="captions" aria-live="polite"></div>
+      </div>
+
+      <div class="call-bar">
+        <button class="pad-btn primary" id="btn-finish" type="button" disabled>说完了</button>
+        <button class="pad-btn" id="btn-mute" type="button">静音</button>
+        <button class="pad-btn" id="btn-captions" type="button">字幕</button>
+        <button class="pad-btn danger" id="btn-hangup" type="button">挂断</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ENDED ================= -->
+  <section id="screen-ended" class="screen">
+    <div class="ended-shell">
+      <div class="tape-card">
+        <div class="tape-card-head">面试结束</div>
+        <h2>这场面完了。</h2>
+        <p id="ended-meta"></p>
+        <div class="ended-actions">
+          <button class="primary-btn" id="btn-report" type="button">查看复盘</button>
+          <button class="ghost-btn" id="btn-again" type="button">再练一场</button>
+        </div>
+        <div class="tape-card-foot">训练参考，不是能力判定</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DRAWERS ================= -->
+  <div class="drawer-mask" id="drawer-mask"></div>
+
+  <aside class="drawer" id="drawer-settings" aria-label="模型设置">
+    <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
+    <div class="drawer-body">
+      <label class="field"><span>模型</span><select id="set-provider"></select></label>
+      <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
+      <label class="field"><span>模型名</span><input id="set-model" type="text" list="model-list" /><datalist id="model-list"></datalist></label>
+      <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+      <p class="fine" id="set-key-hint"></p>
+      <div class="drawer-actions">
+        <button class="ghost-btn" id="btn-test-llm">测试连接</button>
+        <button class="primary-btn small" id="btn-save-settings">保存</button>
+      </div>
+      <p class="fine" id="set-test-result"></p>
+      <p class="fine">Key 只保存在本机。DeepSeek 申请：platform.deepseek.com → API Keys。测试连接使用当前填写内容（不必先保存）。</p>
+      <p class="fine">费用参考：DeepSeek 充值 ¥10，按每场约 ¥0.2–0.5 计，约可练 20–40 场。</p>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="drawer-bank" aria-label="题库">
+    <div class="drawer-head"><h3>题库 <span id="bank-total" class="muted"></span></h3><button class="icon-btn" data-close>×</button></div>
+    <div class="drawer-body"><ul class="bank-list" id="bank-list"></ul></div>
+  </aside>
+
+  <aside class="drawer report" id="drawer-report" aria-label="面试复盘">
+    <div class="drawer-head"><h3>面试复盘</h3><button class="icon-btn" data-close>×</button></div>
+    <div class="drawer-body" id="report-body"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

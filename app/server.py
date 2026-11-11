@@ -1,0 +1,560 @@
+"""Mirror Interview — local FastAPI server.
+
+Run from the project root:
+    python -m uvicorn app.server:app --host 127.0.0.1 --port 8765
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import random
+import time
+import traceback
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import db, tts
+from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
+from .llm import LLM, LLMError
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB_DIR = ROOT / "web"
+DATA_DIR = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+SETTINGS_PATH = DATA_DIR / "settings.json"
+LOG_DIR = DATA_DIR / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+logger = logging.getLogger("mirror")
+if not logger.handlers:
+    logger.setLevel(logging.INFO)
+    _fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    _fh = RotatingFileHandler(LOG_DIR / "server.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")
+    _fh.setFormatter(_fmt)
+    _sh = logging.StreamHandler()
+    _sh.setFormatter(_fmt)
+    logger.addHandler(_fh)
+    logger.addHandler(_sh)
+logger.propagate = False  # avoid duplicated lines when the supervisor also configures root
+for _name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+    _lg = logging.getLogger(_name)
+    if _lg.handlers:
+        _lg.handlers[0].setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+
+DEFAULT_SETTINGS: dict[str, Any] = {
+    "llm": {
+        "provider": "deepseek",
+        "base_url": "https://api.deepseek.com/v1",
+        "model": "deepseek-flash",
+        "api_key": "",
+    },
+    "tts": {"voice": tts.DEFAULT_VOICE},
+}
+
+PROVIDER_PRESETS = {
+    "deepseek": {
+        "base_url": "https://api.deepseek.com/v1",
+        "model": "deepseek-flash",
+        "label": "DeepSeek（V4.1 Flash）",
+    },
+    "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini", "label": "OpenAI"},
+    "custom": {"base_url": "", "model": "", "label": "自定义（OpenAI 兼容）"},
+}
+MODEL_SUGGESTIONS = ["deepseek-flash", "deepseek-v4-pro", "gpt-4o-mini", "gpt-4.1-mini"]
+PROFILE_PATH = DATA_DIR / "profile.json"
+
+app = FastAPI(title="Mirror Interview", version="0.1.0")
+db.init()
+DATA_DIR.mkdir(exist_ok=True)
+
+
+def load_settings() -> dict[str, Any]:
+    if SETTINGS_PATH.exists():
+        try:
+            data = json.loads(SETTINGS_PATH.read_text("utf-8"))
+            merged = json.loads(json.dumps(DEFAULT_SETTINGS))
+            for section, values in (data or {}).items():
+                if isinstance(values, dict) and section in merged:
+                    merged[section].update(values)
+                elif section in merged:
+                    merged[section] = values
+            if merged["llm"].get("provider") not in PROVIDER_PRESETS:
+                merged["llm"]["provider"] = "deepseek"
+            if not merged["llm"].get("model") or merged["llm"].get("model") == "deepseek-chat":
+                merged["llm"]["model"] = "deepseek-flash"
+            return merged
+        except Exception:  # noqa: BLE001
+            pass
+    return json.loads(json.dumps(DEFAULT_SETTINGS))
+
+
+def key_error(key: str) -> str | None:
+    """Return a human error if the pasted API key is obviously invalid."""
+    if not key:
+        return None
+    if not key.isascii():
+        return "API Key 里有中文或全角字符，请重新复制粘贴"
+    if any(c.isspace() for c in key):
+        return "API Key 里有空格或换行，请重新复制粘贴"
+    if len(key) < 16:
+        return "API Key 太短，请确认复制完整"
+    return None
+
+
+def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
+    current = load_settings()
+    llm = payload.get("llm") or {}
+    for key in ("provider", "base_url", "model", "api_key"):
+        if key in llm and isinstance(llm[key], str):
+            current["llm"][key] = llm[key].strip()
+    tts_cfg = payload.get("tts") or {}
+    if tts_cfg.get("voice") in tts.VOICES:
+        current["tts"]["voice"] = tts_cfg["voice"]
+    try:
+        if SETTINGS_PATH.exists():
+            SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak").write_text(
+                SETTINGS_PATH.read_text("utf-8"), "utf-8"
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    SETTINGS_PATH.write_text(json.dumps(current, ensure_ascii=False, indent=2), "utf-8")
+    return current
+
+
+def public_settings() -> dict[str, Any]:
+    s = load_settings()
+    key = s["llm"].get("api_key") or ""
+    return {
+        "llm": {
+            "provider": s["llm"].get("provider", "deepseek"),
+            "base_url": s["llm"].get("base_url", ""),
+            "model": s["llm"].get("model", ""),
+            "has_key": bool(key),
+            "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 8 else "",
+        },
+        "tts": {"voice": s["tts"].get("voice", tts.DEFAULT_VOICE)},
+        "providers": PROVIDER_PRESETS,
+        "model_suggestions": MODEL_SUGGESTIONS,
+        "voices": {k: v["label"] for k, v in tts.VOICES.items()},
+    }
+
+
+def build_llm() -> LLM | None:
+    s = load_settings()["llm"]
+    if not s.get("api_key"):
+        return None
+    base = s.get("base_url") or "https://api.deepseek.com/v1"
+    return LLM(base, s["api_key"], s.get("model") or "deepseek-flash")
+
+
+def load_profile() -> dict[str, Any]:
+    if PROFILE_PATH.exists():
+        try:
+            return json.loads(PROFILE_PATH.read_text("utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+        # corrupt main file -> fall back to the last good backup
+        bak = PROFILE_PATH.with_name(PROFILE_PATH.name + ".bak")
+        if bak.exists():
+            try:
+                data = json.loads(bak.read_text("utf-8"))
+                PROFILE_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+                logger.warning("profile.json was corrupt; restored from backup")
+                return data
+            except Exception:  # noqa: BLE001
+                pass
+    # no profile at all -> recover from the latest usable session (never invent data)
+    try:
+        with db.connect() as c:
+            row = c.execute(
+                "SELECT role, background, jd, params, voice FROM sessions "
+                "WHERE length(role)>0 AND length(background)>0 AND length(jd)>0 "
+                "ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        if row:
+            data = {
+                "role": row["role"],
+                "background": row["background"],
+                "jd": row["jd"],
+                "params": json.loads(row["params"]) if row["params"] else {},
+            }
+            PROFILE_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+            logger.warning("profile.json missing; recovered from latest session")
+            return data
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def save_profile(payload: dict[str, Any]) -> dict[str, Any]:
+    allowed = ("role", "background", "jd", "params", "end_silence_ms")
+    data = {k: payload[k] for k in allowed if k in payload}
+    try:
+        if PROFILE_PATH.exists():
+            PROFILE_PATH.with_name(PROFILE_PATH.name + ".bak").write_text(
+                PROFILE_PATH.read_text("utf-8"), "utf-8"
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    PROFILE_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+    return data
+
+
+@app.get("/api/health")
+async def health() -> dict[str, Any]:
+    s = load_settings()
+    return {
+        "ok": True,
+        "llm_configured": bool(s["llm"].get("api_key")),
+        "provider": s["llm"].get("provider"),
+        "voice": s["tts"].get("voice"),
+        "bank_size": db.bank_count(),
+    }
+
+
+@app.get("/api/settings")
+async def get_settings() -> dict[str, Any]:
+    return public_settings()
+
+
+@app.post("/api/settings")
+async def post_settings(payload: dict[str, Any]) -> dict[str, Any]:
+    llm = payload.get("llm") or {}
+    if isinstance(llm.get("api_key"), str):
+        err = key_error(llm["api_key"].strip())
+        if err:
+            return JSONResponse({"ok": False, "message": err}, status_code=400)
+    save_settings(payload)
+    clear_plan_cache()
+    return public_settings()
+
+
+@app.post("/api/settings/test")
+async def test_llm(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    saved = load_settings()["llm"]
+    data = (payload or {}).get("llm") or {}
+    base = (data.get("base_url") or saved.get("base_url") or "").strip()
+    model = (data.get("model") or saved.get("model") or "").strip()
+    key = (data.get("api_key") or saved.get("api_key") or "").strip()
+    err = key_error(key)
+    if err:
+        return {"ok": False, "message": err}
+    if not key:
+        return {"ok": False, "message": "请先填写 API Key"}
+    llm = LLM(base or "https://api.deepseek.com/v1", key, model or "deepseek-flash")
+    try:
+        t0 = time.time()
+        reply = await llm.chat("你是一个测试助手。", "只回复两个字：成功", max_tokens=10)
+        return {"ok": True, "message": f"连接成功（{(time.time() - t0) * 1000:.0f}ms）"}
+    except LLMError as exc:
+        logger.warning("LLM test failed: %s", exc)
+        return {"ok": False, "message": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("LLM test error")
+        return {"ok": False, "message": f"测试失败：{exc}"}
+
+
+@app.post("/api/client-log")
+async def client_log(payload: dict[str, Any]) -> dict[str, Any]:
+    logger.error("client: %s | context=%s", payload.get("message"), payload.get("context"))
+    return {"ok": True}
+
+
+@app.get("/api/bootstrap")
+async def bootstrap() -> dict[str, Any]:
+    """One round-trip bootstrap: settings + saved profile.
+
+    The UI uses this to distinguish "no saved data" from "server temporarily
+    unreachable" instead of silently rendering an empty form.
+    """
+    return {
+        "settings": public_settings(),
+        "profile": load_profile(),
+        "bank_size": db.bank_count(),
+    }
+
+
+@app.get("/api/profile")
+async def get_profile() -> dict[str, Any]:
+    return {"profile": load_profile()}
+
+
+@app.post("/api/profile")
+async def post_profile(payload: dict[str, Any]) -> dict[str, Any]:
+    return {"ok": True, "profile": save_profile(payload)}
+
+
+async def warm_fixed_audio(voice: str, harshness: int = 3) -> None:
+    """Pre-synthesize the fixed greeting/opening for one harshness style."""
+    h = max(1, min(5, int(harshness)))
+    rate = 1.0 + (h - 3) * 0.045
+    pitch = (3 - h) * 2.0
+    try:
+        await tts.pregen([GREETING, FIXED_OPENING], voice, rate, pitch)
+    except Exception:  # noqa: BLE001 - best effort
+        pass
+
+
+@app.on_event("startup")
+async def _warm_fixed_on_startup() -> None:
+    try:
+        voice = load_settings()["tts"].get("voice") or tts.DEFAULT_VOICE
+        profile = load_profile()
+        harshness = int((profile.get("params") or {}).get("harshness") or 3)
+    except Exception:  # noqa: BLE001
+        voice = tts.DEFAULT_VOICE
+        harshness = 3
+    asyncio.create_task(warm_fixed_audio(voice, harshness))
+
+
+@app.post("/api/prewarm")
+async def prewarm(payload: dict[str, Any]) -> dict[str, Any]:
+    """Warm the question-plan cache while the user is still editing the form.
+
+    This is best effort: errors never surface to the UI. When the plan is ready,
+    "开始面试" skips the slow LLM planning call.
+    """
+    role = str(payload.get("role") or "").strip()
+    background = str(payload.get("background") or "").strip()
+    jd = str(payload.get("jd") or "").strip()
+    if not role or len(background) < 10 or len(jd) < 10:
+        return {"ok": False}
+    llm = build_llm()
+    if not llm or not llm.enabled:
+        return {"ok": False}
+    try:
+        ok = await asyncio.wait_for(prewarm_plan(role, background, jd, llm), timeout=20)
+    except Exception:  # noqa: BLE001
+        ok = False
+    try:
+        voice = payload.get("voice") or load_settings()["tts"].get("voice") or tts.DEFAULT_VOICE
+        harshness = int(payload.get("harshness") or 3)
+        asyncio.create_task(warm_fixed_audio(voice, harshness))
+    except Exception:  # noqa: BLE001
+        pass
+    return {"ok": ok}
+
+
+@app.get("/api/bank")
+async def get_bank(role: str | None = None, limit: int = 200) -> dict[str, Any]:
+    items = db.list_questions(role, limit)
+    return {"count": db.bank_count(role), "total": db.bank_count(), "items": items}
+
+
+@app.delete("/api/bank/{qid}")
+async def delete_bank(qid: int) -> dict[str, Any]:
+    db.delete_question(qid)
+    return {"ok": True, "total": db.bank_count()}
+
+
+@app.get("/api/sessions")
+async def get_sessions() -> dict[str, Any]:
+    return {"items": db.recent_sessions(20)}
+
+
+@app.get("/api/sessions/{sid}/report")
+async def get_report(sid: int) -> dict[str, Any]:
+    row = db.get_session(sid)
+    if not row:
+        return JSONResponse({"ok": False, "message": "not found"}, status_code=404)
+    report = json.loads(row["report"]) if row.get("report") else None
+    return {"ok": True, "session": {k: row[k] for k in ("id", "created_at", "role", "duration_sec", "end_reason")}, "report": report}
+
+
+# ---------------------------------------------------------------------------
+# WebSocket interview session
+# ---------------------------------------------------------------------------
+@app.websocket("/ws/interview")
+async def interview_ws(websocket: WebSocket) -> None:
+    await websocket.accept()
+    engine: Engine | None = None
+    last_filler: str | None = None
+    try:
+        while True:
+            msg = await websocket.receive_json()
+            mtype = msg.get("type")
+
+            if mtype == "start":
+                if engine is not None and not engine.ended:
+                    await websocket.send_json({"type": "error", "message": "会话正在进行中，不能重复开始"})
+                    continue
+                cfg = msg.get("config") or {}
+                role = (cfg.get("role") or "").strip()
+                background = (cfg.get("background") or "").strip()
+                jd = (cfg.get("jd") or "").strip()
+                if len(role) < 1 or len(background) < 10 or len(jd) < 10:
+                    await websocket.send_json(
+                        {"type": "error", "message": "请先填写目标岗位、你的背景和职位描述（背景与职位描述至少各 10 个字）"}
+                    )
+                    continue
+                llm = build_llm()
+                if not llm and not cfg.get("test_mode"):
+                    await websocket.send_json(
+                        {"type": "error", "message": "请先在「模型设置」中填写 API Key，再开始面试"}
+                    )
+                    continue
+                settings = load_settings()
+                voice = cfg.get("voice") or settings["tts"].get("voice") or tts.DEFAULT_VOICE
+                sid = db.create_session(
+                    role=role,
+                    background=background,
+                    jd=jd,
+                    params=cfg.get("params", {}),
+                    voice=voice,
+                )
+                engine = Engine(sid, {**cfg, "role": role, "background": background, "jd": jd, "voice": voice}, llm)
+                logger.info("session %s started (role=%s, mode=%s)", sid, role, "llm" if (llm and llm.enabled) else "scripted")
+                try:
+                    bank_size = db.bank_count(role)
+                except Exception:  # noqa: BLE001
+                    bank_size = 0
+                await websocket.send_json(
+                    {
+                        "type": "session_started",
+                        "session_id": sid,
+                        "mode": "llm" if (engine.llm and engine.llm.enabled) else "scripted",
+                        "bank_size": bank_size,
+                        "harshness": engine.harshness,
+                        "voice": voice,
+                    }
+                )
+                await websocket.send_json({"type": "preparing", "message": "正在接通语音…"})
+                try:
+                    actions = await engine.prepare()
+                except Exception as exc:  # noqa: BLE001
+                    logger.exception("prepare failed (session %s)", sid)
+                    await websocket.send_json({"type": "error", "message": f"准备面试失败：{exc}"})
+                    continue
+                for action in actions:
+                    await websocket.send_json(action)
+
+                # The plan is generated in the background while the candidate
+                # answers "介绍一下你自己". If it fails, tell the client.
+                async def watch_plan() -> None:
+                    if engine.plan_task is None:
+                        return
+                    try:
+                        await engine.plan_task
+                    except Exception as exc:  # noqa: BLE001
+                        logger.exception("plan failed (session %s)", sid)
+                        if not engine.ended:
+                            try:
+                                await websocket.send_json(
+                                    {"type": "error", "message": f"准备面试失败：{exc}"}
+                                )
+                            except Exception:  # noqa: BLE001
+                                pass
+
+                asyncio.create_task(watch_plan())
+
+            elif mtype == "user_utterance" and engine:
+                text = (msg.get("text") or "").strip()
+                tone = msg.get("tone") if isinstance(msg.get("tone"), dict) else None
+                # quick backchannel to mask LLM/TTS latency (and feel human)
+                if engine.backchannels and random.random() < 0.65:
+                    choices = [k for k in engine.backchannels if k != last_filler] or list(engine.backchannels)
+                    filler = random.choice(choices)
+                    last_filler = filler
+                    await websocket.send_json(
+                        {"type": "filler", "text": filler, "audio_url": engine.backchannels[filler]}
+                    )
+                try:
+                    actions = await engine.on_answer(text, msg.get("metrics"), tone)
+                except Exception as exc:  # noqa: BLE001
+                    logger.exception("on_answer failed (session %s)", engine.sid)
+                    await websocket.send_json({"type": "error", "message": f"处理回答失败：{exc}"})
+                    continue
+                for action in actions:
+                    await websocket.send_json(action)
+                if any(a.get("type") == "ended" for a in actions):
+                    engine.start_report()
+
+            elif mtype == "tick" and engine:
+                try:
+                    actions = await engine.on_tick(int(msg.get("elapsed_ms", 0)))
+                except Exception:  # noqa: BLE001
+                    actions = []
+                for action in actions:
+                    await websocket.send_json(action)
+
+            elif mtype == "barge_in" and engine:
+                for action in await engine.on_barge_in():
+                    await websocket.send_json(action)
+
+            elif mtype == "hangup" and engine:
+                actions = await engine.on_hangup()
+                for action in actions:
+                    await websocket.send_json(action)
+                if any(a.get("type") == "ended" for a in actions):
+                    engine.start_report()
+
+            elif mtype == "request_report" and engine:
+                try:
+                    await websocket.send_json({"type": "report_progress", "stage": "start", "message": "正在整理这场面试…"})
+                    report = await engine.get_report()
+                    await websocket.send_json({"type": "report", "report": report})
+                except Exception as exc:  # noqa: BLE001
+                    logger.exception("report failed (session %s)", engine.sid)
+                    await websocket.send_json({"type": "error", "message": f"生成复盘失败：{exc}"})
+
+            elif mtype == "ping":
+                await websocket.send_json({"type": "pong"})
+
+    except WebSocketDisconnect:
+        logger.info("ws disconnected (session=%s, ended=%s)", getattr(engine, "sid", None), getattr(engine, "ended", None))
+        if engine is not None and not engine.ended:
+            try:
+                engine.ended = True
+                engine.end_reason = "disconnect"
+                db.finish_session(engine.sid, engine.elapsed(), "disconnect", None)
+                logger.info("session %s closed as disconnect after %.1fs", engine.sid, engine.elapsed())
+            except Exception:  # noqa: BLE001
+                logger.exception("failed to finalize disconnected session")
+    except Exception as exc:  # noqa: BLE001
+        logger.error("WS session exception: %s\n%s", exc, traceback.format_exc())
+        try:
+            await websocket.send_json({"type": "error", "message": f"会话异常：{exc}"})
+        except Exception:  # noqa: BLE001
+            pass
+
+
+@app.get("/api/logs")
+async def get_logs(lines: int = 80) -> dict[str, Any]:
+    path = LOG_DIR / "server.log"
+    if not path.exists():
+        return {"lines": []}
+    text = path.read_text("utf-8", errors="replace").splitlines()
+    return {"lines": text[-max(1, min(500, lines)):]}
+
+
+@app.get("/api/tts/preview")
+async def tts_preview(voice: str = tts.DEFAULT_VOICE) -> dict[str, Any]:
+    if voice not in tts.VOICES:
+        voice = tts.DEFAULT_VOICE
+    try:
+        url = await tts.synth("你好，我是今天的面试官。我们开始吧。", voice, 1.0, 0.0)
+        return {"ok": True, "audio_url": url}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "message": str(exc)}
+
+
+# static mounts (must be last)
+@app.middleware("http")
+async def no_store_assets(request, call_next):
+    """Local app: never let the browser serve a stale page/JS after an update."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.endswith((".html", ".js", ".css")):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
+app.mount("/audio", StaticFiles(directory=str(DATA_DIR / "audio")), name="audio")
+app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
