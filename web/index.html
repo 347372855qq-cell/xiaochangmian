@@ -60,6 +60,24 @@
                 <span class="field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span>
                 <textarea id="f-jd" rows="5" placeholder="例如：负责商业化产品规划与落地；主导定价与打包策略；推动跨部门协作。"></textarea>
               </label>
+
+              <div class="field target-fields">
+                <span class="field-label"><b>目标基线</b><small>选填，用来校准题目难度；留空按「未填写」处理</small></span>
+                <div class="target-grid">
+                  <label class="target-field">
+                    <span>城市</span>
+                    <input id="f-city" type="text" placeholder="例如：杭州" autocomplete="off" />
+                  </label>
+                  <label class="target-field">
+                    <span>工作年限</span>
+                    <input id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" />
+                  </label>
+                  <label class="target-field">
+                    <span>期望月薪（K/月）</span>
+                    <input id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" />
+                  </label>
+                </div>
+              </div>
             </section>
 
             <section class="panel">
@@ -139,6 +157,10 @@
           </div>
           <div class="call-name">面试官</div>
           <div class="call-sub" id="call-sub"></div>
+          <div class="asr-state" id="asr-status" role="status" aria-live="polite" hidden>
+            <span class="asr-dot" aria-hidden="true"></span>
+            <span id="asr-status-text"></span>
+          </div>
           <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </main>
 
