@@ -61,7 +61,7 @@ def check(name: str, cond: bool, detail: str = "") -> bool:
 # ---------------------------------------------------------------------------
 BRAND_ZH = "有谱"
 BRAND_EN = "YOUPU"
-MARK_GLYPH = "谱"
+LOGO_MARK = "/assets/brand/logo-96.webp"
 SLOGAN = "心里有谱，上场不慌。"
 DESCRIPTOR = "语音模拟面试与复盘"
 META_DESC = (
@@ -106,7 +106,7 @@ SPEC_SLOTS = (
     ("S1 BRAND_ZH", BRAND_ZH),
     ("S2 BRAND_EN", BRAND_EN),
     ("S3 SLOGAN", SLOGAN),
-    ("S4 MARK_GLYPH", MARK_GLYPH),
+    ("S4 LOGO_MARK", LOGO_MARK),
     ("S5 POSITIONING", "一场真实的模拟面试，加一份能改的复盘。"),
     ("S6 INDEX_TITLE", INDEX_TITLE),
     ("S7 INDEX_KICKER", INDEX_KICKER),
@@ -188,13 +188,28 @@ def static_checks() -> None:
     check("index/apple-touch", 'rel="apple-touch-icon" href="/icon-192.png"' in index)
 
     # --- lockups (setup + history) ---
-    check("index/brand-mark-count", index.count(f'<span class="brand-mark">{MARK_GLYPH}</span>') == 2)
+    check("index/brand-logo-count", index.count('class="brand-logo"') == 2)
+    check("index/brand-logo-src", index.count(f'src="{LOGO_MARK}"') == 2)
+    check("index/brand-logo-srcset", "logo-40.webp 40w" in index and "logo-96.webp 96w" in index)
     check("index/brand-text-count", index.count(f'<div class="brand-text"><b>{BRAND_ZH}</b></div>') == 2)
     check(
         "index/no-old-mark",
-        '<span class="brand-mark">面</span>' not in visible_index,
-        "interviewer avatar stays 面 on purpose; the brand mark does not",
+        '<span class="brand-mark">面</span>' not in visible_index and 'class="brand-mark"' not in visible_index,
+        "brand uses the supplied logo mark, not a glyph circle",
     )
+    check("index/sound-toggle", 'id="btn-sound"' in index and 'aria-pressed="true"' in index)
+    check("index/call-sound-toggle", 'id="btn-call-sound"' in index)
+    check("index/sfx-script", '<script src="/sfx.js"></script>' in index)
+    sfx = read(WEB / "sfx.js")
+    app_js = read(WEB / "app.js")
+    css = read(WEB / "style.css")
+    check("sfx/api", "window.MirrorSFX" in sfx and "setEnabled" in sfx, "synthesized sound API")
+    check("sfx/no-files", ".mp3" not in sfx and ".wav" not in sfx and "fetch(" not in sfx, "no audio downloads")
+    check("sfx/wiring", all(name in app_js for name in ('playSfx("start")', 'playSfx("submit")', 'playSfx("report")', 'playSfx("listen")')))
+    check("motion/logo", "@keyframes logoIn" in css and ".brand-logo" in css)
+    check("motion/trend", "@keyframes trendDraw" in css and ".trend-line.overall" in css)
+    check("motion/reduced", "prefers-reduced-motion" in css and ".brand-logo{animation:none" in css)
+    check("logo/manifest-entry", "logo-40.webp" in read(WEB / "assets" / "brand" / "manifest.json"))
 
     # --- setup + history mastheads ---
     check("index/kicker", f'<div class="mast-kicker">{INDEX_KICKER}</div>' in index)
@@ -276,7 +291,8 @@ def static_checks() -> None:
     check("brand/cta", '<a class="hero-cta" href="/">' in brand)
     check("brand/footer", f"<span>{FOOTER_LOCKUP}</span>" in brand)
     check("brand/disclaimer", DISCLAIMER in brand)
-    check("brand/no-script", "<script" not in brand, "renders without JavaScript")
+    check("brand/local-script", '<script src="/brand.js"></script>' in brand, "local reveal only")
+    check("brand/no-external-script", "http://" not in brand and "https://" not in brand)
     check("brand/no-external-url", "http://" not in brand and "https://" not in brand)
     for claim in PRIVACY_CLAIMS:
         check(f"brand/claim::{claim[:12]}", claim in brand)
@@ -297,9 +313,12 @@ def static_checks() -> None:
         str(sorted(sizes)),
     )
     check("icons/favicon-bytes", (WEB / "favicon.ico").stat().st_size > 500)
-    check("icons/generator", (FINAL / "make_icons.py").exists())
+    check("icons/generator", (ROOT / "tools" / "build_brand_assets.py").exists())
+    check("icons/build-wrapper", (FINAL / "make_icons.py").exists())
     check("icons/preview", png_size(FINAL / "icon-preview.png")[0] > 400)
     check("icons/brand-page-shot", (FINAL / "brand-page.png").stat().st_size > 20_000)
+    check("logo/assets", (WEB / "assets" / "brand" / "logo-40.webp").exists() and (WEB / "assets" / "brand" / "logo-96.webp").exists())
+    check("logo/manifest", (WEB / "assets" / "brand" / "manifest.json").exists())
 
     # --- launchers + README naming ---
     start = ROOT / "启动有谱.bat"
@@ -378,7 +397,7 @@ async def browser_checks(base: str) -> None:
             "browser/brand-footer",
             FOOTER_LOCKUP in page["footer"] and "回到开始页" in page["footer"],
         )
-        check("browser/brand-no-script", page["scripts"] == 0, f"scripts={page['scripts']}")
+        check("browser/brand-no-script", page["scripts"] == 2, f"scripts={page['scripts']}")
         check("browser/brand-no-overflow-1280", page["overflow"] <= 1, f"{page['overflow']}px")
         check("browser/brand-no-js-errors", not page["errs"], repr(page["errs"]))
 
@@ -409,7 +428,7 @@ async def browser_checks(base: str) -> None:
             """(() => ({
               active: document.getElementById('screen-setup')?.classList.contains('active') || false,
               lockups: Array.from(document.querySelectorAll('.brand-lockup .brand-text b')).map(e => e.textContent),
-              marks: Array.from(document.querySelectorAll('.brand-lockup .brand-mark')).map(e => e.textContent),
+              marks: Array.from(document.querySelectorAll('.brand-lockup .brand-logo')).map(e => e.getAttribute('src')),
               kicker: (document.querySelector('#screen-setup .mast-kicker')?.textContent || '').trim(),
               historyKicker: (document.querySelector('#screen-history .mast-kicker')?.textContent || '').trim(),
               slogan: (document.querySelector('.mast-dek')?.textContent || '').trim(),
@@ -419,12 +438,32 @@ async def browser_checks(base: str) -> None:
         )
         check("browser/setup-active", setup["active"] is True)
         check("browser/setup-lockups", setup["lockups"] == [BRAND_ZH, BRAND_ZH], str(setup["lockups"]))
-        check("browser/setup-marks", setup["marks"] == [MARK_GLYPH, MARK_GLYPH], str(setup["marks"]))
+        check("browser/setup-marks", setup["marks"] == [LOGO_MARK, LOGO_MARK], str(setup["marks"]))
         check("browser/setup-kicker", setup["kicker"] == INDEX_KICKER, setup["kicker"])
         check("browser/history-kicker", setup["historyKicker"] == HISTORY_KICKER, setup["historyKicker"])
         check("browser/setup-slogan", setup["slogan"] == SLOGAN, setup["slogan"])
         check("browser/setup-h1", setup["h1"] == DESCRIPTOR, setup["h1"])
         check("browser/setup-about", setup["about"] == "/brand.html", setup["about"])
+        sound = await browser.evaluate(
+            """(() => {
+              const btn = document.getElementById('btn-sound');
+              const before = btn ? btn.getAttribute('aria-pressed') : null;
+              if (btn) btn.click();
+              const off = btn ? btn.getAttribute('aria-pressed') : null;
+              if (btn) btn.click();
+              const on = btn ? btn.getAttribute('aria-pressed') : null;
+              const logo = document.querySelector('.brand-logo');
+              return {
+                api: !!window.MirrorSFX,
+                before, off, on,
+                stored: localStorage.getItem('mi_sfx_enabled'),
+                logoLoaded: !!logo && logo.complete && logo.naturalWidth > 0,
+              };
+            })()"""
+        )
+        check("browser/sfx-api", sound["api"] is True)
+        check("browser/sfx-toggle", sound["before"] == "true" and sound["off"] == "false" and sound["on"] == "true", str(sound))
+        check("browser/logo-loaded", sound["logoLoaded"] is True)
     finally:
         await browser.close()
 
@@ -439,7 +478,7 @@ def main() -> int:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        for path in ("/", "/brand.html", "/share.html", "/favicon.ico", "/icon-192.png", "/icon-512.png"):
+        for path in ("/", "/brand.html", "/share.html", "/favicon.ico", "/icon-192.png", "/icon-512.png", "/assets/brand/logo-40.webp", "/assets/brand/logo-96.webp", "/assets/brand/manifest.json"):
             status, body = http_get(base, path)
             check(f"http::{path}", status == 200 and len(body) > 100, f"{len(body)} bytes")
         asyncio.run(browser_checks(base))

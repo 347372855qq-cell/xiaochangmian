@@ -16,7 +16,10 @@
 - **设置页**：居中报头 + 分节版面（01 面试信息 / 02 面试设置），字段只留中文大标签 + 一句说明；右侧只保留开始按钮和缺少项提示；结束停顿改为 1–10 秒滑条，推荐区间 3–5 秒。
 - **通话页**：桌面横屏两栏——左侧面试官、右侧实时字幕，底部操作按钮；字幕像引文，不再有装饰面板。
 - **复盘页**：与分享页同一套版式（衬线分数、参考区间、维度条、下一遍怎么改、逐题、逐字稿）；右上角「分享版」打开同款单页。
-- 动效克制：设置页报头/分节一次性入场，通话红点呼吸与声波、字幕淡入，复盘分数与维度条展开，分享页滚动显现；无循环、无视差、无滚动劫持，遵循 `prefers-reduced-motion`。
+- **品牌标识**：使用用户提供的 3D 环形箭头 logo；源码在 `docs/brand/final/source/`，网页用 40/96/192 WebP，应用图标/ favicon 由 `tools/build_brand_assets.py` 生成。
+- 动效克制：logo 一次性入场、设置页报头/分节入场，通话红点呼吸与声波、字幕淡入，复盘分数与维度条展开、逐题卡错峰、趋势线绘制，品牌页滚动显现；无循环漂浮、无视差、无滚动劫持，遵循 `prefers-reduced-motion`。
+- **音效**：Web Audio 本地合成，无音频文件；开始/收听/提交/复盘/错误有低音量提示，设置页和通话页都可一键静音，偏好存在 `localStorage.mi_sfx_enabled`。
+- 动效/音效与资源说明：[docs/design/motion-sound.md](docs/design/motion-sound.md)；品牌资源清单：[docs/brand/final/README.md](docs/brand/final/README.md)。
 - 设计过程与备选方向见：[docs/ui-concepts/README.md](docs/ui-concepts/README.md)；分享页动效说明：[share-motion.md](docs/design/experiments/share-motion.md)。
 
 ## 接通与复盘速度

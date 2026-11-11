@@ -28,6 +28,8 @@ body{
 }
 .page{max-width:900px;margin:0 auto;padding:64px 48px 72px}
 .masthead{text-align:center;padding-top:8px}
+.masthead-logo img{width:40px;height:40px;display:block;margin:0 auto 10px;object-fit:contain;animation:logoIn .65s var(--ease) both}
+@keyframes logoIn{from{opacity:0;transform:translateY(4px) scale(.92) rotate(-2deg)}to{opacity:1;transform:none}}
 .mast-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
 .masthead h1{font-size:clamp(36px,6vw,58px);font-weight:500;letter-spacing:.02em;line-height:1.25;margin:18px 0 12px}
 .dek{max-width:610px;margin:0 auto;color:var(--muted);font-size:15px;line-height:1.8}
@@ -131,6 +133,8 @@ body{
 @keyframes ruleIn{to{opacity:1;transform:scaleX(1)}}
 .js .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
 .js .reveal.in{opacity:1;transform:none}
+.js .brand-reveal{opacity:0;transform:translateY(14px);transition:opacity .65s var(--ease),transform .65s var(--ease)}
+.js .brand-reveal.in{opacity:1;transform:none}
 .js .stagger > *{opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease),transform .5s var(--ease);transition-delay:calc(var(--i,0) * 55ms)}
 .js .stagger.in > *{opacity:1;transform:none}
 .js .dim-row{opacity:0;transform:translateY(8px);transition:opacity .5s var(--ease),transform .5s var(--ease);transition-delay:calc(var(--i,0) * 65ms)}
@@ -143,7 +147,13 @@ body{
   .js .mast-kicker,.js .masthead h1,.js .dek,.js .mast-rule,.js .score-big,.js .reveal,.js .stagger > *,.js .dim-row,.js .next-card{
     opacity:1 !important;transform:none !important;animation:none !important;transition:none !important;
   }
+  .js .brand-reveal{opacity:1 !important;transform:none !important;transition:none !important}
+  .masthead-logo img,.brand-page .brand-hero-logo img{animation:none !important}
   .dim-track i{transition:none}
+}
+@media print{
+  .brand-reveal{opacity:1 !important;transform:none !important;transition:none !important}
+  .brand-page .brand-hero-logo img{animation:none !important}
 }
 @media (max-width:720px){
   .page{padding:38px 22px 52px}
@@ -172,6 +182,7 @@ body{
 .page-foot a:hover{color:var(--accent);border-color:var(--accent)}
 .page-foot a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .brand-page .brand-hero h1{font-size:clamp(64px,11vw,132px);line-height:1.02;margin:22px 0 10px;letter-spacing:.06em}
+.brand-page .brand-hero-logo img{width:132px;height:132px;display:block;margin:14px auto 18px;object-fit:contain;animation:logoIn .7s var(--ease) both}
 .brand-page .brand-slogan{font-size:20px;line-height:1.7;color:var(--ink);letter-spacing:.04em}
 .brand-page .brand-intro{padding:42px 0 6px}
 .brand-page .brand-intro .lede{font-size:22px;line-height:1.65;color:var(--ink);max-width:640px;margin:0 0 14px}

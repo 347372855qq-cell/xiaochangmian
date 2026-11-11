@@ -5,6 +5,38 @@
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // ------------------------------------------------------------ UI sound
+  // Optional, synthesized, low-volume cues. The interview audio path never
+  // depends on this layer; a missing/failed Web Audio context is silent.
+  function soundApi() { return window.MirrorSFX || null; }
+  function soundOn() {
+    const api = soundApi();
+    return !!(api && api.enabled);
+  }
+  function syncSoundButtons() {
+    const on = soundOn();
+    ["btn-sound", "btn-call-sound"].forEach((id) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.title = on ? "音效已开，点击关闭" : "音效已关，点击打开";
+    });
+  }
+  function toggleSound() {
+    const api = soundApi();
+    if (!api) return;
+    api.unlock();
+    const next = !api.enabled;
+    api.setEnabled(next);
+    syncSoundButtons();
+    if (next) api.play("toggle");
+  }
+  function playSfx(name) {
+    const api = soundApi();
+    if (!api || !api.enabled) return;
+    try { api.play(name); } catch (e) { /* sound is best effort */ }
+  }
+
   // ------------------------------------------------------------- ASR adapter
   // Local Whisper client (T02 contract). Every URL, audio format constant,
   // timeout and typed error code lives in this one section so a backend change
@@ -192,6 +224,7 @@
   function showError(msg, context = "") {
     $("error-msg").textContent = msg;
     $("error-banner").classList.add("on");
+    playSfx("error");
     clientLog(msg, context);
   }
 
@@ -2002,6 +2035,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.prosody = newProsody();
       S.answerStartedAt = Date.now();
       beginCapture();
+      playSfx("listen");
     }
     S.listening = true;
     $("btn-finish").disabled = false;
@@ -2034,6 +2068,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.ended || S.disconnected) return;
     if (S.finalizing || S.asr.pending) return;
     if (!S.listening && !S.capture.active) return;
+    playSfx("submit");
     S.finalizing = true;
     S.listening = false;
     $("btn-finish").disabled = true;
@@ -2388,6 +2423,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = `通话时长 ${fmtClock(sec)}`;
     $("btn-report").disabled = !S.sessionStarted;
+    playSfx("report");
   }
 
   // ------------------------------------------------------- report adapters
@@ -3429,6 +3465,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.connecting) return;
     updateReady();
     if ($("btn-start").disabled) { toast($("start-hint").textContent || "请先完善信息"); return; }
+    const sfx = soundApi();
+    if (sfx) { sfx.unlock(); playSfx("start"); }
     hideError();
     S.connecting = true;
     $("btn-start").disabled = true;
@@ -3528,6 +3566,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       openDrawer("drawer-settings");
       if (!ok) toast("读取设置失败，请稍后重试");
     };
+    $("btn-sound").onclick = toggleSound;
+    $("btn-call-sound").onclick = toggleSound;
+    syncSoundButtons();
     $("btn-retry").onclick = () => {
       hideError();
       if (!S.booted) bootstrap();

@@ -1,0 +1,65 @@
+{
+  "brand": "有谱 YOUPU",
+  "source": "docs/brand/final/source/youpu-logo.png",
+  "source_sha256": "de5b25bfb56d960a7a6d6054ba9b744421babdc72d5d63b138bd89e11a12f26a",
+  "source_bytes": 2046392,
+  "builder": "tools/build_brand_assets.py",
+  "entries": [
+    {
+      "file": "web/assets/brand/logo-40.webp",
+      "width": 40,
+      "height": 40,
+      "bytes": 2266,
+      "purpose": "transparent logo mark"
+    },
+    {
+      "file": "web/assets/brand/logo-96.webp",
+      "width": 96,
+      "height": 96,
+      "bytes": 6402,
+      "purpose": "transparent logo mark"
+    },
+    {
+      "file": "web/assets/brand/logo-192.webp",
+      "width": 192,
+      "height": 192,
+      "bytes": 13364,
+      "purpose": "transparent logo mark"
+    },
+    {
+      "file": "web/assets/brand/logo-512.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 39692,
+      "purpose": "transparent logo mark"
+    },
+    {
+      "file": "web/icon-192.png",
+      "width": 192,
+      "height": 192,
+      "bytes": 22506,
+      "purpose": "app icon"
+    },
+    {
+      "file": "web/icon-512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 109789,
+      "purpose": "app icon"
+    },
+    {
+      "file": "web/favicon.ico",
+      "width": 256,
+      "height": 256,
+      "bytes": 63517,
+      "purpose": "multi-size favicon"
+    }
+  ],
+  "favicon_sizes": [
+    16,
+    32,
+    64,
+    128,
+    256
+  ]
+}

@@ -24,7 +24,7 @@ copy of a slot in this file. Do not paraphrase, re-punctuate, or "improve" any v
 | Descriptor | `语音模拟面试与复盘` | The product category, not the brand name. Replaces the old `语音模拟面试` wherever the descriptor is shown. |
 | Lockup order | Chinese primary + small English kicker | Kicker sits in the mono metadata slot (kicker line, footer), never inline with the serif name. |
 | Packaging route | **A — functional tool** | Free local app + bring-your-own key. No payment, checkout, paywall, pricing page, trial timer, or licence check in this round. |
-| Direction class | D2 (Chinese + English kicker) from the T08 plan matrix | Mark = one CJK glyph; title = `{BRAND_ZH} · {descriptor}`. |
+| Direction class | D2 (Chinese + English kicker) from the T08 plan matrix | Mark = supplied 3D loop logo, not a glyph; title = `{BRAND_ZH} · {descriptor}`. |
 
 ### Trademark caveat (pre-launch gate, not a code gate)
 
@@ -43,7 +43,7 @@ surrounding text is literal. Every other slot is a fixed string.
 | `S1 BRAND_ZH` | `有谱` | `.brand-text b` (setup + history), `<title>`s, footer, report strings, brand page `<h1>` |
 | `S2 BRAND_EN` | `YOUPU` | Mono kickers, footer lockup, icon/alt metadata |
 | `S3 SLOGAN` | `心里有谱，上场不慌。` | Setup `.mast-dek`, brand-page hero `.dek`; never inside `META_DESC` |
-| `S4 MARK_GLYPH` | `谱` | `.brand-mark` circle, icon tile, brand-page masthead |
+| `S4 LOGO_MARK` | `/assets/brand/logo-96.webp` | Header locks, share masthead, brand-page hero; source is `docs/brand/final/source/youpu-logo.png` |
 | `S5 POSITIONING` | `一场真实的模拟面试，加一份能改的复盘。` | Brand-page hero paragraph (route-A promise, verbatim) |
 | `S6 INDEX_TITLE` | `有谱 · 语音模拟面试与复盘` | `web/index.html` `<title>` and `og:title` |
 | `S7 INDEX_KICKER` | `YOUPU · 语音模拟面试与复盘` | Setup `.mast-kicker` |
@@ -107,41 +107,33 @@ No new token is introduced. These are the existing values from `web/style.css:2-
 | Motion | `cubic-bezier(.2,.7,.2,1)`, 160–420 ms, no bounce, `prefers-reduced-motion` respected |
 
 Rules: the brand name is always serif; `YOUPU` is always mono/uppercase/letterspaced; the
-mark is a 36 px ink circle with one paper glyph (17 px); the masthead keeps
-kicker → name → rule → hero order.
+mark is the user-supplied 3D loop logo, displayed at 40 px in headers and 132 px on the
+brand page; the masthead keeps kicker → name → rule → hero order.
 
-`.brand-text b` stays 19 px: `有谱` is two CJK glyphs, the same footprint as the old
-`面镜`, so the topbar row (题库 / 模型设置 / 面试记录 / badge) is unchanged.
+`.brand-text b` stays 19 px: the name does not change, and the topbar row (面试记录 / 题库 /
+模型设置 / 音效 / badge) is the only layout change.
 
-## 5. Icon system
+## 5. Logo and icon system
 
-Geometry is defined in [`make_icons.py`](make_icons.py) (Pillow only, design-time):
+The user supplied a single source: `docs/brand/final/source/youpu-logo.png`
+(1967×1870 RGBA). All web marks and icons are generated from it by
+[`tools/build_brand_assets.py`](../../../tools/build_brand_assets.py); the
+[`make_icons.py`](make_icons.py) file is a compatibility wrapper for the old T08 command.
 
 | Property | Value |
 |---|---|
-| Canvas | square, transparent outside the tile |
-| Tile | paper `#f3efe7` rounded square, corner radius = 11% of the side |
-| Border | ink `#181512`, 2% of the side, inset |
-| Disc | terracotta `#a33f2f`, centred, diameter = 65.5% of the side (app icons only) |
-| Glyph | `谱`, centred: paper on the disc for app icons (ink width 46% of the side), ink on paper for the favicon (ink width 74%) |
-| Font | first available of `msyhbd.ttc` (Microsoft YaHei Bold), `msyh.ttc`, `simhei.ttf`, `simsun.ttc` |
-| Assets | `web/icon-512.png` (512×512), `web/icon-192.png` (exactly 192×192), `web/favicon.ico` (16/32/64/128/256) |
-| Preview | [`icon-preview.png`](icon-preview.png) — app icons + the 16/32/64/128 favicon strip on white |
+| Transparent marks | `web/assets/brand/logo-{40,96,192,512}.webp` (WebP, alpha, padded 5.5%) |
+| App icons | `web/icon-192.png` (exactly 192), `web/icon-512.png` (exactly 512) |
+| Favicon | `web/favicon.ico`, 16/32/64/128/256, paper tile + logo inset |
+| Source preview | [`icon-preview.png`](icon-preview.png) — transparent mark, tile, 16–256 strip |
+| Manifest | `web/assets/brand/manifest.json` — source SHA-256, output sizes, bytes |
+| Display sizes | header 40 px; share masthead 40 px; brand hero 132 px |
+| Palette | paper/ink tile; logo keeps its own orange/blue gradient; terracotta stays the UI accent |
 
-**Two constructions, one identity.** The app icons keep the tile + terracotta disc + paper
-glyph, matching the old icon language. The favicon drops the disc and sets `谱` in ink on a
-tighter paper tile, because at 16 px the disc costs roughly a third of the pixels the glyph
-needs; this follows T03's brand tokens ("favicon: glyph only"). Both use the same glyph, tile
-radius, border and palette.
-
-Regeneration: `python docs\brand\final\make_icons.py` from the project root. Every ICO entry
-is rendered natively at its final size from the same geometry (4× supersampled), not
-downscaled from 512. The script is committed; the binaries are committed. Pillow is a
-design-time dependency only and is not added to `requirements.txt`.
-
-At 16 px a CJK glyph is at the physical limit of the medium; the preview strip is the honest
-evidence. It stays a paper tile with a dark glyph mark (recognisable in a tab strip) rather
-than pretending to be fully legible.
+Regeneration: `python tools/build_brand_assets.py` from the project root. The builder is
+deterministic; it does not download anything. Pillow is a design-time dependency only.
+At 16 px the detailed loop is a recognisable coloured mark rather than a crisp glyph; the
+paper tile is what keeps it visible in a taskbar/tab strip.
 
 ## 6. Local-first claims (must match T03's matrix)
 

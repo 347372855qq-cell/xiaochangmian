@@ -1,5 +1,10 @@
 # Copy inventory — old brand → 有谱 YOUPU
 
+> **2026-11-12 update:** S4 is now the user-supplied 3D loop logo
+> (`/assets/brand/logo-96.webp`), not the `谱` glyph. `.brand-mark` spans were replaced by
+> `.brand-logo` images; icon/asset rows below describe the previous glyph construction and
+> are superseded by `docs/brand/final/README.md` + `web/assets/brand/manifest.json`.
+
 **Status:** implemented by T08 on branch `feedback-round/T08-brand-implementation`.
 **Scope:** every brand string T08 owns, located in the **post-T07** files (base
 `c98e495`), not the planning baseline. Line numbers are for navigation only; the values are

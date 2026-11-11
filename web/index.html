@@ -33,13 +33,14 @@
     <div class="studio-shell">
       <header class="studio-top">
         <div class="brand-lockup">
-          <span class="brand-mark">谱</span>
+          <img class="brand-logo" src="/assets/brand/logo-96.webp" srcset="/assets/brand/logo-40.webp 40w, /assets/brand/logo-96.webp 96w" sizes="40px" width="40" height="40" alt="有谱" />
           <div class="brand-text"><b>有谱</b></div>
         </div>
         <div class="topbar-actions">
           <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
           <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
           <button class="chip-btn" id="btn-settings">模型设置</button>
+          <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
           <span class="badge off" id="llm-badge">未配置</span>
         </div>
       </header>
@@ -157,7 +158,7 @@
     <div class="studio-shell">
       <header class="studio-top">
         <div class="brand-lockup">
-          <span class="brand-mark">谱</span>
+          <img class="brand-logo" src="/assets/brand/logo-96.webp" srcset="/assets/brand/logo-40.webp 40w, /assets/brand/logo-96.webp 96w" sizes="40px" width="40" height="40" alt="有谱" />
           <div class="brand-text"><b>有谱</b></div>
         </div>
         <div class="topbar-actions">
@@ -195,7 +196,10 @@
     <div class="call-shell">
       <header class="call-top">
         <div class="call-state"><span class="live-dot"></span><span id="call-state">正在接通</span></div>
-        <div class="call-timer" id="call-timer">00:00</div>
+        <div class="call-top-actions">
+          <button class="sound-toggle" id="btn-call-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+          <div class="call-timer" id="call-timer">00:00</div>
+        </div>
       </header>
 
       <div class="call-stage">
@@ -274,6 +278,7 @@
 
   <div class="toast" id="toast"></div>
 </div>
+<script src="/sfx.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

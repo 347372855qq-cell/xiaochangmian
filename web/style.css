@@ -49,7 +49,8 @@ code{font-family:var(--mono);font-size:12px;background:var(--paper-2);padding:1p
 .studio-shell{max-width:1400px;margin:0 auto;padding:38px 56px 56px}
 .studio-top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--ink);padding-bottom:14px}
 .brand-lockup{display:flex;align-items:center;gap:12px}
-.brand-mark{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:600;color:var(--paper);background:var(--ink);border:1px solid var(--ink)}
+.brand-logo{width:40px;height:40px;display:block;object-fit:contain;flex:none;transform-origin:center;animation:logoIn .65s var(--ease) both}
+@keyframes logoIn{from{opacity:0;transform:translateY(4px) scale(.92) rotate(-2deg)}to{opacity:1;transform:none}}
 .brand-text b{display:block;font-size:19px;font-weight:600;letter-spacing:.02em}
 .topbar-actions{display:flex;align-items:center;gap:8px}
 .chip-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule-2);background:transparent;color:var(--muted);border-radius:2px;padding:6px 10px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;transition:.16s}
@@ -128,6 +129,11 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
   var(--paper)}
 .call-shell{max-width:1280px;margin:0 auto;min-height:100vh;padding:28px 44px 34px;display:flex;flex-direction:column}
 .call-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:12px}
+.call-top-actions{display:flex;align-items:center;gap:14px}
+.sound-toggle{border:1px solid var(--rule-2);background:transparent;color:var(--muted);border-radius:2px;padding:5px 8px;font-family:var(--mono);font-size:9px;letter-spacing:.08em;transition:.16s}
+.sound-toggle:hover{border-color:var(--ink);color:var(--ink)}
+.sound-toggle[aria-pressed="false"]{opacity:.42;text-decoration:line-through}
+.call-top-actions .sound-toggle{font-size:9px;padding:4px 7px}
 .call-stage{flex:1;display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.15fr);gap:56px;align-items:center;min-height:0;padding:22px 0}
 .call-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
 .call-state{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink);text-transform:uppercase}
@@ -287,7 +293,15 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
 .trend-svg{display:block;width:100%;height:auto;max-height:310px}
 .trend-grid{stroke:var(--rule);stroke-width:1;opacity:.75}
 .trend-tick{font-family:var(--mono);font-size:9px;fill:var(--faint)}
-.trend-line.overall{stroke:var(--accent);stroke-width:1.7}
+.trend-line.overall{stroke:var(--accent);stroke-width:1.7;stroke-dasharray:2400;stroke-dashoffset:2400;animation:trendDraw 1.1s var(--ease) .15s forwards}
+@keyframes trendDraw{to{stroke-dashoffset:0}}
+.diag-card{animation:diagIn .5s var(--ease) both}
+.report-sheet .diag-card:nth-child(2){animation-delay:60ms}
+.report-sheet .diag-card:nth-child(3){animation-delay:120ms}
+.report-sheet .diag-card:nth-child(4){animation-delay:180ms}
+.report-sheet .diag-card:nth-child(5){animation-delay:240ms}
+.report-sheet .diag-card:nth-child(6){animation-delay:300ms}
+@keyframes diagIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .trend-line.median{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;opacity:.85}
 .trend-line.pass{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 4;opacity:.9}
 .trend-dot{fill:var(--paper-3);stroke:var(--ink);stroke-width:1.3}
@@ -435,6 +449,9 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
   .setup-hero .mast-kicker,.setup-hero h1,.setup-hero .mast-rule,.setup-col .panel,.start-card{opacity:1 !important;transform:none !important;animation:none !important}
+  .brand-logo{animation:none !important}
+  .trend-line.overall{stroke-dashoffset:0 !important;animation:none !important}
+  .diag-card{animation:none !important}
 }
 @media(prefers-reduced-motion:reduce){
   .setup-hero .mast-dek,.setup-hero .brand-about{opacity:1 !important;transform:none !important;animation:none !important}
