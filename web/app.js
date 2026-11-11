@@ -155,6 +155,22 @@
     answerStartedAt: 0,
     prewarmTimer: null,
     asrNoticeTimer: null,
+    // History (T05) is loaded on first open, never at boot: it must not add an
+    // unavoidable request to the 5 s startup path.
+    history: {
+      loaded: false,
+      loading: false,
+      failed: false,
+      items: [],
+      total: 0,
+      limit: 20,
+      hasMore: false,
+      blockDefs: [],
+      trend: null,
+    },
+    // The report currently in the drawer. `session` comes from the record, so a
+    // history report shows its own date/role and its own share/copy target.
+    report: { kind: "", session: null, summary: null, error: null },
   };
 
   function toast(msg, ms = 3000) {
@@ -2337,9 +2353,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (S.heartbeat) { clearInterval(S.heartbeat); S.heartbeat = null; }
         if (S.timerId) clearInterval(S.timerId);
         stopListening();
+        invalidateHistory();
         if (!S.playing && !S.queue.length) showEnded();
         break;
       case "report":
+        invalidateHistory();
         renderReport(msg.report);
         openDrawer("drawer-report");
         break;
@@ -2372,9 +2390,82 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-report").disabled = !S.sessionStarted;
   }
 
-  // ---------------------------------------------------------------- report
+  // ------------------------------------------------------- report adapters
+  // T04 publishes `schema_version: 2` + `score_band`; v1 rows have neither.
+  // Every reader below degrades to an em dash or an omitted line, and a
+  // malformed report must never throw out of renderReport.
+  const BADGE_LABELS = {
+    relevance: { on_topic: "答到点上", partial: "部分偏题", off_topic: "跑题", missed_clue: "漏线索" },
+    first: { direct: "答", hedged: "半答", no: "没答" },
+    correction: { corrected: "纠正了错误前提", accepted_false: "接受了错误前提", partial: "未纠正前提" },
+  };
+  const HISTORY_STATUS = {
+    scored: "已评分",
+    legacy: "旧版",
+    insufficient: "未评分",
+    missing: "无复盘",
+    unreadable: "复盘损坏",
+  };
+
+  function numOrNull(value) {
+    return typeof value === "number" && isFinite(value) ? value : null;
+  }
+
+  function intOrNull(value) {
+    const n = numOrNull(value);
+    return n === null ? null : Math.round(n);
+  }
+
+  function fmtDate(ts) {
+    const d = ts ? new Date(ts * 1000) : null;
+    if (!d || isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function fmtShortDate(ts) {
+    const d = ts ? new Date(ts * 1000) : null;
+    if (!d || isNaN(d.getTime())) return "";
+    return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function signed(value) {
+    const n = intOrNull(value);
+    if (n === null) return "—";
+    if (n > 0) return `+${n}`;
+    if (n < 0) return `−${Math.abs(n)}`;
+    return "0";
+  }
+
+  function clampScore(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+
+  // The single classifier: v2 -> insufficient|v2, no marker + old dimensions -> legacy.
+  function reportKind(report, error) {
+    if (error === "unreadable") return "unknown";
+    if (!report || typeof report !== "object" || Array.isArray(report)) return "unknown";
+    const schema = Number(report.schema_version);
+    const hasBlocks = Array.isArray(report.blocks) && report.blocks.some((b) => b && typeof b === "object");
+    if ((Number.isFinite(schema) && schema >= 2) || hasBlocks) {
+      return report.insufficient ? "insufficient" : "v2";
+    }
+    if (report.insufficient) return "insufficient";
+    if (Array.isArray(report.dimensions) || Array.isArray(report.qa)) return "legacy";
+    return "unknown";
+  }
+
+  function reportSourceLabel(source) {
+    if (source === "llm") return "模型评估";
+    if (source === "rules") return "规则估算";
+    return "";
+  }
+
   function reportMeta(report) {
-    return `${report.questions_asked || 0} 个问题 · ${report.answers || 0} 次回答 · ${Math.round((report.duration_sec || 0) / 60)} 分钟`;
+    const bits = [];
+    if (report.questions_asked) bits.push(`${report.questions_asked} 个问题`);
+    if (report.answers) bits.push(`${report.answers} 次回答`);
+    if (report.duration_sec) bits.push(`${Math.round(report.duration_sec / 60)} 分钟`);
+    return bits.join(" · ");
   }
 
   function showReportLoading(text) {
@@ -2393,10 +2484,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function reportToMarkdown(report) {
+    const kind = reportKind(report, S.report.error);
+    if (kind === "v2" || kind === "insufficient") return reportMarkdownV2(report);
+    return reportMarkdownLegacy(report);
+  }
+
+  function reportMarkdownLegacy(report) {
     const lines = ["# 面镜复盘", ""];
     lines.push(`- 分数：${report.score != null ? report.score : "—"}`);
-    lines.push(`- 场次：${reportMeta(report)}`);
-    if (report.source) lines.push(`- 来源：${report.source === "llm" ? "模型评估" : "规则估算"}`);
+    lines.push(`- 版本：旧版评分（内容 / 结构 / 流畅 / 表达）`);
+    const meta = reportMeta(report);
+    if (meta) lines.push(`- 场次：${meta}`);
+    if (report.source) lines.push(`- 来源：${reportSourceLabel(report.source) || report.source}`);
     if (report.summary) lines.push(`- 总评：${report.summary}`);
     lines.push("", "## 维度");
     (report.dimensions || []).forEach((d) => lines.push(`- ${d.name}：${Math.round(d.score || 0)}${d.comment ? `（${d.comment}）` : ""}`));
@@ -2411,6 +2510,77 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       });
     }
     if (report.expression) lines.push("", "## 表达", exprText(report.expression));
+    lines.push("", `> ${report.disclaimer || "训练参考，不是能力判定。"}`);
+    return lines.join("\n");
+  }
+
+  function reportMarkdownV2(report) {
+    const lines = ["# 面镜复盘", ""];
+    const band = report.score_band && report.score_band.label;
+    lines.push(`- 分数：${report.score != null ? report.score : "—"}${band ? `（${band}）` : ""}`);
+    const meta = reportMeta(report);
+    if (meta) lines.push(`- 场次：${meta}`);
+    if (report.source) lines.push(`- 来源：${reportSourceLabel(report.source) || report.source}`);
+    const baseline = report.baseline && typeof report.baseline === "object" ? report.baseline : {};
+    const refs = [];
+    if (baseline.training_line != null) refs.push(`训练线 ${baseline.training_line}`);
+    const personal = baseline.personal && typeof baseline.personal === "object" ? baseline.personal : {};
+    if (personal.median != null) refs.push(`个人中位 ${personal.median}`);
+    if (baseline.delta_vs_personal != null) refs.push(`本场较基线 ${signed(baseline.delta_vs_personal)}`);
+    if (refs.length) lines.push(`- 参照：${refs.join(" · ")}`);
+    if (report.reason) lines.push(`- 未评分原因：${report.reason}`);
+    if (report.summary) lines.push(`- 总评：${report.summary}`);
+    if ((report.blocks || []).length) {
+      lines.push("", "## 板块");
+      report.blocks.forEach((b) => {
+        if (!b || typeof b !== "object") return;
+        lines.push(`- ${b.name || b.key}：${b.score != null ? b.score : "—"}${b.one_liner ? `（${b.one_liner}）` : ""}`);
+      });
+    }
+    const focus = report.next_focus;
+    if (focus && typeof focus === "object" && (focus.title || focus.drill)) {
+      lines.push("", "## 下一场只练一件事");
+      if (focus.title) lines.push(`- ${focus.title}`);
+      if (focus.why) lines.push(`- 为什么：${focus.why}`);
+      if (focus.drill) lines.push(`- 怎么练：${focus.drill}`);
+      if ((focus.evidence || []).length) lines.push(`- 证据：${focus.evidence.join("、")}`);
+    }
+    const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
+    if (questions.length) {
+      lines.push("", "## 逐题");
+      questions.forEach((q, i) => {
+        const index = q.index != null ? q.index : i + 1;
+        lines.push(`### Q${index} · ${q.question || ""}`);
+        const badges = diagBadges(q, report);
+        if (badges.length) lines.push(`- 诊断：${badges.map((b) => `${b.label} ${b.value}`).join("；")}`);
+        const ev = q.evaluation && typeof q.evaluation === "object" ? q.evaluation : {};
+        const rel = ev.relevance && typeof ev.relevance === "object" ? ev.relevance : {};
+        if (rel.what_asked || rel.what_answered) lines.push(`- 问：${rel.what_asked || q.question || ""}；答：${rel.what_answered || ""}`);
+        (q.attempts || []).forEach((a) => {
+          if (!a || typeof a !== "object") return;
+          lines.push(`- ${a.kind === "retry" ? "重答" : "首答"}${a.score != null ? `（${a.score} 分）` : ""}：${a.answer || "—"}`);
+        });
+        if (q.anchor && q.anchor.text) lines.push(`- 更好的答法：${q.anchor.text}`);
+        if (Array.isArray(rel.missing) && rel.missing.length) lines.push(`- 缺：${rel.missing.join("、")}`);
+        if (q.advice) lines.push(`- 建议：${q.advice}`);
+        lines.push("");
+      });
+    }
+    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
+    if (fact && fact.status && fact.status !== "unknown") {
+      lines.push("", "## 事实一致性");
+      lines.push(`- ${factStatusLabel(fact.status)}`);
+      (fact.contradictions || []).forEach((c) => {
+        const first = c.first || {};
+        const later = c.later || {};
+        lines.push(`- ${c.topic || "说法"}：Q${first.question != null ? first.question : "?"} 说 ${first.text || "—"}，Q${later.question != null ? later.question : "?"} 说 ${later.text || "—"}`);
+      });
+    }
+    if ((report.events || []).length) {
+      lines.push("", "## 事件");
+      report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${e.detail ? "：" + e.detail : ""}`));
+    }
+    if (report.expression) lines.push("", "## 表达（仅参考，不计分）", exprText(report.expression));
     lines.push("", `> ${report.disclaimer || "训练参考，不是能力判定。"}`);
     return lines.join("\n");
   }
@@ -2451,8 +2621,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     requestAnimationFrame(tick);
   }
 
+  function reportSessionId() {
+    if (S.report && S.report.session && S.report.session.id != null) return S.report.session.id;
+    return S.sessionId || null;
+  }
+
   function addShareButton() {
-    if (!S.sessionId) return;
+    const sid = reportSessionId();
+    if (!sid) return;
     const row = document.querySelector("#report-body .sheet-title-row");
     if (!row || row.querySelector("#btn-share-report")) return;
     const copy = row.querySelector("#btn-copy-report");
@@ -2472,79 +2648,363 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     btn.className = "paper-btn";
     btn.id = "btn-share-report";
     btn.textContent = "分享版";
-    btn.onclick = () => window.open(`/share.html?session=${encodeURIComponent(S.sessionId)}`, "_blank", "noopener");
+    btn.onclick = () => window.open(`/share.html?session=${encodeURIComponent(sid)}`, "_blank", "noopener");
     actions.appendChild(btn);
   }
 
-  function renderReport(report) {
-    const body = $("report-body");
-    if (!report) { body.innerHTML = '<div class="report-loading">暂无数据</div>'; return; }
-    const meta = reportMeta(report);
-    const date = new Date().toLocaleDateString("zh-CN");
+  function sheetTopHtml(date) {
+    return `<div class="sheet-top"><span>面镜 · 面试复盘</span><span>${escapeHtml(date)}</span></div>`;
+  }
 
-    if (report.insufficient) {
-      body.innerHTML = `
-        <div class="report-sheet">
-          <div class="sheet-top"><span>面镜 · 面试复盘</span><span>${date}</span></div>
-          <div class="sheet-title-row"><div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${meta}</div></div>
-            <button class="paper-btn" id="btn-copy-report">复制复盘</button></div>
-          <div class="score-row">
-            <div class="score-big" id="report-score" data-score="0">—</div>
-            <div class="score-side"><div class="insufficient-stamp">样本不足，本次不评分</div>
-              <div class="score-note">${escapeHtml(report.reason || "")}<br>至少完整回答 2 个问题、通话 90 秒以上才会计分。</div></div>
-          </div>
-          <div class="sheet-rule"></div>
-          <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
-          <div class="sheet-foot"><span>训练参考，不是能力判定</span><span>只存本机 · ${date}</span></div>
-        </div>`;
-      $("btn-copy-report").onclick = () => copyText(reportToMarkdown(report), $("btn-copy-report"), "复制复盘");
-      addShareButton();
-      return;
+  function reportActionsHtml() {
+    return `<div class="sheet-actions"><button class="paper-btn" id="btn-copy-report" type="button">复制复盘</button></div>`;
+  }
+
+  function sheetFootHtml(date) {
+    return `<div class="sheet-foot"><span>训练参考，不是能力判定</span><span>只存本机 · ${escapeHtml(date)}</span></div>`;
+  }
+
+  function reportSub(report, session, suffix) {
+    const bits = [session && session.role ? session.role : "", reportMeta(report), reportSourceLabel(report.source), suffix || ""];
+    return bits.filter(Boolean).join(" · ");
+  }
+
+  function referenceLineHtml(report) {
+    const baseline = report.baseline && typeof report.baseline === "object" ? report.baseline : {};
+    const parts = [];
+    if (baseline.training_line != null) parts.push(`训练线 ${intOrNull(baseline.training_line)}`);
+    const personal = baseline.personal && typeof baseline.personal === "object" ? baseline.personal : {};
+    const median = intOrNull(personal.median);
+    if (median !== null) {
+      parts.push(`个人中位 ${median}${personal.sufficient === false ? "（临时）" : ""}`);
+    } else if (personal.note) {
+      parts.push(String(personal.note));
     }
+    if (baseline.delta_vs_personal != null) parts.push(`本场较基线 ${signed(baseline.delta_vs_personal)}`);
+    if (!parts.length) return "";
+    return `<div class="ref-line pass-line">${escapeHtml(parts.join(" · "))}</div>`;
+  }
 
-    const dims = (report.dimensions || []).map((d) => {
-      const score = Math.max(0, Math.min(100, Math.round(d.score || 0)));
+  function scoreRowHtml(report) {
+    const score = intOrNull(report.score);
+    const band = report.score_band && typeof report.score_band === "object" ? report.score_band : null;
+    const stamp = band && band.label ? `<div class="band-stamp">${escapeHtml(band.label)}</div>` : "";
+    return `<div class="score-row">
+      <div class="score-big" id="report-score" data-score="${score === null ? 0 : score}">0</div>
+      <div class="score-side">${stamp}${referenceLineHtml(report)}<div class="score-note">${escapeHtml(report.disclaimer || "训练参考，不是能力判定。")}</div></div>
+    </div>`;
+  }
+
+  function blockRowsHtml(report) {
+    const blocks = (report.blocks || []).filter((b) => b && typeof b === "object");
+    if (!blocks.length) return "";
+    return `<div class="dim-list block-list">${blocks.map((b) => {
+      const score = intOrNull(b.score);
+      return `<div class="dim-row block-row" data-block-key="${escapeHtml(b.key || "")}">
+        <span class="nm">${escapeHtml(b.name || b.key || "")}</span>
+        <div class="eq-bar"><i style="width:${score === null ? 0 : clampScore(score)}%"></i></div>
+        <span class="sc">${score === null ? "—" : score}</span>
+        ${b.one_liner ? `<div class="dim-comment">${escapeHtml(b.one_liner)}</div>` : ""}
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function nextActionHtml(report) {
+    const focus = report.next_focus && typeof report.next_focus === "object" ? report.next_focus : null;
+    if (!focus || (!focus.title && !focus.drill)) return "";
+    const evidence = Array.isArray(focus.evidence) ? focus.evidence.filter(Boolean).slice(0, 3) : [];
+    return `<div class="next-action">
+      <div class="advice-label">下一场只练一件事</div>
+      ${focus.title ? `<h3>${escapeHtml(focus.title)}</h3>` : ""}
+      ${focus.why ? `<p>${escapeHtml(focus.why)}</p>` : ""}
+      ${focus.drill ? `<p class="next-drill">${escapeHtml(focus.drill)}</p>` : ""}
+      ${evidence.length ? `<div class="next-evidence">${evidence.map((e) => `<span>${escapeHtml(e)}</span>`).join("")}</div>` : ""}
+    </div>`;
+  }
+
+  function factStatusLabel(status) {
+    if (status === "ok") return "一致";
+    if (status === "major") return "与前面矛盾";
+    if (status === "minor") return "有小出入";
+    return "";
+  }
+
+  function factSectionHtml(report) {
+    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
+    if (!fact || !fact.status || fact.status === "unknown") return "";
+    const label = factStatusLabel(fact.status);
+    const rows = (fact.contradictions || []).filter((c) => c && typeof c === "object").map((c) => {
+      const first = c.first && typeof c.first === "object" ? c.first : {};
+      const later = c.later && typeof c.later === "object" ? c.later : {};
+      return `<p class="fact-row">${escapeHtml(c.topic || "说法")}：Q${first.question != null ? escapeHtml(first.question) : "?"} 说 ${escapeHtml(first.text || "—")}，Q${later.question != null ? escapeHtml(later.question) : "?"} 说 ${escapeHtml(later.text || "—")}</p>`;
+    }).join("");
+    return `<div class="sheet-section fact-section"><h4>事实一致性</h4>
+      <div class="fact-head"><span class="diag-badge" data-kind="fact" data-value="${escapeHtml(fact.status)}"><b>事实</b>${escapeHtml(label)}</span></div>${rows}</div>`;
+  }
+
+  function expressionSectionHtml(report) {
+    if (!report.expression) return "";
+    const text = exprText(report.expression);
+    if (!text) return "";
+    return `<div class="sheet-section"><h4>表达数据 · 仅参考</h4><div class="qa-item"><div class="a">${escapeHtml(text)}</div><div class="meta">声音数据仅作参考，不计分。</div></div></div>`;
+  }
+
+  function evidenceSectionsHtml(report) {
+    const out = [];
+    const events = (report.events || []).filter((e) => e && typeof e === "object").map((e) => `<p>${evLabel(e.kind)}${e.detail ? " · " + escapeHtml(e.detail) : ""}</p>`).join("");
+    if (events) out.push(`<div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${events}</div></div></div>`);
+    const transcript = (report.transcript || []).filter((t) => t && typeof t === "object").map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("");
+    if (transcript) out.push(`<div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${transcript}</div></div>`);
+    const expression = expressionSectionHtml(report);
+    if (expression) out.push(expression);
+    return out.join("");
+  }
+
+  function factBadgeForQuestion(question, report) {
+    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
+    if (!fact || !Array.isArray(fact.contradictions) || !fact.contradictions.length) return null;
+    const involved = fact.contradictions.some((c) => c && ((c.first && c.first.question === question.index) || (c.later && c.later.question === question.index)));
+    if (!involved) return null;
+    return { kind: "fact", label: "事实", value: factStatusLabel("major") || "与前面矛盾", raw: "contradiction" };
+  }
+
+  function diagBadges(question, report) {
+    const ev = question.evaluation && typeof question.evaluation === "object" ? question.evaluation : {};
+    const out = [];
+    const rel = ev.relevance && typeof ev.relevance === "object" ? ev.relevance : null;
+    if (rel && rel.value) {
+      out.push({ kind: "relevance", label: "切题", value: BADGE_LABELS.relevance[rel.value] || String(rel.value), raw: rel.value });
+    }
+    const first = ev.first_sentence && typeof ev.first_sentence === "object" ? ev.first_sentence : null;
+    if (first && first.verdict) {
+      out.push({ kind: "first", label: "第一句", value: BADGE_LABELS.first[first.verdict] || String(first.verdict), raw: first.verdict });
+    }
+    const duration = ev.duration && typeof ev.duration === "object" ? ev.duration : null;
+    const seconds = duration ? numOrNull(duration.seconds) : null;
+    if (seconds !== null) {
+      const over = !!duration.timed_out || !!duration.over_budget;
+      const suffix = duration.timed_out ? " · 超时" : duration.over_budget ? " · 超预算" : "";
+      out.push({ kind: "duration", label: "时长", value: `${Math.round(seconds)} 秒${suffix}`, raw: over ? "over" : "ok" });
+    }
+    const fact = factBadgeForQuestion(question, report);
+    if (fact) out.push(fact);
+    const correction = ev.correction && typeof ev.correction === "object" ? ev.correction : null;
+    if (correction && correction.verdict && correction.verdict !== "not_applicable") {
+      out.push({ kind: "correction", label: "前提", value: BADGE_LABELS.correction[correction.verdict] || String(correction.verdict), raw: correction.verdict });
+    }
+    const retry = (question.attempts || []).find((a) => a && a.kind === "retry");
+    if (retry) {
+      const delta = retry.score != null && question.score != null ? signed(retry.score - question.score) : "已重答";
+      out.push({ kind: "retry", label: "重答", value: delta, raw: "retry" });
+    }
+    return out;
+  }
+
+  function badgesHtml(badges) {
+    return badges.map((b) => `<span class="diag-badge" data-kind="${escapeHtml(b.kind)}" data-value="${escapeHtml(b.raw)}"><b>${escapeHtml(b.label)}</b>${escapeHtml(b.value)}</span>`).join("");
+  }
+
+  function anchorChips(anchor) {
+    const cover = Array.isArray(anchor.must_cover) ? anchor.must_cover.filter(Boolean).slice(0, 3) : [];
+    const avoid = Array.isArray(anchor.avoid) ? anchor.avoid.filter(Boolean).slice(0, 2) : [];
+    if (!cover.length && !avoid.length) return "";
+    return `<div class="anchor-lists">
+      ${cover.length ? `<div class="anchor-list"><span>要点</span>${cover.map((c) => `<em>${escapeHtml(c)}</em>`).join("")}</div>` : ""}
+      ${avoid.length ? `<div class="anchor-list avoid"><span>避免</span>${avoid.map((c) => `<em>${escapeHtml(c)}</em>`).join("")}</div>` : ""}
+    </div>`;
+  }
+
+  function attemptHtml(attempt) {
+    const kind = attempt.kind === "retry" ? "retry" : "first";
+    const label = kind === "retry" ? "重答" : "首答";
+    const score = intOrNull(attempt.score);
+    const answer = String(attempt.answer || "");
+    const long = answer.length > 240;
+    const notes = (attempt.problems || []).filter(Boolean);
+    const delta = kind === "retry" && attempt.delta != null ? `<span class="attempt-delta">${signed(attempt.delta)}</span>` : "";
+    return `<div class="attempt" data-kind="${kind}">
+      <div class="attempt-head"><span class="attempt-label">${label}</span><span class="attempt-score">${score === null ? "—" : score}</span>${delta}</div>
+      <p class="attempt-text${long ? " clamp" : ""}">${answer ? escapeHtml(answer) : "—"}</p>
+      ${long ? '<button class="link-btn attempt-more" type="button">展开</button>' : ""}
+      ${notes.length ? `<div class="attempt-notes">${notes.map((n) => escapeHtml(n)).join(" · ")}</div>` : ""}
+    </div>`;
+  }
+
+  function questionHtml(question, pos, report) {
+    const index = question.index != null ? question.index : pos + 1;
+    const score = intOrNull(question.score);
+    const ev = question.evaluation && typeof question.evaluation === "object" ? question.evaluation : {};
+    const rel = ev.relevance && typeof ev.relevance === "object" ? ev.relevance : {};
+    const badges = diagBadges(question, report);
+    const attempts = (question.attempts || []).filter((a) => a && typeof a === "object");
+    const anchor = question.anchor && typeof question.anchor === "object" ? question.anchor : null;
+    const missing = Array.isArray(rel.missing) ? rel.missing.filter(Boolean) : [];
+    const ask = rel.what_asked ? `<span class="ask-k">问</span>${escapeHtml(rel.what_asked)}` : "";
+    const answered = rel.what_answered ? `<span class="ask-k">答</span>${escapeHtml(rel.what_answered)}` : "";
+    const timeBits = [];
+    const seconds = numOrNull(question.duration_s);
+    const budget = numOrNull(question.time_budget_s);
+    if (seconds !== null) timeBits.push(`作答 ${Math.round(seconds)} 秒`);
+    if (budget !== null) timeBits.push(`建议 ${Math.round(budget)} 秒`);
+    if (question.timed_out) timeBits.push("到 90 秒被收尾");
+    return `<div class="diag-card" data-index="${escapeHtml(index)}">
+      <div class="diag-head">
+        <span class="diag-qno">Q${escapeHtml(index)}</span>
+        <div class="diag-q">${escapeHtml(question.question || "")}</div>
+        <span class="diag-score">${score === null ? "—" : score}</span>
+      </div>
+      ${timeBits.length ? `<div class="diag-meta">${timeBits.join(" · ")}</div>` : ""}
+      ${badges.length ? `<div class="diag-badges">${badgesHtml(badges)}</div>` : ""}
+      ${ask || answered ? `<div class="diag-ask">${ask}${answered}</div>` : ""}
+      ${attempts.length ? `<div class="attempt-grid">${attempts.map(attemptHtml).join("")}</div>` : '<p class="fine">这题没有作答记录。</p>'}
+      ${anchor && anchor.text ? `<div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(anchor.text)}</p>${anchorChips(anchor)}</div>` : ""}
+      ${missing.length ? `<div class="missing-points"><b>缺：</b>${missing.map((m) => escapeHtml(m)).join("、")}</div>` : ""}
+      ${question.advice ? `<div class="diag-advice">${escapeHtml(question.advice)}</div>` : ""}
+    </div>`;
+  }
+
+  function bindReportActions(report) {
+    const copy = $("btn-copy-report");
+    if (copy) copy.onclick = () => copyText(reportToMarkdown(report), copy, "复制复盘");
+    if (report) addShareButton();
+    document.querySelectorAll("#report-body .attempt-more").forEach((btn) => {
+      btn.onclick = () => {
+        const text = btn.parentElement ? btn.parentElement.querySelector(".attempt-text") : null;
+        if (text) text.classList.remove("clamp");
+        btn.remove();
+      };
+    });
+  }
+
+  function renderReport(report, context) {
+    const body = $("report-body");
+    const ctx = context || {};
+    const session = ctx.session && ctx.session.id != null
+      ? ctx.session
+      : S.sessionId ? { id: S.sessionId, created_at: null, role: "" } : null;
+    const kind = reportKind(report, ctx.error);
+    S.report = { kind, session, summary: ctx.summary || null, error: ctx.error || null };
+    const date = session && session.created_at ? fmtDate(session.created_at) : new Date().toLocaleDateString("zh-CN");
+    body.scrollTop = 0;
+    try {
+      if (kind === "insufficient") renderReportInsufficient(report, session, date);
+      else if (kind === "v2") renderReportV2(report, session, date);
+      else if (kind === "legacy") renderReportLegacy(report, session, date);
+      else renderReportUnknown(report, session, date);
+    } catch (e) {
+      // A render error must still leave a readable drawer, never a blank one.
+      body.innerHTML = `<div class="report-sheet report-unknown">${sheetTopHtml(date)}
+        <div class="sheet-title-row"><div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub({}, session, "读取异常"))}</div></div></div>
+        <div class="unknown-card"><div class="legacy-stamp">无法读取这份复盘</div><p>复盘内容无法显示，记录本身仍然保存在本机。</p></div>
+        ${sheetFootHtml(date)}</div>`;
+    }
+  }
+
+  function renderReportV2(report, session, date) {
+    const body = $("report-body");
+    const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
+    const blockRows = blockRowsHtml(report);
+    const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
+    body.innerHTML = `
+      <div class="report-sheet report-v2">
+        ${sheetTopHtml(date)}
+        <div class="sheet-title-row">
+          <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub(report, session))}</div></div>
+          ${reportActionsHtml()}
+        </div>
+        ${scoreRowHtml(report)}
+        <div class="sheet-rule"></div>
+        ${blockRows || '<p class="fine">这场没有可显示的分块分数。</p>'}
+        ${nextActionHtml(report)}
+        ${questions.length ? `<div class="sheet-section diag-section"><h4>逐题诊断</h4>${questions.map((q, i) => questionHtml(q, i, report)).join("")}</div>` : ""}
+        ${factSectionHtml(report)}
+        ${evidenceSectionsHtml(report)}
+        ${warnings.length ? `<div class="sheet-section"><h4>提醒</h4>${warnings.map((w) => `<p class="fine">${escapeHtml(w.message)}</p>`).join("")}</div>` : ""}
+        ${sheetFootHtml(date)}
+      </div>`;
+    animateScore($("report-score"));
+    bindReportActions(report);
+  }
+
+  function renderReportLegacy(report, session, date) {
+    const body = $("report-body");
+    const dims = (report.dimensions || []).filter((d) => d && typeof d === "object").map((d) => {
+      const score = Math.max(0, Math.min(100, Math.round(numOrNull(d.score) || 0)));
       return `<div class="dim-row"><span class="nm">${escapeHtml(d.name || "")}</span>
         <div class="eq-bar"><i style="width:${score}%"></i></div>
         <span class="sc">${score}</span>
-        ${d.comment ? `<div class="dim-comment">${escapeHtml(d.comment)}</div>` : ""}</div>`;
+        ${d.comment ? `<div class="dim-comment">${escapeHtml(d.comment)}${d.reference_only ? " · 仅参考" : ""}</div>` : ""}</div>`;
     }).join("");
-    const weakest = [...(report.dimensions || [])].sort((a, b) => (a.score || 0) - (b.score || 0))[0];
-    const advice = report.summary || (weakest && weakest.comment) || "先给结论，再讲过程；每个结论补一个数字。";
-    const events = (report.events || []).map((e) => `<p>${evLabel(e.kind)}${e.detail ? " · " + escapeHtml(e.detail) : ""}</p>`).join("") || "<p>无</p>";
-    const transcript = (report.transcript || []).map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("") || "<p>无</p>";
-    const lo = Math.max(0, Math.round((report.score || 0) - 6));
-    const hi = Math.min(100, Math.round((report.score || 0) + 6));
-
+    const score = intOrNull(report.score);
     body.innerHTML = `
-      <div class="report-sheet">
-        <div class="sheet-top"><span>面镜 · 面试复盘</span><span>${date}</span></div>
+      <div class="report-sheet report-legacy">
+        ${sheetTopHtml(date)}
         <div class="sheet-title-row">
-          <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${meta} · ${report.source === "llm" ? "模型评估" : "规则估算"}</div></div>
-          <button class="paper-btn" id="btn-copy-report">复制复盘</button>
+          <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub(report, session, "旧版评分"))}</div></div>
+          ${reportActionsHtml()}
         </div>
+        <div class="legacy-stamp">旧版复盘 · 评分标准已更新</div>
+        <p class="legacy-note">这份复盘来自旧版评分（内容 / 结构 / 流畅 / 表达），仅作历史记录，不与新版分数比较。</p>
         <div class="score-row">
-          <div class="score-big" id="report-score" data-score="${report.score != null ? report.score : 0}">0</div>
+          <div class="score-big" id="report-score" data-score="${score === null ? 0 : score}">0</div>
           <div class="score-side">
-            <div class="band-stamp">参考区间 ${lo}–${hi}</div>
-            <div class="score-note">${escapeHtml(report.disclaimer || "")}</div>
+            <div class="band-stamp legacy">旧版评分</div>
+            <div class="score-note">${escapeHtml(report.disclaimer || "旧版复盘，仅作历史记录。")}</div>
           </div>
         </div>
         <div class="sheet-rule"></div>
         <div class="dim-list">${dims || '<p class="fine">暂无维度数据</p>'}</div>
-        <div class="advice-card">
-          <div class="advice-label">下一遍怎么改</div>
-          <p>${escapeHtml(advice)}</p>
-        </div>
-        <div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${events}</div></div></div>
+        ${report.summary ? `<div class="advice-card"><div class="advice-label">旧版总评</div><p>${escapeHtml(report.summary)}</p></div>` : ""}
+        <div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${(report.events || []).map((e) => `<p>${evLabel(e.kind)}${e.detail ? " · " + escapeHtml(e.detail) : ""}</p>`).join("") || "<p>无</p>"}</div></div></div>
         <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
-        <div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${transcript}</div></div>
-        ${report.expression ? `<div class="sheet-section"><h4>表达数据</h4><div class="qa-item"><div class="a">${escapeHtml(exprText(report.expression))}</div></div></div>` : ""}
-        <div class="sheet-foot"><span>训练参考，不是能力判定</span><span>只存本机 · ${date}</span></div>
+        <div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${(report.transcript || []).map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("") || "<p>无</p>"}</div></div>
+        ${expressionSectionHtml(report)}
+        ${sheetFootHtml(date)}
       </div>`;
     animateScore($("report-score"));
-    $("btn-copy-report").onclick = () => copyText(reportToMarkdown(report), $("btn-copy-report"), "复制复盘");
-    addShareButton();
+    bindReportActions(report);
+  }
+
+  function renderReportInsufficient(report, session, date) {
+    const body = $("report-body");
+    const questions = (report.per_question || []).filter((q) => q && typeof q === "object" && q.anchor && q.anchor.text);
+    body.innerHTML = `
+      <div class="report-sheet report-insufficient">
+        ${sheetTopHtml(date)}
+        <div class="sheet-title-row">
+          <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub(report, session))}</div></div>
+          ${reportActionsHtml()}
+        </div>
+        <div class="score-row">
+          <div class="score-big" id="report-score" data-score="0">—</div>
+          <div class="score-side"><div class="insufficient-stamp">样本不足，本次不评分</div>
+            <div class="score-note">${escapeHtml(report.reason || "")}<br>至少完整回答 2 个问题、通话 90 秒以上才会计分。</div></div>
+        </div>
+        <div class="sheet-rule"></div>
+        ${questions.length ? `<div class="sheet-section"><h4>先看这几题</h4>${questions.map((q, i) => `<div class="diag-card"><div class="diag-head"><span class="diag-qno">Q${escapeHtml(q.index != null ? q.index : i + 1)}</span><div class="diag-q">${escapeHtml(q.question || "")}</div></div><div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(q.anchor.text)}</p></div></div>`).join("")}</div>` : ""}
+        <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
+        ${sheetFootHtml(date)}
+      </div>`;
+    bindReportActions(report);
+  }
+
+  function renderReportUnknown(report, session, date) {
+    const body = $("report-body");
+    const score = report && typeof report === "object" ? intOrNull(report.score) : null;
+    body.innerHTML = `
+      <div class="report-sheet report-unknown">
+        ${sheetTopHtml(date)}
+        <div class="sheet-title-row">
+          <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub(report || {}, session, "无法读取"))}</div></div>
+        </div>
+        <div class="unknown-card">
+          <div class="legacy-stamp">无法读取这份复盘</div>
+          <p>这场记录还在，但复盘内容没有保存在本机，或已经损坏。</p>
+          ${score !== null ? `<p class="fine">原始分数：${score}</p>` : ""}
+          <p class="fine">可以回到面试记录，或稍后再试一次。</p>
+        </div>
+        ${sheetFootHtml(date)}
+      </div>`;
   }
 
   function qaHtml(report) {
@@ -2569,6 +3029,394 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       interrupt: "打断", probe: "追问", stress: "压力测试", phone: "接电话",
       network: "网络卡顿", silence: "沉默", abrupt_end: "突然结束", end: "结束", barge_in: "被打断",
     }[kind] || kind;
+  }
+
+  // --------------------------------------------------------------- history
+  // T05 contracts: GET /api/sessions (paginated rows) + GET /api/trend
+  // (chronological series, prior-5 baseline, training line). Legacy and
+  // insufficient rows are labelled and never enter the v2 math.
+  function normalizeHistoryItem(raw) {
+    const item = raw && typeof raw === "object" ? raw : {};
+    return {
+      id: item.id,
+      created_at: numOrNull(item.created_at),
+      role: typeof item.role === "string" ? item.role : "",
+      duration_sec: numOrNull(item.duration_sec),
+      end_reason: item.end_reason || "",
+      status: String(item.status || "missing"),
+      report_available: !!item.report_available,
+      report_version: intOrNull(item.report_version),
+      legacy: !!item.legacy,
+      score: intOrNull(item.score),
+      band: item.score_band && typeof item.score_band === "object" ? item.score_band : null,
+      blocks: Array.isArray(item.blocks) ? item.blocks.filter((b) => b && typeof b === "object") : [],
+      training_line: intOrNull(item.training_line),
+      difficulty: intOrNull(item.difficulty),
+      source: item.source || "",
+      insufficient: !!item.insufficient,
+      delta: intOrNull(item.delta),
+    };
+  }
+
+  function normalizeTrend(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const baseline = raw.baseline && typeof raw.baseline === "object" ? raw.baseline : {};
+    return {
+      ok: raw.ok !== false,
+      window: raw.window && typeof raw.window === "object" ? raw.window : {},
+      minimumData: !!raw.minimum_data,
+      minimumDataReason: raw.minimum_data_reason || null,
+      blockDefs: Array.isArray(raw.block_defs) ? raw.block_defs.filter((d) => d && d.key) : [],
+      sessions: Array.isArray(raw.sessions) ? raw.sessions.map(normalizeHistoryItem) : [],
+      series: raw.series && typeof raw.series === "object" ? raw.series : { overall: [], blocks: {} },
+      overall: raw.overall && typeof raw.overall === "object" ? raw.overall : {},
+      baseline: {
+        value: numOrNull(baseline.value),
+        window: intOrNull(baseline.window) || 5,
+        sessionsUsed: intOrNull(baseline.sessions_used) || 0,
+        sessionsNeeded: intOrNull(baseline.sessions_needed) || 0,
+        enoughData: !!baseline.enough_data,
+        provisional: !!baseline.provisional,
+        blocks: baseline.blocks && typeof baseline.blocks === "object" ? baseline.blocks : {},
+      },
+      trainingLine: raw.training_line && typeof raw.training_line === "object"
+        ? {
+            value: intOrNull(raw.training_line.value),
+            difficulty: intOrNull(raw.training_line.difficulty),
+            label: raw.training_line.label || "训练线",
+          }
+        : null,
+      gaps: raw.gaps && typeof raw.gaps === "object" ? raw.gaps : {},
+    };
+  }
+
+  function setHistoryCount(total) {
+    const el = $("history-count");
+    if (!el) return;
+    const n = intOrNull(total) || 0;
+    el.textContent = String(n);
+    el.hidden = n === 0;
+  }
+
+  async function refreshHistoryCount() {
+    try {
+      const page = await fetchJSON("/api/sessions?limit=1");
+      setHistoryCount(page.total);
+    } catch (e) {
+      // The chip count is optional; the entry itself must still work.
+    }
+  }
+
+  function invalidateHistory() {
+    S.history.loaded = false;
+    S.history.trend = null;
+    refreshHistoryCount();
+  }
+
+  async function loadHistory(force) {
+    const h = S.history;
+    if (h.loading) return;
+    if (h.loaded && !force) { renderHistory(); return; }
+    h.loading = true;
+    h.failed = false;
+    renderHistory();
+    try {
+      const page = await fetchJSON(`/api/sessions?limit=${h.limit}&offset=0`);
+      h.items = (Array.isArray(page.items) ? page.items : []).map(normalizeHistoryItem);
+      h.total = intOrNull(page.total) != null ? intOrNull(page.total) : h.items.length;
+      h.hasMore = !!page.has_more;
+      h.blockDefs = Array.isArray(page.block_defs) ? page.block_defs.filter((d) => d && d.key) : [];
+      h.trend = null;
+      try {
+        h.trend = normalizeTrend(await fetchJSON(`/api/trend?limit=${h.limit}`));
+      } catch (e) {
+        h.trend = null;
+      }
+      h.loaded = true;
+      setHistoryCount(h.total);
+    } catch (e) {
+      h.failed = true;
+      h.loaded = false;
+    } finally {
+      h.loading = false;
+      renderHistory();
+    }
+  }
+
+  async function loadMoreHistory() {
+    const h = S.history;
+    if (h.loading || !h.hasMore) return;
+    h.loading = true;
+    const btn = $("btn-history-more");
+    if (btn) { btn.disabled = true; btn.textContent = "加载中…"; }
+    try {
+      const page = await fetchJSON(`/api/sessions?limit=${h.limit}&offset=${h.items.length}`);
+      const seen = new Set(h.items.map((item) => String(item.id)));
+      (Array.isArray(page.items) ? page.items : []).map(normalizeHistoryItem).forEach((item) => {
+        if (!seen.has(String(item.id))) h.items.push(item);
+      });
+      if (intOrNull(page.total) != null) h.total = intOrNull(page.total);
+      h.hasMore = !!page.has_more;
+    } catch (e) {
+      toast("加载更多失败，请稍后再试");
+    } finally {
+      h.loading = false;
+      if (btn) { btn.disabled = false; btn.textContent = "加载更多"; }
+      renderHistory();
+    }
+  }
+
+  function historySummaryHtml() {
+    const h = S.history;
+    const trend = h.trend;
+    const cells = [{ label: "场次", value: String(h.total || 0), sub: trend && trend.window.scored != null ? `已评分 ${trend.window.scored} 场` : "" }];
+    if (trend) {
+      const baseline = trend.baseline;
+      let medianSub = "";
+      if (baseline.value != null) {
+        medianSub = baseline.provisional ? `临时 · 还差 ${baseline.sessionsNeeded} 场` : `近 ${baseline.window} 场`;
+      } else if (baseline.sessionsNeeded > 0) {
+        medianSub = `还差 ${baseline.sessionsNeeded} 场`;
+      }
+      cells.push({ label: "个人中位", value: baseline.value == null ? "—" : String(baseline.value), sub: medianSub });
+      const line = trend.trainingLine;
+      cells.push({ label: "训练线", value: line && line.value != null ? String(line.value) : "—", sub: line && line.difficulty != null ? `难度 ${line.difficulty}/${5}` : "" });
+      const delta = intOrNull(trend.overall ? trend.overall.delta : null);
+      cells.push({ label: "最近变化", value: delta === null ? "—" : signed(delta), sub: delta === null ? "" : "较上场" });
+    } else {
+      cells.push({ label: "个人中位", value: "—", sub: "" });
+      cells.push({ label: "训练线", value: "—", sub: "" });
+      cells.push({ label: "最近变化", value: "—", sub: "" });
+    }
+    return cells.map((c) => `<div class="summary-cell"><div class="summary-label">${escapeHtml(c.label)}</div><div class="summary-value">${escapeHtml(c.value)}</div><div class="summary-sub">${escapeHtml(c.sub)}</div></div>`).join("");
+  }
+
+  function scoredPoints(trend) {
+    return (trend.sessions || []).filter((s) => s.status === "scored" && s.score !== null);
+  }
+
+  function sparkSvg(def, points) {
+    const W = 120;
+    const H = 34;
+    const name = def.name || def.key;
+    const values = points.map((p) => p.value);
+    if (values.length < 2) {
+      const aria = `${name}：${values.length ? "只有 1 场，画不出趋势" : "还没有分数"}`;
+      return `<svg class="spark-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(aria)}">
+        <line class="spark-flat" x1="4" y1="${H / 2}" x2="${W - 4}" y2="${H / 2}"></line>
+        ${values.length ? `<circle class="spark-dot" cx="${W / 2}" cy="${H / 2}" r="2.6"></circle>` : ""}
+      </svg>`;
+    }
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const lo = Math.min(min, max - 6);
+    const hi = Math.max(max, lo + 6);
+    const x = (i) => 4 + ((W - 8) * i) / (values.length - 1);
+    const y = (v) => 5 + (H - 10) * (1 - (v - lo) / Math.max(1, hi - lo));
+    const line = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const aria = `${name}：${values.length} 场，最近 ${values[values.length - 1]}`;
+    return `<svg class="spark-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(aria)}">
+      <polyline class="spark-line" points="${line}" fill="none"></polyline>
+      <circle class="spark-dot" cx="${x(values.length - 1).toFixed(1)}" cy="${y(values[values.length - 1]).toFixed(1)}" r="2.6"></circle>
+    </svg>`;
+  }
+
+  function buildBlockSparks(trend) {
+    const defs = trend.blockDefs;
+    if (!defs.length) return "";
+    const series = trend.series && trend.series.blocks ? trend.series.blocks : {};
+    const items = defs.map((def) => {
+      const values = Array.isArray(series[def.key]) ? series[def.key] : [];
+      const points = [];
+      values.forEach((value, i) => {
+        const score = intOrNull(value);
+        if (score !== null) points.push({ value: score, created_at: trend.sessions[i] ? trend.sessions[i].created_at : null });
+      });
+      const latest = points.length ? points[points.length - 1].value : null;
+      const previous = points.length > 1 ? points[points.length - 2].value : null;
+      const delta = latest !== null && previous !== null ? latest - previous : null;
+      return `<div class="block-spark" data-block-key="${escapeHtml(def.key)}">
+        ${sparkSvg(def, points)}
+        <div class="spark-meta">
+          <span class="spark-name">${escapeHtml(def.name || def.key)}</span>
+          <span class="spark-val">${latest === null ? "—" : latest}</span>
+          <span class="spark-delta${delta === null ? "" : delta >= 0 ? " up" : " down"}">${delta === null ? "" : signed(delta)}</span>
+        </div>
+      </div>`;
+    }).join("");
+    return `<div class="block-sparks">${items}</div>`;
+  }
+
+  function buildTrendSvg(points, trend) {
+    const W = 780;
+    const H = 240;
+    const pad = { l: 42, r: 24, t: 24, b: 34 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const scores = points.map((p) => p.score);
+    const min = Math.min(...scores);
+    // Labelled adaptive floor: never silently exaggerate, never hardcode bands.
+    const floor = Math.max(0, Math.min(40, Math.floor((min - 5) / 5) * 5));
+    const top = 100;
+    const span = Math.max(1, top - floor);
+    const x = (i) => (points.length === 1 ? pad.l + iw / 2 : pad.l + (iw * i) / (points.length - 1));
+    const y = (v) => pad.t + ih * (1 - (v - floor) / span);
+    const ticks = Array.from(new Set([floor, Math.round(((floor + top) / 2) / 5) * 5, top])).sort((a, b) => a - b);
+    const grid = ticks.map((v) => `<line class="trend-grid" x1="${pad.l}" y1="${y(v).toFixed(1)}" x2="${W - pad.r}" y2="${y(v).toFixed(1)}"></line><text class="trend-tick" x="${pad.l - 8}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`).join("");
+    const baseline = trend.baseline;
+    const median = baseline.value;
+    const pass = trend.trainingLine ? trend.trainingLine.value : null;
+    const refs = [];
+    if (median != null) refs.push({ cls: "median", value: median, label: `个人中位 ${median}` });
+    if (pass != null) refs.push({ cls: "pass", value: pass, label: `训练线 ${pass}` });
+    const refHtml = refs.map((r) => {
+      const ry = y(Math.max(floor, Math.min(top, r.value)));
+      return `<line class="trend-line ${r.cls}" x1="${pad.l}" y1="${ry.toFixed(1)}" x2="${W - pad.r}" y2="${ry.toFixed(1)}"></line><text class="trend-ref-label ${r.cls}" x="${pad.l + 8}" y="${(ry - 6).toFixed(1)}" text-anchor="start">${escapeHtml(r.label)}</text>`;
+    }).join("");
+    const polyline = points.length > 1
+      ? `<polyline class="trend-line overall" points="${points.map((p, i) => `${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ")}" fill="none"></polyline>`
+      : "";
+    const dots = points.map((p, i) => {
+      const latest = i === points.length - 1;
+      return `<circle class="trend-dot${latest ? " latest" : ""}" cx="${x(i).toFixed(1)}" cy="${y(p.score).toFixed(1)}" r="${latest ? 5 : 3.4}"></circle>${latest ? `<text class="trend-latest-label" x="${(x(i) - 2).toFixed(1)}" y="${(y(p.score) - 12).toFixed(1)}" text-anchor="end">${p.score}</text>` : ""}`;
+    }).join("");
+    const indexes = points.length > 2 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : points.map((p, i) => i);
+    const dates = Array.from(new Set(indexes)).map((i) => {
+      const anchor = i === 0 ? "start" : i === points.length - 1 ? "end" : "middle";
+      return `<text class="trend-date" x="${x(i).toFixed(1)}" y="${H - 10}" text-anchor="${anchor}">${escapeHtml(fmtShortDate(points[i].created_at))}</text>`;
+    }).join("");
+    const latestScore = points[points.length - 1].score;
+    const aria = `分数趋势：${points.length} 场有分数，最近 ${latestScore} 分${median != null ? `，个人中位 ${median}` : ""}${pass != null ? `，训练线 ${pass}` : ""}。纵轴从 ${floor} 开始。`;
+    return `<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(aria)}" preserveAspectRatio="xMidYMid meet">
+      <title>${escapeHtml(aria)}</title>${grid}${refHtml}${polyline}${dots}${dates}
+    </svg>
+    <div class="trend-caption"><span>纵轴从 ${floor} 开始</span><span>${points.length} 场有分数</span></div>`;
+  }
+
+  function trendDataTableHtml(trend) {
+    const defs = trend.blockDefs;
+    const sessions = trend.sessions.slice().reverse();
+    if (!sessions.length) return "";
+    const head = `<tr><th scope="col">日期</th><th scope="col">分数</th>${defs.map((d) => `<th scope="col">${escapeHtml(d.name || d.key)}</th>`).join("")}</tr>`;
+    const body = sessions.map((s) => {
+      let scoreText = "—";
+      if (s.status === "legacy") scoreText = `旧版 ${s.score != null ? s.score : "—"}`;
+      else if (s.status === "insufficient") scoreText = "未评分";
+      else if (s.status === "missing") scoreText = "无复盘";
+      else if (s.status === "unreadable") scoreText = "复盘损坏";
+      else if (s.score !== null) scoreText = String(s.score);
+      const blockCells = defs.map((d) => {
+        const block = (s.blocks || []).find((b) => b.key === d.key);
+        return `<td>${block && block.score != null ? block.score : "—"}</td>`;
+      }).join("");
+      return `<tr><td>${escapeHtml(fmtDate(s.created_at) || "—")}</td><td>${escapeHtml(scoreText)}</td>${blockCells}</tr>`;
+    }).join("");
+    return `<details class="trend-data"><summary>数据表</summary><table><caption>分数趋势数据</caption><thead>${head}</thead><tbody>${body}</tbody></table></details>`;
+  }
+
+  function historyTrendHtml() {
+    const trend = S.history.trend;
+    if (!trend) {
+      return `<div class="trend-empty"><p>趋势暂时读不到，下面每场的分数仍然可以打开。</p></div>`;
+    }
+    const points = scoredPoints(trend);
+    if (!points.length) {
+      const message = trend.minimumDataReason === "no_sessions"
+        ? "还没有面试记录。跑完一场面试，这里会出现分数变化。"
+        : "还没有可比较的新版分数。旧版复盘保留在下面，但不参与趋势。";
+      return `<div class="trend-empty"><p>${message}</p>${trendDataTableHtml(trend)}</div>`;
+    }
+    const chart = buildTrendSvg(points, trend);
+    const blocks = buildBlockSparks(trend);
+    const note = points.length === 1 ? '<p class="trend-note">再跑一场就能看到变化。</p>' : "";
+    return `<div class="trend-chart">${chart}</div>${note}${blocks}${trendDataTableHtml(trend)}`;
+  }
+
+  function historyRowHtml(item) {
+    const date = fmtDate(item.created_at) || "—";
+    const role = item.role || "未命名岗位";
+    const duration = item.duration_sec ? fmtClock(item.duration_sec) : "";
+    const band = item.band && item.band.label ? item.band.label : "";
+    let flag = "";
+    if (item.legacy) flag = '<span class="legacy-chip">旧版</span>';
+    else if (item.status === "insufficient") flag = '<span class="status-chip">未评分</span>';
+    else if (item.status === "missing") flag = '<span class="status-chip">无复盘</span>';
+    else if (item.status === "unreadable") flag = '<span class="status-chip">复盘损坏</span>';
+    const scoreHtml = item.score === null ? '<span class="row-none">—</span>' : `<b>${item.score}</b>`;
+    const deltaHtml = item.delta === null ? "" : `<span class="row-delta" data-delta="${item.delta}">${signed(item.delta)}</span>`;
+    const aria = `${date} ${role}${item.score !== null ? ` ${item.score} 分` : ""}${band ? ` ${band}` : ""}${flag ? ` ${flag.replace(/<[^>]+>/g, "")}` : ""}，${item.report_available ? "查看复盘" : "没有可读取的复盘"}`;
+    return `<li><button class="history-row" type="button" data-session-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}" aria-label="${escapeHtml(aria)}">
+      <span class="row-date">${escapeHtml(date)}</span>
+      <span class="row-role">${escapeHtml(role)}${duration ? `<em>${escapeHtml(duration)}</em>` : ""}</span>
+      <span class="row-score">${scoreHtml}${band ? `<em class="row-band">${escapeHtml(band)}</em>` : ""}</span>
+      <span class="row-delta-wrap">${deltaHtml}${deltaHtml ? '<em class="row-delta-label">较上场</em>' : ""}</span>
+      <span class="row-line">${item.training_line !== null ? `训练线 ${item.training_line}` : ""}</span>
+      <span class="row-flag">${flag}</span>
+    </button></li>`;
+  }
+
+  function renderHistory() {
+    const h = S.history;
+    const loading = $("history-loading");
+    if (!loading) return;
+    loading.hidden = !h.loading;
+    $("history-error").hidden = !h.failed;
+    $("history-empty").hidden = true;
+    $("history-more").hidden = true;
+    if (h.failed) {
+      $("history-summary").innerHTML = "";
+      $("history-trend").innerHTML = "";
+      $("history-list").innerHTML = "";
+      return;
+    }
+    if (!h.loaded) return;
+    if (!h.items.length) {
+      const empty = $("history-empty");
+      empty.hidden = false;
+      empty.innerHTML = '<p>还没有面试记录。完成一场面试后，这里会显示分数变化。</p><button class="ghost-btn" id="btn-history-empty-back" type="button">去开一场</button>';
+      $("btn-history-empty-back").onclick = () => screen("setup");
+      $("history-summary").innerHTML = "";
+      $("history-trend").innerHTML = "";
+      $("history-list").innerHTML = "";
+      return;
+    }
+    $("history-summary").innerHTML = historySummaryHtml();
+    $("history-trend").innerHTML = historyTrendHtml();
+    $("history-list").innerHTML = h.items.map(historyRowHtml).join("");
+    document.querySelectorAll("#history-list .history-row").forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.dataset.sessionId;
+        const item = h.items.find((row) => String(row.id) === String(id)) || null;
+        openHistoryReport(id, item);
+      };
+    });
+    $("history-more").hidden = !h.hasMore;
+  }
+
+  function openHistory() {
+    screen("history");
+    if (!S.history.loaded && !S.history.loading) loadHistory();
+    else renderHistory();
+  }
+
+  async function openHistoryReport(id, item) {
+    const session = item ? { id: item.id, created_at: item.created_at, role: item.role } : { id };
+    S.report = { kind: "", session, summary: item || null, error: null };
+    showReportLoading("正在读取这场复盘…");
+    try {
+      const data = await fetchJSON(`/api/sessions/${encodeURIComponent(id)}/report`);
+      renderReport(data.report, {
+        session: data.session || session,
+        summary: data.summary || item || null,
+        error: data.report_error || null,
+      });
+      openDrawer("drawer-report");
+    } catch (e) {
+      S.report = { kind: "unknown", session, summary: item || null, error: "fetch" };
+      renderReport(null, { session, summary: item || null, error: "fetch" });
+      openDrawer("drawer-report");
+      toast("复盘读取失败，请稍后再试");
+    }
   }
 
   // ----------------------------------------------------------------- start
@@ -2697,6 +3545,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
     };
     $("btn-bank").onclick = openBank;
+    $("btn-history").onclick = openHistory;
+    $("btn-history-back").onclick = () => screen("setup");
+    $("btn-history-retry").onclick = () => loadHistory(true);
+    $("btn-history-more").onclick = loadMoreHistory;
     $("drawer-mask").onclick = closeDrawers;
     document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeDrawers));
     $("btn-start").onclick = startInterview;
@@ -2777,28 +3629,147 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     });
   }
 
+  // Magazine-style demo so `#preview-report` exercises the v2 renderer (and
+  // still satisfies the E2E `.score-big` + `#btn-copy-report` contract).
   const DEMO_REPORT = {
+    schema_version: 2,
+    scoring_version: "2.0",
     insufficient: false,
-    score: 62,
+    score: 63,
+    score_band: { key: "needs_practice", label: "需重练", lo: 55, hi: 64 },
     duration_sec: 842,
-    questions_asked: 6,
-    answers: 6,
+    questions_asked: 3,
+    answers: 4,
     total_chars: 980,
-    filler_total: 14,
-    filler_rate: 1.4,
-    dimensions: [
-      { name: "内容", score: 68, comment: "例子充分，结果可以再具体。" },
-      { name: "结构", score: 57, comment: "两题先讲过程后给结论。" },
-      { name: "流畅", score: 58, comment: "填充词偏多。" },
-      { name: "表达", score: 71, comment: "语速约 246 字/分；长停顿 1.8 次/分；音高波动 2.2 半音。" },
-    ],
-    expression: { speed_cpm: 246, long_pause_per_min: 1.8, f0_std_st: 2.2, rms_cv: 0.34, avg_latency_ms: 1200, answers_used: 6 },
-    summary: "先给结论，再讲过程；回答再具体一点。",
-    unscored_note: null,
-    events: [{ kind: "interrupt", detail: "" }, { kind: "probe", detail: "" }, { kind: "stress", detail: "" }, { kind: "end", detail: "" }],
-    qa: [{ question: "介绍一下你自己。", answer: "我有三年 SaaS 产品经验……", duration_ms: 96000 }],
-    transcript: [{ role: "agent", text: "先简单介绍一下你自己。" }, { role: "user", text: "我有三年 SaaS 产品经验。" }],
     source: "rules",
+    summary: "3 题里 1 题答偏、1 题漏线索。主要问题不是内容深度，是没答到点上。",
+    blocks: [
+      { key: "got_it", name: "答对没", score: 58, weight: 0.45, one_liner: "3 题里 1 题答偏、1 题漏线索。" },
+      { key: "said_it_clearly", name: "说清没", score: 66, weight: 0.4, one_liner: "结论出现得偏晚，有 1 题先讲过程。" },
+      { key: "held_up", name: "说住没", score: 72, weight: 0.15, one_liner: "被打断后有一次没拉回结论。" },
+    ],
+    baseline: {
+      difficulty: 4,
+      difficulty_scale: 5,
+      difficulty_source: "computed",
+      difficulty_note: "一线城市 / 3–5 年 / 期望 30–40k，粗算难度 4",
+      target: null,
+      training_line: 74,
+      training_line_source: "computed",
+      personal: { median: 61, samples: 4, window: 5, sufficient: true, note: null },
+      delta_vs_personal: 2,
+      delta_vs_training_line: -11,
+    },
+    next_focus: {
+      title: "先回答问题，再展开",
+      why: "「答对没」是当前最弱的一块（58 分）。",
+      drill: "练 3 题：每题第一句必须是「我认为……因为……」，说完再看计时器。",
+      evidence: ["Q2", "Q3"],
+    },
+    fact_consistency: {
+      status: "major",
+      contradictions: [{ topic: "工作年限", unit: "年", first: { question: 1, text: "3 年" }, later: { question: 3, text: "5 年" }, severity: "major" }],
+    },
+    per_question: [
+      {
+        index: 1,
+        question: "先简单介绍一下你自己。",
+        question_type: "self_intro",
+        duration_s: 96,
+        time_budget_s: 75,
+        timed_out: false,
+        score: 64,
+        problems: ["超过建议时长"],
+        evaluation: {
+          relevance: {
+            value: "on_topic",
+            label: "切题",
+            what_asked: "会员增长 / 转化率",
+            what_answered: "三年 SaaS 产品，负责会员增长，转化率 8%→12%",
+            missing: [],
+          },
+          first_sentence: { verdict: "direct", text: "我做过三年 SaaS 产品。" },
+          duration: { seconds: 96, budget_s: 75, ratio: 1.28, over_budget: true, timed_out: false },
+          correction: { verdict: "not_applicable" },
+        },
+        attempts: [
+          { attempt: 1, kind: "first", answer: "我做过三年 SaaS 产品，主要负责会员增长，把转化率从 8% 提到 12%……", duration_s: 96, score: 64, problems: ["超过建议时长"] },
+        ],
+        anchor: {
+          text: "更好的回答：第一句先说「我最相关的是会员增长这段，我负责定价和付费墙」，再用一个数字说清结果。",
+          must_cover: ["会员增长", "转化率"],
+          avoid: ["从大学经历讲起"],
+        },
+        advice: "说到 75 秒就自己收住。",
+      },
+      {
+        index: 2,
+        question: "需求边界怎么定、怎么验收？",
+        question_type: "project",
+        duration_s: 118,
+        time_budget_s: 75,
+        timed_out: true,
+        score: 52,
+        problems: ["答的不是题目问的那件事", "超时"],
+        evaluation: {
+          relevance: {
+            value: "off_topic",
+            label: "偏题",
+            what_asked: "需求边界怎么定 / 谁来验收",
+            what_answered: "我抓了一个 bug，后来让研发改了",
+            missing: ["边界怎么定", "谁来验收", "验收标准"],
+          },
+          first_sentence: { verdict: "hedged", text: "这个问题我觉得可以先看一下背景。" },
+          duration: { seconds: 118, budget_s: 75, ratio: 1.57, over_budget: true, timed_out: true },
+          correction: { verdict: "not_applicable" },
+        },
+        attempts: [
+          { attempt: 1, kind: "first", answer: "这个问题我觉得可以先看一下背景，当时的情况比较特殊……", duration_s: 118, score: 52, problems: ["答的不是题目问的那件事", "超时"] },
+          { attempt: 2, kind: "retry", answer: "边界我先用一句话定：只做付费链路的支付失败重试，验收由我拉研发和客服一起看 3 个指标。", duration_s: 68, score: 71, problems: [], delta: 19 },
+        ],
+        anchor: {
+          text: "更好的回答：第一句先回答「边界怎么定」，再用一个数字或结果收住。别漏掉「谁来验收」。",
+          must_cover: ["边界怎么定", "谁来验收", "验收标准"],
+          avoid: ["超过 75 秒还在铺垫", "答成另一件事"],
+        },
+        advice: "先复述题目问的那件事，再展开。",
+      },
+      {
+        index: 3,
+        question: "你和研发意见不一致的时候，一般怎么处理？",
+        question_type: "collaboration",
+        duration_s: 70,
+        time_budget_s: 75,
+        timed_out: false,
+        score: 70,
+        problems: [],
+        evaluation: {
+          relevance: {
+            value: "missed_clue",
+            label: "漏了题目线索",
+            what_asked: "双方立场 / 你的动作",
+            what_answered: "我先说双方立场，再讲我拉了两套成本",
+            missing: [],
+          },
+          first_sentence: { verdict: "direct", text: "我先说双方立场。" },
+          duration: { seconds: 70, budget_s: 75, ratio: 0.93, over_budget: false, timed_out: false },
+          correction: { verdict: "partial", premise: "你是不是只会执行？" },
+        },
+        attempts: [
+          { attempt: 1, kind: "first", answer: "我先说双方立场：他要稳定，我要速度；我的动作是拉了两套成本，最后按期上线。", duration_s: 70, score: 70, problems: [] },
+        ],
+        anchor: {
+          text: "更好的回答：第一句先说结论「我先把双方立场摆出来」，再用一个具体冲突收住。",
+          must_cover: ["双方立场", "你的动作"],
+          avoid: ["结尾拖成「然后」"],
+        },
+        advice: "结论出现得太晚，前两句先说结论。",
+      },
+    ],
+    expression: { reference_only: true, scored: false, weight: 0, score: 68, speed_cpm: 246, long_pause_per_min: 1.8, f0_std_st: 2.2, rms_cv: 0.34, avg_latency_ms: 1200, answers_used: 3, note: "仅参考，不计分；音高/音量权重为 0。" },
+    events: [{ kind: "interrupt", detail: "" }, { kind: "probe", detail: "" }, { kind: "stress", detail: "" }, { kind: "end", detail: "" }],
+    qa: [{ question: "先简单介绍一下你自己。", answer: "我做过三年 SaaS 产品……", duration_ms: 96000 }],
+    transcript: [{ role: "agent", text: "先简单介绍一下你自己。" }, { role: "user", text: "我做过三年 SaaS 产品。" }],
     disclaimer: "训练辅助，不构成录用判断。",
   };
 
@@ -2869,6 +3840,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const data = await fetchJSON("/api/bank?limit=1");
       $("bank-count").textContent = data.total || 0;
     } catch (e) { /* ignore */ }
+    // Optional chip count, fire-and-forget: never blocks startup or a start click.
+    refreshHistoryCount();
     installUiTestProbe();
     demoPreview();
   }

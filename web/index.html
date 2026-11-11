@@ -29,6 +29,7 @@
           <div class="brand-text"><b>面镜</b></div>
         </div>
         <div class="topbar-actions">
+          <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
           <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
           <button class="chip-btn" id="btn-settings">模型设置</button>
           <span class="badge off" id="llm-badge">未配置</span>
@@ -136,6 +137,44 @@
             <button class="start-btn" id="btn-start" disabled type="button">开始面试<small>约 6–15 分钟</small></button>
             <div class="start-hint" id="start-hint"></div>
           </aside>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="screen-history" class="screen">
+    <div class="studio-shell">
+      <header class="studio-top">
+        <div class="brand-lockup">
+          <span class="brand-mark">面</span>
+          <div class="brand-text"><b>面镜</b></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="chip-btn" id="btn-history-back" type="button">返回</button>
+        </div>
+      </header>
+
+      <main class="history-main">
+        <div class="history-hero">
+          <div class="mast-kicker">MIRROR INTERVIEW · 面试记录</div>
+          <h1>面试记录</h1>
+          <div class="mast-rule" aria-hidden="true"></div>
+        </div>
+
+        <div class="history-summary" id="history-summary"></div>
+        <div class="history-trend" id="history-trend"></div>
+
+        <div class="history-state" id="history-loading">正在读取面试记录…</div>
+        <div class="history-state empty" id="history-empty" hidden></div>
+        <div class="history-state error" id="history-error" hidden>
+          <p>读取面试记录失败。</p>
+          <button class="ghost-btn" id="btn-history-retry" type="button">重试</button>
+        </div>
+
+        <ol class="history-list" id="history-list"></ol>
+        <div class="history-more" id="history-more" hidden>
+          <button class="ghost-btn" id="btn-history-more" type="button">加载更多</button>
         </div>
       </main>
     </div>
