@@ -27,6 +27,47 @@ def _questions_json() -> str:
     return json.dumps({"questions": qs}, ensure_ascii=False)
 
 
+def _answer_eval_json() -> str:
+    return json.dumps(
+        {
+            "relevance": {
+                "value": "on_topic",
+                "what_asked": "项目结果和你负责的部分",
+                "what_answered": "讲了会员增长和付费墙改造",
+                "missing": [],
+                "parts": [{"ask": "项目结果", "value": "on_topic"}],
+                "evidence": "有具体转化率数字。",
+            },
+            "first_sentence": {"verdict": "direct", "text": "我负责会员增长。"},
+            "clue_usage": {"used": 1},
+            "correction": {"verdict": "not_applicable"},
+            "closing": {"ending": "judgment"},
+            "follow_up": {"verdict": "not_applicable"},
+            "structure": {"conclusion_first": "yes"},
+            "pressure_recovery": {"verdict": "not_applicable"},
+            "information_density": {"score": 64},
+            "anchor": {"text": "先给结论，再补一个具体数字。", "must_cover": [], "avoid": []},
+        },
+        ensure_ascii=False,
+    )
+
+
+def _session_report_json() -> str:
+    return json.dumps(
+        {
+            "contradictions": [],
+            "summary": "先把结论说清楚，再补细节。",
+            "next_focus": {
+                "title": "先回答再展开",
+                "why": "有几题第一句在铺垫。",
+                "drill": "每题第一句话先说判断。",
+                "evidence": ["Q2", "Q4"],
+            },
+        },
+        ensure_ascii=False,
+    )
+
+
 def _report_json() -> str:
     return json.dumps(
         {
@@ -44,6 +85,10 @@ def _report_json() -> str:
 def content_for(system: str, user: str) -> str:
     if "问题计划" in system:
         return _questions_json()
+    if "逐题评估" in system:
+        return _answer_eval_json()
+    if "正在为一场模拟面试写复盘" in system:
+        return _session_report_json()
     if "面试教练" in system:
         return _report_json()
     if "测试助手" in system:
