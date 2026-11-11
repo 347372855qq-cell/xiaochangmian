@@ -43,7 +43,6 @@ scored as their own entries with ``layer``/``parent_index``.
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 import statistics
 import time
@@ -567,10 +566,6 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
     if number != number or number in (float("inf"), float("-inf")):
         return default
     return number
-
-
-def _clamp01(value: float) -> float:
-    return max(0.0, min(1.0, value))
 
 
 def _has_any(text: str, markers: tuple[str, ...]) -> bool:
@@ -1342,10 +1337,6 @@ def _entry_evaluation(entry: _Entry) -> dict:
     if not entry.evaluations:
         return {}
     return entry.evaluations[entry.primary] or {}
-
-
-def _questions(entries: list[_Entry]) -> list[int]:
-    return [entry.index for entry in entries]
 
 
 def _dim_entries(dim: str, entries: list[_Entry]) -> list[_Entry]:
