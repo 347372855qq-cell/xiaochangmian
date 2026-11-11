@@ -254,7 +254,7 @@ async def ws_hangup_insufficient(cfg: dict) -> dict:
 # --------------------------------------------------------------------------
 async def test_static(mock: MockLLM) -> None:
     html = http_text("/")
-    assert "面镜" in html, "index missing brand"
+    assert "有谱" in html, "index missing brand"
     assert 'id="btn-start"' in html and 'id="error-banner"' in html
     js = http_text("/app.js")
     assert "updateReady" in js and 'addEventListener("input"' in js

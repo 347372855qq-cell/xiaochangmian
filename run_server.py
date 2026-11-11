@@ -1,6 +1,6 @@
 """Windowless supervisor for the Mirror Interview local server.
 
-Launched by 启动面镜.bat via pythonw.exe (no console window). If the server
+Launched by 启动有谱.bat via pythonw.exe (no console window). If the server
 crashes it restarts automatically; all logs go to data/logs/server.log.
 """
 from __future__ import annotations

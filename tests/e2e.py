@@ -156,7 +156,7 @@ async def main() -> int:
             errs: window.__errs.slice(),
           };
         })()""")
-        check("ui/setup-loaded", setup["active"] and "面镜" in setup["title"], setup["title"])
+        check("ui/setup-loaded", setup["active"] and "有谱" in setup["title"], setup["title"])
         check("ui/start-enabled-after-profile", setup["startDisabled"] is False)
         check("ui/end-silence-slider", (setup["min"], setup["max"], setup["step"]) == ("1000", "10000", "100"),
               f'{setup["min"]}-{setup["max"]} step {setup["step"]}')
@@ -225,7 +225,7 @@ async def main() -> int:
         await browser.screenshot(str(OUT / "e2e-share.png"))
 
         # Static launch/package checks.
-        bat = (ROOT / "启动面镜.bat").read_bytes()
+        bat = (ROOT / "启动有谱.bat").read_bytes()
         check("package/launcher-maximized", b"--start-maximized" in bat)
         check("package/bat-crlf", b"\r\n" in bat and b"\n" in bat and bat.count(b"\n") == bat.count(b"\r\n"))
         check("package/icons", (ROOT / "web" / "favicon.ico").exists() and (ROOT / "web" / "icon-192.png").exists())
