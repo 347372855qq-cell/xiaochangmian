@@ -20,7 +20,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, tts
+from . import asr, db, tts
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
 
@@ -314,6 +314,15 @@ async def _warm_fixed_on_startup() -> None:
     asyncio.create_task(warm_fixed_audio(voice, harshness))
 
 
+@app.on_event("startup")
+async def _warm_asr_on_startup() -> None:
+    """Warm the local ASR model only if it is already installed (never downloads)."""
+    try:
+        asr.warm_in_background()
+    except Exception:  # noqa: BLE001 - ASR must never delay or break startup
+        pass
+
+
 @app.post("/api/prewarm")
 async def prewarm(payload: dict[str, Any]) -> dict[str, Any]:
     """Warm the question-plan cache while the user is still editing the form.
@@ -543,6 +552,10 @@ async def tts_preview(voice: str = tts.DEFAULT_VOICE) -> dict[str, Any]:
         return {"ok": True, "audio_url": url}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "message": str(exc)}
+
+
+# ASR routes must be registered before the catch-all static mount below.
+app.include_router(asr.router)
 
 
 # static mounts (must be last)

@@ -1,0 +1,122 @@
+# Optional local speech recognition for Mirror Interview (module app/asr.py).
+#
+# This file is NOT part of requirements.txt. The app runs without it: the ASR
+# health endpoint reports `runtime_missing`, the transcribe endpoint returns a
+# typed 503, and interviews continue with text input. Install this only when you
+# want on-device speech-to-text.
+#
+# Install (Windows PowerShell, from the project root):
+#   python -m pip install -r requirements-asr.txt
+#
+# Then download the model once (explicit, never auto-triggered):
+#   $env:MIRROR_ASR_ALLOW_DOWNLOAD = "1"
+#   python -m app.asr --install
+#   Remove-Item Env:\MIRROR_ASR_ALLOW_DOWNLOAD
+#
+# Verify:
+#   python -m app.asr --check
+#
+# faster-whisper pulls ctranslate2, numpy, av (PyAV with bundled FFmpeg),
+# onnxruntime (bundled Silero VAD), huggingface-hub and tokenizers. numpy is
+# pinned explicitly because this project otherwise has no direct numpy use.
+faster-whisper>=1.2,<2
+numpy>=1.26,<3
+
+# ---------------------------------------------------------------------------
+# Models (CPU, int8) — `small` is the default (D-22)
+# ---------------------------------------------------------------------------
+# Model      Params   Download   ≈10 s audio on a modern 8-12 thread CPU
+# tiny       39 M     ~75 MB     ~0.4 s   (too weak for interview Chinese)
+# base       74 M     ~145 MB    ~0.7 s   (still confuses homophones)
+# small      244 M    ~484 MB    ~1.3 s   (default; workable with the lexicon)
+# medium     769 M    ~1.5 GB    ~4-5 s   (better, clearly slower on CPU)
+# large-v3   1550 M   ~3.1 GB    not viable on CPU-only defaults
+#
+# Change the model with MIRROR_ASR_MODEL (name or an absolute model directory),
+# then run `python -m app.asr --install` again for that size. Model files live in
+# <MIRROR_DATA_DIR>/models/<name>/ (default data/models/), which is gitignored.
+#
+# Latency targets on the reference machine (design targets, not CI assertions):
+#   batch ≤15 s audio: p50 ≤2.0 s, p95 ≤4.0 s
+#   batch 60 s audio:  p50 ≤8 s
+#   streaming: partial lag ≤2.5 s p95; final ≤2.0 s p95 after `finish`
+#   model load ≤6 s, off the request path via startup warm-up
+#
+# ---------------------------------------------------------------------------
+# Configuration (environment)
+# ---------------------------------------------------------------------------
+# MIRROR_ASR=auto|on|off          auto = use when installed; on = --check fails
+#                                 when unavailable; off = kill switch (disabled).
+# MIRROR_ASR_MODEL=small          model size name or absolute model directory.
+# MIRROR_ASR_MODEL_DIR=...        where --install writes (default data/models).
+# MIRROR_ASR_DEVICE=cpu           cpu; cuda is opt-in and not supported here.
+# MIRROR_ASR_COMPUTE=int8         CTranslate2 compute type.
+# MIRROR_ASR_THREADS=...          default min(8, max(1, cpu-2)); keeps the app
+#                                 responsive during long answers.
+# MIRROR_ASR_LANG=zh              default transcription language.
+# MIRROR_ASR_BEAM=5               final beam; MIRROR_ASR_PARTIAL_BEAM=1 partial.
+# MIRROR_ASR_PARTIAL_MS=1200      streaming partial cadence.
+# MIRROR_ASR_MAX_MS=300000        hard cap per answer (5 minutes).
+# MIRROR_ASR_ALLOW_DOWNLOAD=0     safety rail; must be 1 for --install to run.
+# MIRROR_ASR_WARM=1               warm the model at startup when it exists.
+# MIRROR_ASR_LEXICON=...          editable JSON override (default
+#                                 data/asr_lexicon.json).
+# MIRROR_ASR_DEBUG=0              raise log level; never dumps audio/transcript.
+#
+# ---------------------------------------------------------------------------
+# Lexicon (built-in four terms + editable JSON)
+# ---------------------------------------------------------------------------
+# Defaults: 闸→炸, 澄研→陈言, car is→Cursor, boat→Bot (the user-reported errors).
+# Override file shape (data/asr_lexicon.json; missing file = defaults):
+#   {"entries": [
+#     {"from": "car is", "to": "Cursor", "kind": "term", "note": "工具名",
+#      "enabled": true},
+#     {"from": "闸", "to": "炸", "enabled": false}
+#   ]}
+# File entries overlay the defaults by `from`; set "enabled": false to switch a
+# default off. Matching is conservative: ASCII entries are case-insensitive and
+# word-bounded, CJK entries are literal, matches never overlap, and an entry whose
+# target already appears is skipped. Raw text is always preserved; every rewrite
+# is returned in `corrections` with offsets. Malformed entries are logged and
+# skipped - a bad file never takes the endpoint down.
+#
+# ---------------------------------------------------------------------------
+# Hugging Face mirror
+# ---------------------------------------------------------------------------
+# If huggingface.co is unreachable, point huggingface-hub at a mirror before
+# --install (the value is documented here only; the app never changes it):
+#   $env:HF_ENDPOINT = "https://hf-mirror.com"
+#   python -m app.asr --install
+# Download failure prints the reason and the mirror hint; nothing is retried
+# automatically. Use only a mirror you trust: model weights are code-adjacent.
+#
+# ---------------------------------------------------------------------------
+# Troubleshooting
+# ---------------------------------------------------------------------------
+# runtime_missing   -> pip install -r requirements-asr.txt, then restart the app.
+# model_missing     -> set MIRROR_ASR_ALLOW_DOWNLOAD=1 and run --install.
+# HF blocked        -> set HF_ENDPOINT to a reachable mirror, retry --install.
+# slow CPU          -> lower MIRROR_ASR_BEAM to 3, lower MIRROR_ASR_THREADS, use
+#                      `base` for latency, or keep `small` and speak shorter
+#                      answers. Streaming keeps end-of-answer wait near 2 s.
+# model load error  -> python -m app.asr --check; the log keeps the error text.
+# bad audio         -> 400 audio_undecodable; record wav/webm/ogg, 16 kHz mono.
+# busy/timeout      -> 429/504 with retryable=true; the client may retry.
+#
+# ---------------------------------------------------------------------------
+# Privacy
+# ---------------------------------------------------------------------------
+# Audio is decoded and transcribed in memory and is never written to disk, never
+# logged, and never sent to any server. Only counts, durations and request ids
+# appear in logs. There is no cloud ASR fallback; if the local stack is missing,
+# the frontend offers text input instead. Model files are the only new files on
+# disk, under data/models/ (gitignored).
+#
+# ---------------------------------------------------------------------------
+# Attribution / licenses
+# ---------------------------------------------------------------------------
+# whisper model weights and code: MIT (OpenAI, https://github.com/openai/whisper)
+# faster-whisper: MIT (https://github.com/SYSTRAN/faster-whisper)
+# CTranslate2: MIT (https://github.com/OpenNMT/CTranslate2)
+# Silero VAD: MIT (bundled through faster-whisper's onnxruntime path)
+# Model repositories: https://huggingface.co/Systran/faster-whisper-<size>
