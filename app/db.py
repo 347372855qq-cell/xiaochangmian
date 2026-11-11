@@ -79,6 +79,10 @@ def init() -> None:
         cols = [r["name"] for r in c.execute("PRAGMA table_info(turns)").fetchall()]
         if "metrics" not in cols:
             c.execute("ALTER TABLE turns ADD COLUMN metrics TEXT")
+        # additive migration: report schema version (NULL = legacy v1 report)
+        session_cols = [r["name"] for r in c.execute("PRAGMA table_info(sessions)").fetchall()]
+        if "report_version" not in session_cols:
+            c.execute("ALTER TABLE sessions ADD COLUMN report_version INTEGER")
 
 
 def create_session(role: str, background: str, jd: str, params: dict, voice: str) -> int:
@@ -90,11 +94,26 @@ def create_session(role: str, background: str, jd: str, params: dict, voice: str
         return int(cur.lastrowid)
 
 
-def finish_session(session_id: int, duration_sec: float, end_reason: str, report: dict | None) -> None:
+def finish_session(
+    session_id: int,
+    duration_sec: float,
+    end_reason: str,
+    report: dict | None,
+    report_version: int | None = None,
+) -> None:
+    """Store the final report.  ``report_version`` is additive: ``None`` keeps
+    the row readable as a legacy report (D-24), so the 4-arg call site in
+    ``app/server.py`` keeps working unchanged."""
     with connect() as c:
         c.execute(
-            "UPDATE sessions SET duration_sec=?, end_reason=?, report=? WHERE id=?",
-            (duration_sec, end_reason, json.dumps(report, ensure_ascii=False) if report else None, session_id),
+            "UPDATE sessions SET duration_sec=?, end_reason=?, report=?, report_version=? WHERE id=?",
+            (
+                duration_sec,
+                end_reason,
+                json.dumps(report, ensure_ascii=False) if report else None,
+                report_version,
+                session_id,
+            ),
         )
 
 
@@ -208,3 +227,28 @@ def recent_sessions(limit: int = 20) -> list[dict]:
             (limit,),
         ).fetchall()
         return [dict(r) for r in rows]
+
+
+def recent_report_rows(limit: int = 20) -> list[dict]:
+    """Recent sessions with their parsed report (newest first).
+
+    Read-only helper for the scoring baseline and T05's trend: it never
+    rewrites old rows and tolerates a malformed ``report`` blob by returning
+    ``report=None`` instead of raising.
+    """
+    with connect() as c:
+        rows = c.execute(
+            "SELECT id, created_at, role, duration_sec, end_reason, report_version, report "
+            "FROM sessions WHERE report IS NOT NULL ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    out: list[dict] = []
+    for row in rows:
+        item = dict(row)
+        raw = item.get("report")
+        try:
+            item["report"] = json.loads(raw) if raw else None
+        except (TypeError, ValueError):
+            item["report"] = None
+        out.append(item)
+    return out

@@ -29,7 +29,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import db, question_seed, tts
+from . import db, question_seed, scoring, tts
 from .llm import LLM, LLMError
 
 FILLER_WORDS = [
@@ -1690,241 +1690,114 @@ class Engine:
             "failures": self.voice_failures[-20:],
         }
 
-    async def build_report(self) -> dict:
-        duration = self.elapsed()
-        user_turns = [t for t in self.turns if t["role"] == "user"]
-        total_chars = sum(len(t["text"]) for t in user_turns)
-        answered = len([q for q in self.qa if q.answer])
-        # Not enough signal to score: too short, too few answers, or almost no content.
-        insufficient = (
-            duration < self.min_report_duration
-            or answered < self.min_report_answers
-            or total_chars < self.min_report_chars
-        )
-        filler_hits = {w: 0 for w in FILLER_WORDS}
-        for t in user_turns:
-            for w in FILLER_WORDS:
-                filler_hits[w] += t["text"].count(w)
-        filler_total = sum(filler_hits.values())
-        filler_rate = (filler_total / total_chars * 100) if total_chars else 0
+    def _scoring_input(self, duration: float | None = None) -> scoring.SessionInput:
+        """Adapt live engine state to the scoring module's input contract.
 
-        if insufficient:
-            reasons = []
-            if duration < self.min_report_duration:
-                reasons.append(f"通话仅 {round(duration)} 秒")
-            if answered < self.min_report_answers:
-                reasons.append(f"只完整回答了 {answered} 个问题")
-            if total_chars < self.min_report_chars:
-                reasons.append(f"有效回答只有 {total_chars} 个字")
-            report = {
-                "insufficient": True,
-                "score": None,
-                "duration_sec": round(duration, 1),
-                "end_reason": self.end_reason,
-                "closing_reason": self.closing_reason,
-                "questions_asked": len(self.qa),
-                "answers": len(user_turns),
-                "total_chars": total_chars,
-                "reason": "；".join(reasons) or "有效信息不足",
-                "events": self.events,
+        T04 reads only public QA/turn state; dialogue, events and TTS are
+        untouched.  ``params.target`` (T06's optional city/years/salary) and a
+        manual difficulty override are forwarded when present (D-21/D-31).
+        """
+        target: dict | None = None
+        raw_target = self.params.get("target")
+        if isinstance(raw_target, dict) and raw_target:
+            target = dict(raw_target)
+        manual = self.params.get("difficulty")
+        if manual is None:
+            manual = self.params.get("difficulty_manual")
+        if manual is not None:
+            target = dict(target or {})
+            target.setdefault("difficulty", manual)
+        return scoring.SessionInput(
+            session_id=self.sid,
+            role=self.role,
+            duration_s=self.elapsed() if duration is None else duration,
+            end_reason=self.end_reason,
+            answers=scoring.answers_from_qa(self.qa, self.events),
+            turns=list(self.turns),
+            events=list(self.events),
+            target=target,
+            min_report_seconds=self.min_report_duration,
+            min_report_answers=self.min_report_answers,
+            min_report_chars=self.min_report_chars,
+            qa_rows=self._qa_report(),
+            filler_detail=self._filler_detail(),
+            extra_report={
                 "event_summary": self._event_summary(),
-                "qa": self._qa_report(),
                 "question_stats": self._question_stats(),
                 "voice": self._voice_report(),
                 "plan_source": self.plan_source,
                 "plan_rejected": self.plan_rejected,
                 "pressure_mode": self.pressure_mode,
-                "transcript": [{"role": t["role"], "text": t["text"]} for t in self.turns],
-                "source": "none",
-                "disclaimer": "样本不足，本次不评分。",
-            }
-            try:
-                db.finish_session(self.sid, duration, self.end_reason, report)
-            except Exception:  # noqa: BLE001
-                pass
-            return report
+            },
+            closing_reason=self.closing_reason,
+        )
 
-        dims = self._heuristic_dims(answered, total_chars, filler_rate)
-        summary = self._heuristic_summary(dims, filler_hits, len(self.qa))
-        source = "rules"
-        if self.llm and self.llm.enabled and self.turns:
-            try:
-                data = await self._llm_report()
-                if data:
-                    dims = data.get("dimensions") or dims
-                    summary = data.get("summary") or summary
-                    source = "llm"
-            except (LLMError, Exception):  # noqa: BLE001
-                pass
+    def _filler_detail(self) -> dict[str, int]:
+        hits = {word: 0 for word in FILLER_WORDS}
+        for turn in self.turns:
+            if turn.get("role") != "user":
+                continue
+            text = str(turn.get("text") or "")
+            for word in FILLER_WORDS:
+                hits[word] += text.count(word)
+        return {word: count for word, count in hits.items() if count}
 
-        expr_dim, expr_detail = self._expression_dim()
-        if expr_dim:
-            dims.append(expr_dim)
+    def _prior_scores(self) -> list[int]:
+        """Chronological scores of recent v2 scored reports.
 
-        score = round(sum(d.get("score", 0) for d in dims) / max(1, len(dims)))
-        report = {
-            "insufficient": False,
-            "score": score,
-            "duration_sec": round(duration, 1),
-            "end_reason": self.end_reason,
-            "closing_reason": self.closing_reason,
-            "questions_asked": len(self.qa),
-            "answers": len(user_turns),
-            "total_chars": total_chars,
-            "filler_total": filler_total,
-            "filler_rate": round(filler_rate, 2),
-            "filler_detail": {k: v for k, v in filler_hits.items() if v},
-            "dimensions": dims,
-            "summary": summary,
-            "expression": expr_detail,
-            "unscored_note": None if expr_dim else "表达（语速/停顿/音高）未采集到足够音频，本场未评分。",
-            "events": self.events,
-            "event_summary": self._event_summary(),
-            "qa": self._qa_report(),
-            "question_stats": self._question_stats(),
-            "voice": self._voice_report(),
-            "plan_source": self.plan_source,
-            "plan_rejected": self.plan_rejected,
-            "pressure_mode": self.pressure_mode,
-            "transcript": [{"role": t["role"], "text": t["text"]} for t in self.turns],
-            "source": source,
-            "disclaimer": "本报告为训练辅助，不构成任何录用判断。",
-        }
+        D-24: legacy rows are labelled and excluded from the v2 baseline math,
+        and the current session is skipped so a session never baselines itself.
+        """
         try:
-            db.finish_session(self.sid, duration, self.end_reason, report)
+            rows = db.recent_report_rows(limit=12)
+        except Exception:  # noqa: BLE001 - the baseline is best effort
+            return []
+        scores: list[int] = []
+        for row in reversed(rows):
+            if row.get("id") == self.sid:
+                continue
+            report = row.get("report") or {}
+            if report.get("schema_version") != scoring.SCHEMA_VERSION:
+                continue
+            if report.get("insufficient") is not False:
+                continue
+            score = report.get("score")
+            if isinstance(score, (int, float)) and not isinstance(score, bool):
+                scores.append(int(score))
+        return scores[-scoring.PERSONAL_WINDOW:]
+
+    async def build_report(self) -> dict:
+        """Build the v2 report, persist it and return it.
+
+        Report generation stays off the start path (``start_report`` warm-up is
+        unchanged).  ``scoring.evaluate_session`` never raises, so the WS reply
+        always receives a report-shaped dict.
+        """
+        duration = self.elapsed()
+        ctx = scoring.SessionInput(
+            session_id=self.sid,
+            role=self.role,
+            duration_s=duration,
+            end_reason=self.end_reason,
+            turns=list(self.turns),
+            events=list(self.events),
+            min_report_seconds=self.min_report_duration,
+            min_report_answers=self.min_report_answers,
+            min_report_chars=self.min_report_chars,
+        )
+        try:
+            ctx = self._scoring_input(duration)
+            report = await scoring.evaluate_session(ctx, self.llm, prior_scores=self._prior_scores())
+        except Exception:  # noqa: BLE001 - a broken report must never break the WS reply
+            report = scoring.evaluate_session_rules(ctx)
+        try:
+            db.finish_session(
+                self.sid,
+                duration,
+                self.end_reason,
+                report,
+                report_version=scoring.SCHEMA_VERSION,
+            )
         except Exception:  # noqa: BLE001
             pass
         return report
-
-    def _heuristic_dims(self, answers: int, chars: int, filler_rate: float) -> list[dict]:
-        """Text-only dimensions. Only score what the transcript can support.
-
-        Expression/pace/intonation are intentionally NOT scored yet - they need
-        audio analysis and inventing a number for them would be dishonest.
-        """
-        texts = [q.answer for q in self.qa if q.answer]
-        avg_chars = chars / max(1, answers)
-        numeric_ratio = sum(1 for t in texts if re.search(r"\d", t)) / max(1, len(texts))
-        action_hits = sum(len(re.findall(r"(我负责|我做的|我推动|我设计|我落地|我主导|我上线|我优化|我分析)", t)) for t in texts)
-        result_ratio = sum(1 for t in texts if re.search(r"(提升|增长|下降|节省|达成|结果|最终|上线后)", t)) / max(1, len(texts))
-        connector_ratio = sum(1 for t in texts if re.search(r"(首先|然后|当时|因为|所以|但是|最后|接着|一方面)", t)) / max(1, len(texts))
-
-        content = 32 + min(42, avg_chars * 0.32) + 12 * numeric_ratio + min(10, action_hits * 1.2)
-        structure = 38 + 18 * connector_ratio + 18 * result_ratio + 12 * numeric_ratio
-        fluency = 92 - filler_rate * 8 - max(0, 80 - avg_chars) * 0.28
-
-        def clamp(v: float) -> int:
-            return int(max(20, min(95, round(v))))
-
-        return [
-            {
-                "name": "内容",
-                "score": clamp(content),
-                "comment": f"平均每题 {round(avg_chars)} 字，{round(numeric_ratio * 100)}% 的回答有数据"
-                + ("；偏短，建议多讲细节和结果" if avg_chars < 70 else ""),
-            },
-            {
-                "name": "结构",
-                "score": clamp(structure),
-                "comment": f"{round(connector_ratio * 100)}% 的回答有过程连接词，{round(result_ratio * 100)}% 提到结果"
-                + ("；建议先给结论再展开" if connector_ratio < 0.5 else ""),
-            },
-            {
-                "name": "流畅",
-                "score": clamp(fluency),
-                "comment": f"填充词 {filler_rate:.1f}/百字" + ("，偏多" if filler_rate > 2 else ""),
-            },
-        ]
-
-    def _heuristic_summary(self, dims: list[dict], fillers: dict[str, int], questions: int) -> str:
-        top_filler = max(fillers.items(), key=lambda kv: kv[1])[0] if any(fillers.values()) else None
-        weak = min(dims, key=lambda d: d["score"])["name"] if dims else ""
-        parts = [f"完成 {questions} 个问题。"]
-        if top_filler:
-            parts.append(f"出现最多的口头禅是「{top_filler}」。")
-        if weak:
-            parts.append(f"最弱的是「{weak}」，下一场先练这一项。")
-        return "".join(parts)
-
-    @staticmethod
-    def _piecewise(x: float, pairs: list[tuple[float, float]]) -> float:
-        if x <= pairs[0][0]:
-            return pairs[0][1]
-        for (x0, y0), (x1, y1) in zip(pairs, pairs[1:]):
-            if x <= x1:
-                return y0 + (y1 - y0) * (x - x0) / max(1e-9, (x1 - x0))
-        return pairs[-1][1]
-
-    def _expression_dim(self) -> tuple[dict | None, dict | None]:
-        """规则化「表达」维度：语速 / 长停顿 / 音高波动 / 音量稳定。
-
-        数据来自浏览器端 Web Audio 采样（随 user_utterance 的 metrics 上传）。
-        没有足够音频样本时返回 (None, None)，报告里不出现该维度。
-        """
-        items = [
-            q for q in self.qa
-            if q.answer and isinstance(q.metrics, dict) and q.metrics.get("speech_ms", 0) >= 800
-        ]
-        if len(items) < 2:
-            return None, None
-        metrics = [q.metrics for q in items]
-        total_speech = sum(m.get("speech_ms", 0) for m in metrics)
-        if total_speech < 3000:
-            return None, None
-        chars = sum(len(q.answer) for q in items)
-        minutes = total_speech / 60000.0
-        speed = chars / minutes if minutes > 0 else 0
-        long_per_min = sum(int(m.get("long_pause_count", 0)) for m in metrics) / minutes
-        f0s = [float(m["f0_std_st"]) for m in metrics if m.get("f0_std_st")]
-        rms_cvs = [float(m["rms_cv"]) for m in metrics if m.get("rms_cv")]
-        latencies = [float(m["latency_ms"]) for m in metrics if m.get("latency_ms")]
-
-        speed_score = self._piecewise(speed, [(100, 40), (160, 70), (200, 92), (240, 100), (280, 98), (330, 75), (400, 40)])
-        pause_score = self._piecewise(long_per_min, [(0, 100), (1, 95), (2, 82), (3, 68), (4, 55), (6, 32), (10, 20)])
-
-        parts: list[tuple[float, float]] = [(0.32, speed_score), (0.30, pause_score)]
-        f0_std = sum(f0s) / len(f0s) if f0s else None
-        if f0_std is not None:
-            pitch_score = self._piecewise(f0_std, [(0, 50), (0.8, 65), (1.5, 85), (2.2, 100), (3.5, 100), (4.5, 78), (6, 55)])
-            parts.append((0.24, pitch_score))
-        rms_cv = sum(rms_cvs) / len(rms_cvs) if rms_cvs else None
-        if rms_cv is not None:
-            volume_score = self._piecewise(rms_cv, [(0, 70), (0.1, 85), (0.2, 100), (0.5, 100), (0.8, 80), (1.2, 60), (2, 40)])
-            parts.append((0.14, volume_score))
-        weight = sum(w for w, _ in parts) or 1.0
-        score = int(max(20, min(95, round(sum(w * s for w, s in parts) / weight))))
-
-        pieces = [f"语速约 {round(speed)} 字/分"]
-        pieces.append(f"长停顿 {long_per_min:.1f} 次/分")
-        if f0_std is not None:
-            pieces.append(f"音高波动 {f0_std:.1f} 半音")
-        if rms_cv is not None:
-            pieces.append(f"音量波动 {rms_cv:.2f}")
-        comment = "；".join(pieces) + "。"
-
-        detail = {
-            "speed_cpm": round(speed),
-            "long_pause_per_min": round(long_per_min, 2),
-            "f0_std_st": round(f0_std, 2) if f0_std is not None else None,
-            "rms_cv": round(rms_cv, 2) if rms_cv is not None else None,
-            "avg_latency_ms": round(sum(latencies) / len(latencies)) if latencies else None,
-            "answers_used": len(items),
-        }
-        return {"name": "表达", "score": score, "comment": comment}, detail
-
-    async def _llm_report(self) -> dict | None:
-        transcript = "\n".join(
-            f"{'面试官' if t['role'] == 'agent' else '候选人'}：{t['text'][:400]}" for t in self.turns[-24:]
-        )
-        system = (
-            "你是资深面试教练。基于下面这场模拟面试的转录，给候选人一个训练用复盘。"
-            "只评估转录能支撑的三个维度：内容、结构、流畅。不要评价语气/语速/自信（没有音频）。"
-            "不要给录用结论。只输出 JSON："
-            '{"dimensions":[{"name":"内容","score":0-100,"comment":"..."},'
-            '{"name":"结构",...},{"name":"流畅",...}],'
-            '"summary":"2-3 句总体评价"}'
-        )
-        data = await self.llm.chat_json(system, transcript, temperature=0.3, max_tokens=700)
-        if isinstance(data, dict) and isinstance(data.get("dimensions"), list) and len(data["dimensions"]) >= 3:
-            return data
-        return None
