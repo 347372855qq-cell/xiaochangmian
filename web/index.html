@@ -151,6 +151,17 @@
               <span class="asr-ready-dot" aria-hidden="true"></span>
               <span id="asr-ready-text">正在检查本地语音识别…</span>
             </div>
+            <div class="mic-config">
+              <label class="mic-config-label" for="f-mic">麦克风</label>
+              <div class="mic-config-row">
+                <select id="f-mic" aria-label="麦克风设备">
+                  <option value="">系统默认麦克风</option>
+                </select>
+                <button class="chip-btn small" id="btn-mic-test" type="button">测试</button>
+              </div>
+              <div class="mic-meter" id="mic-meter" aria-hidden="true"><span id="mic-meter-bar"></span></div>
+              <div class="mic-hint" id="mic-hint">正在读取麦克风设备…</div>
+            </div>
           </aside>
         </div>
       </main>

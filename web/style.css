@@ -129,6 +129,17 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
 .asr-ready.error .asr-ready-dot{background:var(--accent)}
 .asr-ready.ready{color:var(--green)}
 .asr-ready.error{color:var(--accent-deep)}
+.mic-config{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+.mic-config-label,.mic-config-row{font-family:var(--sans)}
+.mic-config-label{display:block;font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:5px}
+.mic-config-row{display:flex;gap:6px;align-items:center}
+.mic-config-row select{min-width:0;flex:1;font-size:11.5px;padding:6px 7px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
+.mic-config-row .chip-btn{flex:none;padding:6px 8px;font-size:10.5px}
+.mic-meter{height:4px;margin-top:7px;background:var(--paper-2);border:1px solid var(--rule);overflow:hidden}
+.mic-meter span{display:block;width:0;height:100%;background:var(--green);transition:width .08s linear}
+.mic-meter.on span{background:var(--accent)}
+.mic-hint{font-family:var(--sans);font-size:10.5px;line-height:1.5;color:var(--muted);margin-top:5px;min-height:16px}
+.mic-hint.warn{color:var(--accent-deep)}
 
 /* ---------------- call ---------------- */
 #screen-call{background:

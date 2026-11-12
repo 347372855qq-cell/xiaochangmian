@@ -1521,6 +1521,7 @@ class _StreamSession:
     committed_text: str = ""
     last_queue_ms: int = 0
     language_probability: float | None = None
+    peak_abs: int = 0
     generation: int = 0
 
     @property
@@ -1543,6 +1544,7 @@ class _StreamSession:
         self.committed_text = ""
         self.last_queue_ms = 0
         self.language_probability = None
+        self.peak_abs = 0
 
 
 def _ws_close_code(err: AsrError) -> int:
@@ -1739,6 +1741,16 @@ async def _ws_audio(websocket: WebSocket, session: _StreamSession, data: bytes) 
         )
     if not data:
         return
+    # Diagnostic only: peak PCM amplitude, never audio content. A zero/near-zero
+    # peak explains an empty transcript caused by a muted/wrong microphone.
+    if len(data) >= 2:
+        try:
+            samples = array("h")
+            samples.frombytes(data[: (len(data) // 2) * 2])
+            if samples:
+                session.peak_abs = max(session.peak_abs, max(samples), -min(samples))
+        except (ValueError, OverflowError):
+            pass
     cfg = session.cfg
     projected = session.audio_bytes_total + len(data)
     if projected // 32 > cfg.max_audio_ms:
@@ -1805,12 +1817,13 @@ async def _ws_finish(websocket: WebSocket, session: _StreamSession) -> None:
     }
     await _ws_send(websocket, final)
     logger.info(
-        "ASR ws final (seq=%d, audio_ms=%d, chars=%d, corrections=%d, latency_ms=%d)",
+        "ASR ws final (seq=%d, audio_ms=%d, chars=%d, corrections=%d, latency_ms=%d, peak=%d)",
         session.seq,
         audio_ms,
         payload["stats"]["chars_normalized"],
         len(payload["corrections"]),
         latency_ms,
+        session.peak_abs,
     )
     session.seq += 1
     session.reset_answer()

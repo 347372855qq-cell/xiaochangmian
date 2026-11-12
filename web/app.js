@@ -59,6 +59,8 @@
   const ASR_SPEECH_MIN_MS = 250; // speech gate before anything is uploaded
   const ASR_IDLE_LIMIT_MS = 60000; // no voiced frame => discard + re-arm
   const VAD_RMS_THRESHOLD = 0.018; // client energy VAD (T02's server VAD is separate)
+  const MIC_STORAGE_KEY = "youpu_mic_device";
+  const MIC_TEST_MS = 5000;
   const VAD_PAUSE_MIN_MS = 300; // shortest gap counted as a disfluency pause
   const ASR_MIME_CANDIDATES = [
     "audio/webm;codecs=opus",
@@ -103,6 +105,11 @@
     endReason: "",
     sessionId: null,
     micStream: null,
+    micDeviceId: "",
+    micLabel: "",
+    micDevices: [],
+    micTest: { stream: null, ctx: null, timer: null, active: false },
+    micWarnTimer: null,
     // Continuous energy VAD; runs from mic acquisition so barge-in still works
     // while the interviewer speaks.
     vad: { speaking: false, since: 0, buf: null },
@@ -1419,6 +1426,19 @@
       fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tts: { voice: $("f-voice").value } }) }).catch(() => {});
       saveProfile();
     });
+    if ($("f-mic")) {
+      $("f-mic").addEventListener("change", () => {
+        stopMicTest();
+        S.micDeviceId = $("f-mic").value || "";
+        localStorage.setItem(MIC_STORAGE_KEY, S.micDeviceId);
+        const chosen = S.micDevices.find((d) => d.deviceId === S.micDeviceId);
+        S.micLabel = chosen ? chosen.label : "";
+        releaseMicOnly();
+        updateMicHint();
+      });
+      $("btn-mic-test").addEventListener("click", () => { testMic().catch(() => {}); });
+      refreshMicDevices(true).catch(() => {});
+    }
     $("f-endsilence").addEventListener("input", () => {
       S.endSilenceMs = +$("f-endsilence").value;
       const sec = S.endSilenceMs / 1000;
@@ -1538,6 +1558,152 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return true;
   }
 
+  function micConstraints(deviceId) {
+    const audio = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: 1,
+    };
+    if (deviceId) audio.deviceId = { exact: deviceId };
+    return { audio };
+  }
+
+  function preferredMicId(devices) {
+    if (localStorage.getItem(MIC_STORAGE_KEY)) return "";
+    const usb = devices.find((d) => d.deviceId && /USB/i.test(d.label || ""));
+    // USB headsets/cameras are usually a better first guess than a soundbar
+    // microphone; the user can always switch in the picker.
+    return usb ? usb.deviceId : "";
+  }
+
+  function updateMicHint(text, warn = false) {
+    const hint = $("mic-hint");
+    if (!hint) return;
+    if (!text) {
+      if (S.micLabel) text = `当前：${S.micLabel}`;
+      else if (S.micDeviceId) text = "已选择麦克风；建议先点「测试」说一句话。";
+      else if (S.micDevices.length) text = "系统默认麦克风；建议先点「测试」确认有声音。";
+      else text = "点「测试」允许麦克风权限并检查输入。";
+    }
+    hint.textContent = text;
+    hint.classList.toggle("warn", !!warn);
+  }
+
+  async function refreshMicDevices(autoPick = false) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      updateMicHint("这个浏览器不支持读取麦克风设备。", true);
+      return [];
+    }
+    let devices = [];
+    try {
+      devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    } catch (e) {
+      updateMicHint("读取麦克风设备失败，请检查权限。", true);
+      return [];
+    }
+    S.micDevices = devices;
+    const select = $("f-mic");
+    if (!select) return devices;
+    const saved = localStorage.getItem(MIC_STORAGE_KEY) || "";
+    const valid = (id) => !!id && devices.some((d) => d.deviceId === id);
+    let selected = S.micDeviceId || (valid(saved) ? saved : "");
+    if (autoPick && !valid(selected)) selected = preferredMicId(devices);
+    if (!valid(selected)) selected = "";
+    S.micDeviceId = selected;
+    select.innerHTML = '<option value="">系统默认麦克风</option>';
+    devices.forEach((d, index) => {
+      const option = document.createElement("option");
+      option.value = d.deviceId;
+      option.textContent = d.label || `麦克风 ${index + 1}`;
+      select.appendChild(option);
+    });
+    select.value = selected;
+    const chosen = devices.find((d) => d.deviceId === selected);
+    if (chosen) S.micLabel = chosen.label || S.micLabel;
+    updateMicHint();
+    return devices;
+  }
+
+  function stopMicTest() {
+    const t = S.micTest;
+    if (t.timer) { clearInterval(t.timer); t.timer = null; }
+    t.active = false;
+    if (t.ctx) { try { t.ctx.close(); } catch (e) { /* noop */ } t.ctx = null; }
+    if (t.stream) { try { t.stream.getTracks().forEach((x) => x.stop()); } catch (e) { /* noop */ } t.stream = null; }
+    const meter = $("mic-meter");
+    if (meter) { meter.classList.remove("on"); const bar = $("mic-meter-bar"); if (bar) bar.style.width = "0%"; }
+  }
+
+  async function testMic() {
+    if (S.micTest.active) { stopMicTest(); }
+    const btn = $("btn-mic-test");
+    if (btn) btn.disabled = true;
+    updateMicHint("正在打开麦克风…");
+    try {
+      let stream = await navigator.mediaDevices.getUserMedia(micConstraints(S.micDeviceId));
+      await refreshMicDevices(true);
+      const firstTrack = stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+      const actualId = firstTrack && firstTrack.getSettings ? firstTrack.getSettings().deviceId : "";
+      if (S.micDeviceId && actualId !== S.micDeviceId) {
+        try { stream.getTracks().forEach((x) => x.stop()); } catch (e) { /* noop */ }
+        stream = await navigator.mediaDevices.getUserMedia(micConstraints(S.micDeviceId));
+      }
+      const track = stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+      if (track && track.label) {
+        S.micLabel = track.label;
+        updateMicHint();
+      }
+      const Ctx = audioContextCtor();
+      const ctx = new Ctx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      const meter = $("mic-meter");
+      const bar = $("mic-meter-bar");
+      S.micTest = { stream, ctx, timer: null, active: true };
+      if (meter) meter.classList.add("on");
+      updateMicHint("请对着麦克风连续说一句话（5 秒）…");
+      let maxRms = 0;
+      let maxPeak = 0;
+      const started = performance.now();
+      S.micTest.timer = setInterval(() => {
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        let peak = 0;
+        for (let i = 0; i < buf.length; i += 1) {
+          const v = buf[i];
+          sum += v * v;
+          if (Math.abs(v) > peak) peak = Math.abs(v);
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        maxRms = Math.max(maxRms, rms);
+        maxPeak = Math.max(maxPeak, peak);
+        if (bar) bar.style.width = `${Math.min(100, Math.round(rms * 700))}%`;
+        if (performance.now() - started >= MIC_TEST_MS) {
+          stopMicTest();
+          const label = S.micLabel || "当前麦克风";
+          if (maxRms < 0.004 && maxPeak < 0.02) {
+            updateMicHint(`没有检测到声音：${label} 可能是静音/选错设备，换一个麦克风再测。`, true);
+            toast("没有检测到麦克风声音");
+          } else {
+            localStorage.setItem(MIC_STORAGE_KEY, S.micDeviceId || "");
+            updateMicHint(`检测到声音：${label}。可以开始面试。`);
+            toast("麦克风有声音");
+          }
+          if (btn) btn.disabled = false;
+        }
+      }, 100);
+    } catch (e) {
+      stopMicTest();
+      updateMicHint("无法打开麦克风，请允许权限或换一个设备。", true);
+      toast("麦克风测试失败");
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function ensureMic() {
     const stream = S.micStream;
     if (stream) {
@@ -1553,9 +1719,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       return false;
     }
     try {
-      S.micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
-      });
+      const hadSavedMic = !!localStorage.getItem(MIC_STORAGE_KEY);
+      S.micStream = await navigator.mediaDevices.getUserMedia(micConstraints(S.micDeviceId));
+      // Device labels are only exposed after permission. If this is a fresh
+      // install, prefer a USB microphone over a possibly-dead soundbar mic.
+      await refreshMicDevices(true);
+      // With no saved preference, refreshMicDevices may have chosen a USB mic
+      // after permission exposed labels. Always re-open the named device rather
+      // than trusting the default stream.
+      if (!hadSavedMic && S.micDeviceId) {
+        try { S.micStream.getTracks().forEach((t) => t.stop()); } catch (e) { /* noop */ }
+        S.micStream = await navigator.mediaDevices.getUserMedia(micConstraints(S.micDeviceId));
+      }
+      const track = S.micStream.getAudioTracks ? S.micStream.getAudioTracks()[0] : null;
+      if (track && track.label) S.micLabel = track.label;
+      updateMicHint();
     } catch (e) {
       const name = (e && e.name) || "";
       toast("请允许麦克风权限");
@@ -2105,6 +2283,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.answerStartedAt = Date.now();
       beginCapture();
       playSfx("listen");
+      if (S.micWarnTimer) clearTimeout(S.micWarnTimer);
+      S.micWarnTimer = setTimeout(() => {
+        if (!S.ended && S.listening && S.capture.active && !S.capture.hadSpeech) {
+          const label = S.micLabel ? `「${S.micLabel}」` : "当前麦克风";
+          flashAsrNotice(`还没检测到语音：${label}没有输入。可在开始页点「测试」或换一个麦克风。`, 7000);
+        }
+      }, 9000);
     }
     S.listening = true;
     $("btn-finish").disabled = false;
@@ -2127,6 +2312,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function stopListening() {
     S.listening = false;
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
+    if (S.micWarnTimer) { clearTimeout(S.micWarnTimer); S.micWarnTimer = null; }
   }
 
   // End the current answer: manual "说完了", the VAD silence timer, the 90 s
@@ -2153,10 +2339,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const spoken = !!(S.capture.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS);
     if (!spoken) {
       // Speech gate: a silent window never becomes a request, a frame or an
-      // empty utterance.
+      // empty utterance. Tell the user which input was silent instead of
+      // silently re-arming forever.
       resetCapture();
       clearPartial();
       S.finalizing = false;
+      const label = S.micLabel ? `「${S.micLabel}」` : "当前麦克风";
+      flashAsrNotice(`没有检测到语音：${label}没有声音。请回开始页点「测试」或换一个麦克风。`, 7000);
       if (reason === "cut_off") flashAsrNotice("90 秒到：还没听到内容，请用一两句话收尾。", 6000);
       if (S.awaiting && !S.ended) startListening(true);
       else $("btn-finish").disabled = true;
@@ -2215,12 +2404,17 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const text = typeof payload.transcript_normalized === "string" ? payload.transcript_normalized : "";
     if (payload.empty === true || !text.trim()) {
       // T02 contract: an empty transcript is never sent to the interview engine.
+      clientLog(
+        "ASR empty transcript",
+        `mic=${S.micLabel || "unknown"}; pcm_sent=${S.capture.pcmSent}; speech_ms=${metrics ? metrics.speech_ms : 0}`
+      );
       S.finalizing = false;
       S.asr.pending = false;
       resetCapture();
       clearPartial();
       setAsrStatus("");
-      flashAsrNotice("没听清，再说一遍。", 4000);
+      const micName = S.micLabel ? `「${S.micLabel}」` : "当前麦克风";
+      flashAsrNotice(`没听清：${micName}没有有效语音。请在开始页点「测试」或换一个输入设备。`, 7000);
       if (S.awaiting && !S.ended) startListening(true);
       else $("btn-finish").disabled = true;
       return;
@@ -3528,6 +3722,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if ($("btn-start").disabled) { toast($("start-hint").textContent || "请先完善信息"); return; }
     const sfx = soundApi();
     if (sfx) { sfx.unlock(); playSfx("start"); }
+    stopMicTest();
     hideError();
     S.connecting = true;
     $("btn-start").disabled = true;
