@@ -22,7 +22,7 @@ $sc.TargetPath = $launcher
 $sc.WorkingDirectory = $root
 $sc.IconLocation = "$localIcon,0"
 $sc.WindowStyle = 1
-$sc.Description = "有谱 YOUPU · 语音模拟面试与复盘"
+$sc.Description = "有谱 YOUPU · 语音面试"
 $sc.Save()
 
 # Nudge Explorer to drop a stale icon-cache entry for this shortcut.

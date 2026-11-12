@@ -28,7 +28,7 @@ from pathlib import Path
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
-AUDIO_DIR = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data")) / "audio"
+AUDIO_DIR = Path(os.environ.get("YOUPU_DATA_DIR") or os.environ.get("MIRROR_DATA_DIR", ROOT / "data")) / "audio"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
 # Curated Chinese voices (male/female, different timbres).

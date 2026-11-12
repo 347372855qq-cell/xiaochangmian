@@ -49,6 +49,9 @@ MODEL_BIN.write_bytes(b"stub-model")
 os.environ["MIRROR_DATA_DIR"] = str(TMP)
 os.environ["MIRROR_TTS"] = "off"
 os.environ["MIRROR_ASR"] = "auto"
+# Keep this suite deterministic on machines where the optional runtime happens
+# to be installed; the ready path is covered with explicit stubs below.
+os.environ["MIRROR_ASR_TEST_RUNTIME"] = "missing"
 os.environ["MIRROR_ASR_ALLOW_DOWNLOAD"] = "0"
 os.environ["MIRROR_ASR_MODEL_DIR"] = str(MODELS)
 os.environ["MIRROR_ASR_LEXICON"] = str(TMP / "asr_lexicon.json")

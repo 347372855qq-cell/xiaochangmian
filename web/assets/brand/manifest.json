@@ -55,6 +55,13 @@
       "purpose": "multi-size favicon"
     },
     {
+      "file": "web/favicon-20261112.ico",
+      "width": 256,
+      "height": 256,
+      "bytes": 63517,
+      "purpose": "versioned favicon for window/tab cache"
+    },
+    {
       "file": "web/youpu-app-icon.ico",
       "width": 128,
       "height": 128,

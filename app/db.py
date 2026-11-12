@@ -1,4 +1,4 @@
-"""SQLite storage for Mirror Interview.
+"""SQLite storage for 有谱 YOUPU.
 
 Tables:
   sessions  - one row per interview
@@ -20,9 +20,28 @@ from typing import Any
 from . import scoring
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
+DATA = Path(os.environ.get("YOUPU_DATA_DIR") or os.environ.get("MIRROR_DATA_DIR") or ROOT / "data")
 DATA.mkdir(parents=True, exist_ok=True)
-DB_PATH = DATA / "mirror.db"
+DB_PATH = DATA / "youpu.db"
+LEGACY_DB_PATH = DATA / "mirror.db"
+
+
+def _migrate_legacy_db() -> None:
+    """Copy a pre-rename mirror.db into youpu.db once; never delete history."""
+    if DB_PATH.exists() or not LEGACY_DB_PATH.exists():
+        return
+    try:
+        src = sqlite3.connect(LEGACY_DB_PATH)
+        try:
+            dst = sqlite3.connect(DB_PATH)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+        finally:
+            src.close()
+    except Exception:  # noqa: BLE001 - a failed copy must not crash startup
+        pass
 
 
 def connect() -> sqlite3.Connection:
@@ -33,6 +52,7 @@ def connect() -> sqlite3.Connection:
 
 
 def init() -> None:
+    _migrate_legacy_db()
     with connect() as c:
         c.executescript(
             """

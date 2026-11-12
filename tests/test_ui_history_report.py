@@ -559,7 +559,7 @@ async def main() -> int:
             "role": VALID_CFG["role"], "background": VALID_CFG["background"], "jd": VALID_CFG["jd"],
             "end_silence_ms": 3500, "params": VALID_CFG["params"],
         })
-        seed(server.data_dir / "mirror.db")
+        seed(server.data_dir / "youpu.db")
 
         status, page = http(server, "GET", "/api/sessions?limit=20")
         check("seed/history-page", status == 200 and page.get("total") == 24 and len(page.get("items") or []) == 20, f"total={page.get('total')} items={len(page.get('items') or [])}")
@@ -788,7 +788,7 @@ async def main() -> int:
             check("empty/no-chart", empty.get("rows") == 0 and empty.get("trendText") == "" and empty.get("countHidden") is True, str(empty))
             check("empty/no-js-errors", not empty.get("errs"), repr(empty.get("errs")))
 
-            insert_session(fresh.data_dir / "mirror.db", 500, BASE_TS - 7200.0, report=legacy_report(58), duration_sec=500.0)
+            insert_session(fresh.data_dir / "youpu.db", 500, BASE_TS - 7200.0, report=legacy_report(58), duration_sec=500.0)
             await goto_app(browser, fresh.base + "/")
             await browser.evaluate("document.getElementById('btn-history').click()")
             await asyncio.sleep(1.2)
@@ -806,7 +806,7 @@ async def main() -> int:
             check("legacy-only/table", legacy_only.get("tableRows") == 1, str(legacy_only.get("tableRows")))
             check("legacy-only/no-js-errors", not legacy_only.get("errs"), repr(legacy_only.get("errs")))
 
-            insert_session(fresh.data_dir / "mirror.db", 501, BASE_TS - 3600.0, report=v2_report(58, (52, 60, 55)), report_version=2)
+            insert_session(fresh.data_dir / "youpu.db", 501, BASE_TS - 3600.0, report=v2_report(58, (52, 60, 55)), report_version=2)
             await goto_app(browser, fresh.base + "/")
             await browser.evaluate("document.getElementById('btn-history').click()")
             await asyncio.sleep(1.2)
@@ -823,7 +823,7 @@ async def main() -> int:
             check("one-session/note", "再跑一场" in (one.get("note") or ""), one.get("note"))
             check("one-session/no-js-errors", not one.get("errs"), repr(one.get("errs")))
 
-            insert_session(fresh.data_dir / "mirror.db", 502, BASE_TS, report=v2_report(62, (56, 64, 60)), report_version=2)
+            insert_session(fresh.data_dir / "youpu.db", 502, BASE_TS, report=v2_report(62, (56, 64, 60)), report_version=2)
             await goto_app(browser, fresh.base + "/")
             await browser.evaluate("document.getElementById('btn-history').click()")
             await asyncio.sleep(1.2)

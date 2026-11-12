@@ -66,6 +66,7 @@ information, scroll-jacking, count-up on every number.
 | `web/assets/brand/logo-512.webp` | 39.7 KB | large/export only |
 | `web/icon-192.png` / `icon-512.png` | 22.5 KB / 109.8 KB | favicon/app icon |
 | `web/favicon.ico` | 63.5 KB | tab/taskbar |
+| `web/favicon-20261112.ico` | 63.5 KB | versioned window/tab icon |
 | `web/youpu-app-icon.ico` | 96.5 KB | Windows shortcut (copied to `%LOCALAPPDATA%\Youpu\app-icon.ico`) |
 | `web/sfx.js` | ~4 KB | one script, no audio downloads |
 | `web/brand.js` | ~1 KB | brand page only |

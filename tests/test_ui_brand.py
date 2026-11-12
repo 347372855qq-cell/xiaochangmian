@@ -63,13 +63,13 @@ BRAND_ZH = "有谱"
 BRAND_EN = "YOUPU"
 LOGO_MARK = "/assets/brand/logo-96.webp"
 SLOGAN = "心里有谱，上场不慌。"
-DESCRIPTOR = "语音模拟面试与复盘"
+DESCRIPTOR = "有谱·语音面试"
 META_DESC = (
-    "有谱：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，"
+    "有谱·语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，"
     "练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。"
 )
-INDEX_TITLE = "有谱 · 语音模拟面试与复盘"
-INDEX_KICKER = "YOUPU · 语音模拟面试与复盘"
+INDEX_TITLE = "有谱·语音面试"
+INDEX_KICKER = "YOUPU · 语音面试"
 HISTORY_KICKER = "YOUPU · 面试记录"
 SHARE_TITLE = "有谱 · 面试复盘"
 SHARE_KICKER = "YOUPU · 面试复盘"
@@ -78,7 +78,7 @@ SHEET_TOP = "有谱 · 面试复盘"
 FOOTER_LOCKUP = "有谱 YOUPU"
 END_CARD = "这一场，记在谱上了。"
 ABOUT_LINK = "关于有谱"
-DISCLAIMER = "训练参考，不是能力判定"
+DISCLAIMER = "结果仅作参考"
 
 # Claims that must appear verbatim on the brand page (brand-spec §6).
 PRIVACY_CLAIMS = (
@@ -182,10 +182,10 @@ def static_checks() -> None:
     ):
         check(f"index/{prop}", f'<meta property="{prop}" content="{value}"' in index)
     check("index/no-og-image", "og:image" not in index, "no stable absolute URL for a local app")
-    check("index/favicon-link", '<link rel="icon" href="/favicon.ico" sizes="any" />' in index)
-    check("index/icon-192", 'sizes="192x192" href="/icon-192.png"' in index)
-    check("index/icon-512", 'sizes="512x512" href="/icon-512.png"' in index)
-    check("index/apple-touch", 'rel="apple-touch-icon" href="/icon-192.png"' in index)
+    check("index/favicon-link", '<link rel="icon" href="/favicon-20261112.ico" sizes="any" />' in index)
+    check("index/icon-192", 'sizes="192x192" href="/icon-192.png?v=20261112"' in index)
+    check("index/icon-512", 'sizes="512x512" href="/icon-512.png?v=20261112"' in index)
+    check("index/apple-touch", 'rel="apple-touch-icon" href="/icon-192.png?v=20261112"' in index)
 
     # --- lockups (setup + history) ---
     check("index/brand-logo-count", index.count('class="brand-logo"') == 2)
@@ -458,7 +458,7 @@ async def browser_checks(base: str) -> None:
               return {
                 api: !!window.MirrorSFX,
                 before, off, on,
-                stored: localStorage.getItem('mi_sfx_enabled'),
+                stored: localStorage.getItem('youpu_sfx_enabled'),
                 logoLoaded: !!logo && logo.complete && logo.naturalWidth > 0,
               };
             })()"""
@@ -480,7 +480,7 @@ def main() -> int:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        for path in ("/", "/brand.html", "/share.html", "/favicon.ico", "/icon-192.png", "/icon-512.png", "/assets/brand/logo-40.webp", "/assets/brand/logo-96.webp", "/assets/brand/manifest.json"):
+        for path in ("/", "/brand.html", "/share.html", "/favicon.ico", "/favicon-20261112.ico", "/icon-192.png", "/icon-512.png", "/assets/brand/logo-40.webp", "/assets/brand/logo-96.webp", "/assets/brand/manifest.json"):
             status, body = http_get(base, path)
             check(f"http::{path}", status == 200 and len(body) > 100, f"{len(body)} bytes")
         asyncio.run(browser_checks(base))

@@ -1,4 +1,4 @@
-"""Mirror Interview — regression suite.
+"""有谱 YOUPU — regression suite.
 
 Runs the whole stack in isolation:
   * a temp data dir (MIRROR_DATA_DIR)
@@ -100,6 +100,10 @@ class Server:
         env = os.environ.copy()
         env["MIRROR_DATA_DIR"] = str(self.data_dir)
         env["MIRROR_TTS"] = "off"
+        # UI tests need the setup ASR gate to behave as ready without shipping a
+        # 464MB model into every temp data dir. The production launcher never
+        # sets this hook.
+        env["MIRROR_ASR_TEST_READY"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
         self._log = open(self.log_path, "wb")
         self.proc = subprocess.Popen(

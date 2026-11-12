@@ -1,4 +1,4 @@
-/* Mirror Interview — front-end controller. */
+/* 有谱 YOUPU — front-end controller. */
 (() => {
   "use strict";
 
@@ -143,8 +143,11 @@
     asr: {
       transport: "none", // "ws" | "http" | "none"
       health: null,
-      blocked: false, // health says available:false => text mode
+      blocked: false, // ASR unavailable; the interview must not start
       warming: false,
+      modelReady: false, // setup gate: local runtime + model ready
+      readinessText: "",
+      readinessState: "checking",
       ws: null,
       ready: false,
       connecting: false,
@@ -356,6 +359,60 @@
       if (!S.asr.warming && S.asr.statusKind === "warming") setAsrStatus("");
       return health;
     }
+  }
+
+  function renderAsrReadiness(health) {
+    const box = $("asr-ready");
+    const label = $("asr-ready-text");
+    if (!box || !label) return;
+    let state = "error";
+    let text = "本地语音识别未就绪";
+    if (!health) {
+      text = "连不上本地语音识别，请确认服务已启动";
+    } else if (health.available === true) {
+      state = "ready";
+      text = "语音识别已就绪 · 本地 Whisper";
+      S.asr.modelReady = true;
+    } else if (health.warming || health.status === "loading") {
+      state = "warming";
+      text = "正在启动本地语音模型…";
+      S.asr.modelReady = false;
+    } else if (health.status === "runtime_missing") {
+      text = "语音识别未安装：先运行 pip install -r requirements-asr.txt";
+      S.asr.modelReady = false;
+    } else if (health.status === "model_missing") {
+      text = "语音模型未下载：运行 python -m app.asr --install";
+      S.asr.modelReady = false;
+    } else {
+      text = "语音识别不可用：" + (health.hint || "请检查本地模型");
+      S.asr.modelReady = false;
+    }
+    box.classList.remove("checking", "ready", "warming", "error");
+    box.classList.add(state);
+    label.textContent = text;
+    S.asr.readinessText = text;
+    S.asr.readinessState = state;
+    updateReady();
+    if (state === "warming") setTimeout(() => refreshAsrReadiness(0).catch(() => {}), 1500);
+  }
+
+  async function refreshAsrReadiness(waitMs = 0) {
+    let health = null;
+    try { health = await probeAsrHealth(waitMs); } catch (e) { health = null; }
+    renderAsrReadiness(health);
+    return health;
+  }
+
+  async function waitForAsrReady(maxMs = 25000) {
+    const deadline = Date.now() + maxMs;
+    let health = await refreshAsrReadiness(0);
+    while (health && health.warming && Date.now() < deadline) {
+      renderAsrReadiness(health);
+      await sleep(1000);
+      try { health = await probeAsrHealth(0); } catch (e) { health = null; }
+      renderAsrReadiness(health);
+    }
+    return health && health.available === true ? health : null;
   }
 
   function asrHealthHint() {
@@ -790,6 +847,11 @@
   }
 
   function resetForNewSession() {
+    // A late close from the previous interview must not surface as a false
+    // "disconnected" error after the user starts another round.
+    const oldWs = S.ws;
+    S.ws = null;
+    if (oldWs) { try { oldWs.close(); } catch (e) { /* noop */ } }
     stopAllAudio();
     releaseCaptureAndMic();
     S.ended = false;
@@ -1044,7 +1106,7 @@
       o.textContent = label;
       voice.appendChild(o);
     });
-    voice.value = localStorage.getItem("mi_voice") || s.tts.voice || "yunyang";
+    voice.value = localStorage.getItem("youpu_voice") || localStorage.getItem("mi_voice") || s.tts.voice || "yunyang";
 
     const sys = $("sys-llm");
     if (sys) sys.innerHTML = s.llm.has_key ? "模型：<b>已配置</b>" : "模型：<b class='off'>未配置</b>";
@@ -1256,7 +1318,6 @@
     S.booted = true;
     S.bootError = false;
     hideError();
-    $("btn-start").disabled = false;
     updateReady();
     schedulePrewarm(1200);
   }
@@ -1312,8 +1373,16 @@
     $("v-event").textContent = $("p-event").value + "%";
 
     const btn = $("btn-start");
-    btn.disabled = missing.length > 0;
-    $("start-hint").textContent = missing.length ? "请先补全：" + missing.join("、") : "";
+    btn.disabled = missing.length > 0 || !S.asr.modelReady;
+    if (missing.length) {
+      $("start-hint").textContent = "请先补全：" + missing.join("、");
+    } else if (!S.asr.modelReady) {
+      // The dedicated ASR readiness line already explains the gate; keep the
+      // start hint for missing form fields only.
+      $("start-hint").textContent = "";
+    } else {
+      $("start-hint").textContent = "";
+    }
   }
 
   // ---------------------------------------------------------------- setup
@@ -1346,7 +1415,7 @@
       $(id).addEventListener("change", () => saveProfile());
     });
     $("f-voice").addEventListener("change", () => {
-      localStorage.setItem("mi_voice", $("f-voice").value);
+      localStorage.setItem("youpu_voice", $("f-voice").value);
       fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tts: { voice: $("f-voice").value } }) }).catch(() => {});
       saveProfile();
     });
@@ -1982,10 +2051,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
   }
 
-  // ------------------------------------------------------------ text mode
-  // D-22: when local ASR is unavailable the interview continues with text
-  // input. Voice capture is never armed and no mock/Web-Speech transcript is
-  // produced.
+  // ------------------------------------------------------------ ASR failure
+  // Voice recognition is foundational. If it fails mid-interview, stop the
+  // capture and explain; never replace the interview with a text box.
   function enterTextMode(reason) {
     if (S.ended || S.disconnected) return;
     S.asr.blocked = true;
@@ -1995,18 +2063,19 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     stopListening();
     resetCapture();
     releaseCaptureAndMic();
-    S.asr.blocked = true;
-    showTextFallback(true);
-    setAsrStatus("本地语音识别不可用 · 用文字回答", "error");
+    showTextFallback(false);
+    setAsrStatus("本地语音识别连接中断", "error");
     $("btn-finish").disabled = true;
-    if (reason) showError(reason + " 仍然可以继续：用文字输入作答。");
+    if (reason) showError(reason + " 请检查本地语音模型后重试；语音面试不会用文字输入冒充。");
   }
 
   async function retryAsr() {
-    // Re-probe on the existing 重试 button. Only meaningful inside a live call:
-    // on the setup screen the start button already re-probes, and asking for
-    // the microphone there would prompt for no reason.
-    if (!S.sessionStarted || S.ended || S.disconnected) return false;
+    // Re-probe on the existing 重试 button. On setup this refreshes readiness;
+    // inside a call it can reconnect only after the model is actually ready.
+    if (!S.sessionStarted || S.ended || S.disconnected) {
+      await refreshAsrReadiness(0);
+      return S.asr.modelReady;
+    }
     const health = await probeAsrHealth(0);
     if (!health || health.available !== true) return false;
     S.asr.blocked = false;
@@ -2024,8 +2093,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function startListening(fresh = true) {
     if (S.muted || S.ended || S.playing || S.disconnected) return;
     if (S.asr.blocked) {
-      showTextFallback(true);
-      setAsrStatus("本地语音识别不可用 · 用文字回答", "error");
+      showTextFallback(false);
+      setAsrStatus("本地语音识别未就绪", "error");
       return;
     }
     // Never open a fresh capture segment while a final is still in flight: the
@@ -2209,25 +2278,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
   }
 
-  function showTextFallback(on) {
-    let box = $("text-fallback");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "text-fallback";
-      box.style.cssText = "position:fixed;left:50%;bottom:110px;transform:translateX(-50%);display:none;gap:8px;z-index:20;width:min(560px,80vw)";
-      box.innerHTML = `<input id="fallback-input" placeholder="输入回答，回车发送" style="flex:1" /><button class="primary-btn small" id="fallback-send">发送</button>`;
-      document.body.appendChild(box);
-    }
-    box.style.display = on ? "flex" : "none";
-    if (on) {
-      $("fallback-send").onclick = () => {
-        const v = $("fallback-input").value.trim();
-        if (v) { $("fallback-input").value = ""; sendUtterance(v); }
-      };
-      $("fallback-input").onkeydown = (e) => {
-        if (e.key === "Enter") { e.preventDefault(); $("fallback-send").click(); }
-      };
-    }
+  function showTextFallback() {
+    // Removed on purpose: speech recognition is foundational, and a floating
+    // text box must never leak onto the setup/ended screens.
+    const box = $("text-fallback");
+    if (box) box.remove();
   }
 
   // --------------------------------------------------------------- dialogue
@@ -2314,6 +2369,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       try { handleMessage(JSON.parse(ev.data)); } catch (e) { /* ignore */ }
     };
     ws.onclose = () => {
+      // Ignore a close from a socket that has already been replaced by the
+      // next session; otherwise a second start would show a false disconnect.
+      if (ws !== S.ws) return;
       if (S.heartbeat) { clearInterval(S.heartbeat); S.heartbeat = null; }
       if (S.suppressCloseError) { S.suppressCloseError = false; return; }
       if (S.ended) return;
@@ -2329,7 +2387,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         updateReady();
       }
     };
-    ws.onerror = () => showError("和本地服务的连接出错。");
+    ws.onerror = () => {
+      if (ws !== S.ws) return;
+      showError("和本地服务的连接出错。");
+    };
   }
 
   function handleMessage(msg) {
@@ -2546,7 +2607,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       });
     }
     if (report.expression) lines.push("", "## 表达", exprText(report.expression));
-    lines.push("", `> ${report.disclaimer || "训练参考，不是能力判定。"}`);
+    lines.push("", `> ${report.disclaimer || "结果仅作参考。"}`);
     return lines.join("\n");
   }
 
@@ -2617,7 +2678,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${e.detail ? "：" + e.detail : ""}`));
     }
     if (report.expression) lines.push("", "## 表达（仅参考，不计分）", exprText(report.expression));
-    lines.push("", `> ${report.disclaimer || "训练参考，不是能力判定。"}`);
+    lines.push("", `> ${report.disclaimer || "结果仅作参考。"}`);
     return lines.join("\n");
   }
 
@@ -2697,7 +2758,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function sheetFootHtml(date) {
-    return `<div class="sheet-foot"><span>训练参考，不是能力判定</span><span>只存本机 · ${escapeHtml(date)}</span></div>`;
+    return `<div class="sheet-foot"><span>结果仅作参考</span><span>只存本机 · ${escapeHtml(date)}</span></div>`;
   }
 
   function reportSub(report, session, suffix) {
@@ -2727,7 +2788,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const stamp = band && band.label ? `<div class="band-stamp">${escapeHtml(band.label)}</div>` : "";
     return `<div class="score-row">
       <div class="score-big" id="report-score" data-score="${score === null ? 0 : score}">0</div>
-      <div class="score-side">${stamp}${referenceLineHtml(report)}<div class="score-note">${escapeHtml(report.disclaimer || "训练参考，不是能力判定。")}</div></div>
+      <div class="score-side">${stamp}${referenceLineHtml(report)}<div class="score-note">${escapeHtml(report.disclaimer || "结果仅作参考。")}</div></div>
     </div>`;
   }
 
@@ -3470,35 +3531,40 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     hideError();
     S.connecting = true;
     $("btn-start").disabled = true;
-    // Health first: the transport (WS / raw-body HTTP / text) is chosen before
-    // any microphone prompt so a missing local model never opens the mic.
-    let health = null;
     try {
-      health = await probeAsrHealth(ASR_WARM_WAIT_MS);
+      // Speech recognition is foundational: wait for the local model instead
+      // of entering the call with a text-input fallback.
+      const health = await waitForAsrReady(25000);
+      if (!health) {
+        S.connecting = false;
+        updateReady();
+        showError("本地语音识别未就绪：" + asrHealthHint() + " 语音面试需要本地 Whisper，准备好后再开始。");
+        return;
+      }
+      const old = S.ws;
+      S.ws = null;
+      if (old) { try { old.close(); } catch (e) { /* noop */ } }
+      resetForNewSession();
+      S.asr.blocked = false;
+      S.asr.modelReady = true;
+      S.asr.transport = chooseTransport(health);
+      if (!(await ensureMic())) {
+        S.connecting = false;
+        updateReady();
+        return;
+      }
+      S.connecting = true;
+      $("call-state").textContent = "正在接通";
+      $("call-sub").textContent = "";
+      screen("call");
+      if (S.asr.warming) setAsrStatus("本地语音模型加载中…", "warming");
+      connectWS(collectConfig());
+      updateReady();
     } catch (e) {
-      health = null;
-    }
-    const blocked = !health || (health.available === false && !health.warming);
-    if (S.ws) { try { S.ws.close(); } catch (e) { /* noop */ } S.ws = null; }
-    resetForNewSession();
-    S.asr.blocked = blocked;
-    S.asr.transport = blocked ? "none" : chooseTransport(health);
-    if (blocked) {
-      // D-22: banner + text input, never a silent Web-Speech fallback.
-      showError("本地语音识别不可用：" + asrHealthHint() + " 这场可以先用文字输入作答。");
-    } else if (!(await ensureMic())) {
       S.connecting = false;
       updateReady();
-      return;
+      showError("启动面试失败：" + (e && e.message ? e.message : "未知错误"));
     }
-    S.connecting = true;
-    $("call-state").textContent = "正在接通";
-    $("call-sub").textContent = "";
-    screen("call");
-    if (S.asr.blocked) enterTextMode("");
-    else if (S.asr.warming) setAsrStatus("本地语音模型加载中…", "warming");
-    connectWS(collectConfig());
-    updateReady();
   }
 
   function hangup() {
@@ -3627,7 +3693,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         asrCancel(true);
         discardRecorder();
         resetCapture();
-        if (S.asr.blocked) showTextFallback(true);
+        if (S.asr.blocked) showTextFallback(false);
         $("btn-finish").disabled = true;
       } else if (!S.playing && !S.ended && S.awaiting && !S.asr.blocked) {
         startListening(true);
@@ -3874,9 +3940,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     bind();
     bindSetup();
     await bootstrap();
-    // Capability probe only: it never blocks the page and never shows an error
-    // on the setup screen (the start click surfaces the blocking state).
-    probeAsrHealth(0).catch(() => {});
+    // The setup gate requires a ready local ASR model; never enter a call
+    // without voice recognition.
+    refreshAsrReadiness(0).catch(() => {});
     try {
       const data = await fetchJSON("/api/bank?limit=1");
       $("bank-count").textContent = data.total || 0;

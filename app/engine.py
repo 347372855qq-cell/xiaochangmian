@@ -1,4 +1,4 @@
-"""Mirror Interview engine.
+"""有谱 YOUPU engine.
 
 Design goals (from product brief):
   * Realistic, *voice-first* interview: hidden progress, hidden total duration,

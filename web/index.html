@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>有谱 · 语音模拟面试与复盘</title>
-<meta name="description" content="有谱：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
+<title>有谱·语音面试</title>
+<meta name="description" content="有谱·语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
 <meta name="theme-color" content="#f3efe7" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="有谱" />
-<meta property="og:title" content="有谱 · 语音模拟面试与复盘" />
-<meta property="og:description" content="有谱：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
+<meta property="og:title" content="有谱·语音面试" />
+<meta property="og:description" content="有谱·语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
 <meta property="og:locale" content="zh_CN" />
-<link rel="icon" href="/favicon.ico" sizes="any" />
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
-<link rel="apple-touch-icon" href="/icon-192.png" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body data-screen="setup">
@@ -47,8 +47,8 @@
 
       <main class="setup-main">
         <div class="setup-hero">
-          <div class="mast-kicker">YOUPU · 语音模拟面试与复盘</div>
-          <h1>语音模拟面试与复盘</h1>
+          <div class="mast-kicker">YOUPU · 语音面试</div>
+          <h1>有谱·语音面试</h1>
           <p class="mast-dek">心里有谱，上场不慌。</p>
           <div class="mast-rule" aria-hidden="true"></div>
           <p class="brand-about"><a href="/brand.html">关于有谱</a></p>
@@ -134,7 +134,7 @@
               </div>
 
               <label class="field end-silence">
-                <span class="field-label"><b>停顿多久算说完</b><small>说完后停顿这么久自动提交</small></span>
+                <span class="field-label"><b>停顿时长</b><small>自动提交时长</small></span>
                 <div class="silence-control">
                   <div class="silence-value"><b id="v-endsilence">3.5 秒</b><span>推荐 3–5 秒</span></div>
                   <input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" />
@@ -147,6 +147,10 @@
           <aside class="start-card">
             <button class="start-btn" id="btn-start" disabled type="button">开始面试<small>约 6–15 分钟</small></button>
             <div class="start-hint" id="start-hint"></div>
+            <div class="asr-ready checking" id="asr-ready" role="status" aria-live="polite">
+              <span class="asr-ready-dot" aria-hidden="true"></span>
+              <span id="asr-ready-text">正在检查本地语音识别…</span>
+            </div>
           </aside>
         </div>
       </main>
@@ -240,7 +244,7 @@
           <button class="primary-btn" id="btn-report" type="button">查看复盘</button>
           <button class="ghost-btn" id="btn-again" type="button">再练一场</button>
         </div>
-        <div class="tape-card-foot">训练参考，不是能力判定</div>
+        <div class="tape-card-foot">结果仅作参考</div>
       </div>
     </div>
   </section>

@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0.."
-echo === Mirror Interview regression suite ===
+cd /d "%~dp0"
+echo === 有谱 YOUPU regression suite ===
 python tests\regression.py
 if errorlevel 1 goto failed
 echo.
-echo === Mirror Interview end-to-end suite ===
+echo === 有谱 YOUPU end-to-end suite ===
 python tests\e2e.py
 if errorlevel 1 goto failed
 echo.

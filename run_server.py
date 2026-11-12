@@ -1,4 +1,4 @@
-"""Windowless supervisor for the Mirror Interview local server.
+"""Windowless supervisor for the 有谱 YOUPU local server.
 
 Launched by 启动有谱.bat via pythonw.exe (no console window). If the server
 crashes it restarts automatically; all logs go to data/logs/server.log.
@@ -21,7 +21,7 @@ DATA_DIR = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
 LOG_DIR = DATA_DIR / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-logger = logging.getLogger("mirror.supervisor")
+logger = logging.getLogger("youpu.supervisor")
 logger.setLevel(logging.INFO)
 _handler = RotatingFileHandler(LOG_DIR / "server.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")
 _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))

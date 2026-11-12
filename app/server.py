@@ -1,4 +1,4 @@
-"""Mirror Interview — local FastAPI server.
+"""有谱 YOUPU — local FastAPI server.
 
 Run from the project root:
     python -m uvicorn app.server:app --host 127.0.0.1 --port 8765
@@ -32,7 +32,7 @@ SETTINGS_PATH = DATA_DIR / "settings.json"
 LOG_DIR = DATA_DIR / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-logger = logging.getLogger("mirror")
+logger = logging.getLogger("youpu")
 if not logger.handlers:
     logger.setLevel(logging.INFO)
     _fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
@@ -70,7 +70,7 @@ PROVIDER_PRESETS = {
 MODEL_SUGGESTIONS = ["deepseek-flash", "deepseek-v4-pro", "gpt-4o-mini", "gpt-4.1-mini"]
 PROFILE_PATH = DATA_DIR / "profile.json"
 
-app = FastAPI(title="Mirror Interview", version="0.1.0")
+app = FastAPI(title="有谱 YOUPU", version="0.1.0")
 db.init()
 DATA_DIR.mkdir(exist_ok=True)
 
@@ -575,7 +575,7 @@ async def no_store_assets(request, call_next):
     """Local app: never let the browser serve a stale page/JS after an update."""
     response = await call_next(request)
     path = request.url.path
-    if path == "/" or path.endswith((".html", ".js", ".css")):
+    if path == "/" or path.endswith((".html", ".js", ".css", ".ico")):
         response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 

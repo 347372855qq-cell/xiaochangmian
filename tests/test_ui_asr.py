@@ -832,34 +832,24 @@ async def test_health_unavailable(browser: Browser) -> None:
     await asyncio.sleep(0.9)
     st = await state(browser)
     snap = await snapshot(browser)
-    banner = await browser.evaluate(
-        "(() => ({ on: document.getElementById('error-banner').classList.contains('on'),"
-        " text: document.getElementById('error-msg').textContent }))()"
-    )
-    fallback = await browser.evaluate(
-        "(() => { const el = document.getElementById('text-fallback');"
-        " return !!el && el.style.display !== 'none'; })()"
-    )
-    status = await browser.evaluate(
-        "(() => { const el = document.getElementById('asr-status');"
-        " return { hidden: el.hidden, text: document.getElementById('asr-status-text').textContent,"
-        " kind: el.dataset.kind || '' }; })()"
+    readiness = await browser.evaluate(
+        "(() => ({ disabled: document.getElementById('btn-start').disabled,"
+        " text: document.getElementById('asr-ready-text').textContent,"
+        " state: document.getElementById('asr-ready').className,"
+        " call: document.getElementById('screen-call').classList.contains('active'),"
+        " fallback: !!document.getElementById('text-fallback') }))()"
     )
     check(
-        "ui/asr-health-unavailable",
-        st.get("blocked") is True and banner["on"] and "install" in banner["text"],
-        f'blocked={st.get("blocked")} banner={banner["text"][:90]}',
+        "ui/asr-health-unavailable-gates-start",
+        readiness["disabled"] is True and readiness["call"] is False and "模型" in readiness["text"],
+        json.dumps(readiness, ensure_ascii=False),
     )
     check(
         "ui/asr-health-unavailable-no-voice",
         snap["asrSockets"] == 0 and snap["mic"] == 0 and snap["frames"] == 0 and snap["transcribe"] == [],
         f'mic={snap["mic"]} asr={snap["asrSockets"]} frames={snap["frames"]}',
     )
-    check(
-        "ui/asr-health-unavailable-text-fallback",
-        bool(fallback) and status["hidden"] is False and status["kind"] == "error",
-        f'fallback={fallback} status={json.dumps(status, ensure_ascii=False)}',
-    )
+    check("ui/asr-health-unavailable-no-text-fallback", readiness["fallback"] is False, json.dumps(readiness, ensure_ascii=False))
     check("ui/asr-health-unavailable-no-mock-text", user_utterances(snap) == [], "no fabricated answer was sent")
 
 
@@ -1233,7 +1223,7 @@ async def test_model_error_no_mock(browser: Browser) -> None:
     )
     check(
         "ui/model-error-status",
-        status["hidden"] is False and ("失败" in status["text"] or "不可用" in status["text"]),
+        status["hidden"] is False and ("失败" in status["text"] or "不可用" in status["text"] or "中断" in status["text"]),
         json.dumps(status, ensure_ascii=False),
     )
     check("ui/model-error-http-attempted", len(snap["transcribe"]) == 1, f'http attempts={len(snap["transcribe"])}')
@@ -1405,6 +1395,37 @@ async def test_tick_and_heartbeat(browser: Browser) -> None:
         st.get("heartbeat") is True and st.get("asrPing") is True and st.get("tickTimer") is True,
         json.dumps({k: st.get(k) for k in ("heartbeat", "asrPing", "tickTimer")}),
     )
+
+
+async def test_restart_after_hangup(browser: Browser) -> None:
+    await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
+    await start_and_wait(browser)
+    await browser.evaluate("document.getElementById('btn-hangup').click()")
+    await asyncio.sleep(0.4)
+    await browser.evaluate("document.getElementById('btn-again').click()")
+    await asyncio.sleep(0.2)
+    await start_and_wait(browser)
+    await asyncio.sleep(0.5)
+    view = await browser.evaluate(
+        "(() => ({ call: document.getElementById('screen-call').classList.contains('active'),"
+        " setup: document.getElementById('screen-setup').classList.contains('active'),"
+        " error: document.getElementById('error-msg').textContent,"
+        " errorOn: document.getElementById('error-banner').classList.contains('on'),"
+        " fallback: !!document.getElementById('text-fallback') }))()"
+    )
+    snap = await snapshot(browser)
+    check(
+        "ui/restart-after-hangup-call",
+        view["call"] is True and view["setup"] is False,
+        json.dumps(view, ensure_ascii=False),
+    )
+    check(
+        "ui/restart-after-hangup-no-false-disconnect",
+        not view["errorOn"] or "连接断开" not in view["error"],
+        json.dumps(view, ensure_ascii=False),
+    )
+    check("ui/restart-after-hangup-no-text-fallback", view["fallback"] is False, json.dumps(view, ensure_ascii=False))
+    check("ui/restart-after-hangup-two-sockets", snap["interviews"] >= 2, f'interviews={snap["interviews"]}')
 
 
 async def test_cleanup_on_hangup(browser: Browser) -> None:
@@ -1590,6 +1611,7 @@ CHECKS = [
     ("mute", test_mute_no_upload),
     ("barge-in", test_barge_in_cancel_restart),
     ("tick-heartbeat", test_tick_and_heartbeat),
+    ("restart-after-hangup", test_restart_after_hangup),
     ("hangup-cleanup", test_cleanup_on_hangup),
     ("reconnect", test_reconnect_cleanup),
     ("line-unavailable", test_line_unavailable_no_browser_voice),

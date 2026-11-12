@@ -1,9 +1,8 @@
-# Optional local speech recognition for Mirror Interview (module app/asr.py).
+# Local speech recognition for 有谱 YOUPU (module app/asr.py).
 #
-# This file is NOT part of requirements.txt. The app runs without it: the ASR
-# health endpoint reports `runtime_missing`, the transcribe endpoint returns a
-# typed 503, and interviews continue with text input. Install this only when you
-# want on-device speech-to-text.
+# Voice interview requires this runtime plus the model. The setup screen gates
+# the start button until the local ASR health check is ready; there is no text
+# fallback in a voice interview.
 #
 # Install (Windows PowerShell, from the project root):
 #   python -m pip install -r requirements-asr.txt
@@ -109,8 +108,8 @@ numpy>=1.26,<3
 # Audio is decoded and transcribed in memory and is never written to disk, never
 # logged, and never sent to any server. Only counts, durations and request ids
 # appear in logs. There is no cloud ASR fallback; if the local stack is missing,
-# the frontend offers text input instead. Model files are the only new files on
-# disk, under data/models/ (gitignored).
+# the setup screen blocks the interview until it is installed. Model files are
+# the only new files on disk, under data/models/ (gitignored).
 #
 # ---------------------------------------------------------------------------
 # Attribution / licenses

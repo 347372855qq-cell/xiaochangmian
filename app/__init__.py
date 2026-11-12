@@ -1,1 +1,1 @@
-"""Mirror Interview app package."""
+"""有谱 YOUPU app package."""

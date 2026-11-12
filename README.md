@@ -1,6 +1,6 @@
 # 有谱 YOUPU
 
-语音模拟面试与复盘。面试官会追问、打断、施压，什么时候结束由他决定。
+有谱·语音面试。面试官会追问、打断、施压，什么时候结束由他决定。
 
 心里有谱，上场不慌。
 
@@ -18,7 +18,7 @@
 - **复盘页**：与分享页同一套版式（衬线分数、参考区间、维度条、下一遍怎么改、逐题、逐字稿）；右上角「分享版」打开同款单页。
 - **品牌标识**：使用用户提供的 3D 环形箭头 logo；源码在 `docs/brand/final/source/`，网页用 40/96/192 WebP，应用图标/ favicon 由 `tools/build_brand_assets.py` 生成。
 - 动效克制：logo 一次性入场、设置页报头/分节入场，通话红点呼吸与声波、字幕淡入，复盘分数与维度条展开、逐题卡错峰、趋势线绘制，品牌页滚动显现；无循环漂浮、无视差、无滚动劫持，遵循 `prefers-reduced-motion`。
-- **音效**：Web Audio 本地合成，无音频文件；开始/收听/提交/复盘/错误有低音量提示，设置页和通话页都可一键静音，偏好存在 `localStorage.mi_sfx_enabled`。
+- **音效**：Web Audio 本地合成，无音频文件；开始/收听/提交/复盘/错误有低音量提示，设置页和通话页都可一键静音，偏好存在 `localStorage.youpu_sfx_enabled`。
 - 动效/音效与资源说明：[docs/design/motion-sound.md](docs/design/motion-sound.md)；品牌资源清单：[docs/brand/final/README.md](docs/brand/final/README.md)。
 - 设计过程与备选方向见：[docs/ui-concepts/README.md](docs/ui-concepts/README.md)；分享页动效说明：[share-motion.md](docs/design/experiments/share-motion.md)。
 
@@ -39,6 +39,16 @@
 3. 填岗位、背景、JD（必填，自动缓存），调压力参数，点「开始面试」。
 4. 允许麦克风，开始说话。
 
+语音识别是基础链路：页面启动时会显示「语音识别已就绪 / 正在启动本地语音模型」。模型没就绪时开始按钮会置灰并给出安装命令，不会进入面试，也不会用文字输入代替语音。新机器首次安装：
+
+```powershell
+python -m pip install -r requirements-asr.txt
+$env:MIRROR_ASR_ALLOW_DOWNLOAD = "1"
+python -m app.asr --install
+Remove-Item Env:\MIRROR_ASR_ALLOW_DOWNLOAD
+```
+
+
 停止服务：`停止有谱.bat`。
 
 ## 报错怎么看
@@ -57,7 +67,7 @@
 
 | 能力 | 方案 | Key |
 |---|---|---|
-| 语音识别 | 本机 Whisper（可选安装；模型缺失会明确提示） | 不需要 |
+| 语音识别 | 本机 Whisper（基础能力；需安装 faster-whisper + small 模型） | 不需要 |
 | 语音合成 | Edge TTS | 不需要 |
 | 对话 / 出题 / 复盘 | OpenAI 兼容接口 | **必需** |
 
@@ -122,18 +132,18 @@ tests/          端到端与校验测试
 
 ## 隐私与数据安全
 
-- 无账号、无云端数据库。API Key 存在本机 `data/settings.json`；会话和题库存在本机 SQLite。
+- 无账号、无云端数据库。API Key 存在本机 `data/settings.json`；会话和题库存在本机 SQLite（`data/youpu.db`，旧 `mirror.db` 首次启动自动备份迁移）。
 - 录音只在本机转写（本机 Whisper），不上传、不落盘；回答文字会发给你自己配置的模型服务，用来追问和评分。
 - 每次保存配置都会保留上一版 `profile.json.bak` / `settings.json.bak`；如果 profile 丢失或损坏，会从备份或最近一场会话恢复。
 - 页面启动时如果本地服务正好在重启，会显示「配置加载失败，自动重试」，**不会把空表单当成已加载配置**；重试成功后自动回填。
-- 回归测试使用临时数据目录 + 模拟模型，不会读写你的真实配置。
+- 回归测试使用临时数据目录 + 模拟模型，不会读写你的真实配置。命名与数据迁移记录见 [docs/design/naming-audit.md](docs/design/naming-audit.md)。
 
 ## 已知限制
 
 - 仅支持桌面浏览器（推荐 Edge）；**手机端不支持**（iOS 的麦克风/语音识别限制，已放弃该方向）。
 - 启动时按 1920×1080 横屏最大化打开；页面按桌面横屏设计，不做手机竖屏。
 - 「表达」评分基于浏览器端声学采样，安静环境下更准；麦克风增益差异会影响音量/音高绝对值，目前只做个人内比较。
-- 本机 Whisper 模型没装或模型文件缺失时，会明确提示并退回文字输入，不会悄悄切到云端。
+- 本机 Whisper 模型没装或模型文件缺失时，开始按钮会置灰并提示安装；不会进入面试，也不会用文字输入或云端识别冒充语音面试。
 - 打断时机受浏览器识别延迟影响。
 - 结束时间是随机的，可能 6 分钟就结束——这是故意的。
 

@@ -7,11 +7,11 @@
 (() => {
   "use strict";
 
-  const KEY = "mi_sfx_enabled";
+  const KEY = "youpu_sfx_enabled";
   let ctx = null;
   let master = null;
   let enabled = true;
-  try { enabled = localStorage.getItem(KEY) !== "0"; } catch (e) { /* ignore */ }
+  try { const saved = localStorage.getItem(KEY); const legacy = localStorage.getItem("mi_sfx_enabled"); enabled = (saved == null ? legacy : saved) !== "0"; if (saved == null && legacy != null) localStorage.setItem(KEY, legacy); } catch (e) { /* ignore */ }
   const lastAt = Object.create(null);
 
   function makeContext() {

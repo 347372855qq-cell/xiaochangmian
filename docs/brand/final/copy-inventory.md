@@ -16,13 +16,13 @@ canonical and are asserted by `tests/test_ui_brand.py`.
 
 | # | File | Location / selector | Old | New | Slot |
 |---|---|---|---|---|---|
-| 1 | `web/index.html` | `<title>` | `面镜 · 语音模拟面试` | `有谱 · 语音模拟面试与复盘` | `S6` |
+| 1 | `web/index.html` | `<title>` | `面镜 · 语音模拟面试` | `有谱·语音面试` | `S6` |
 | 2 | `web/index.html` | `.brand-mark` (setup) | `面` | `谱` | `S4` |
 | 3 | `web/index.html` | `.brand-text b` (setup) | `面镜` | `有谱` | `S1` |
 | 4 | `web/index.html` | `.brand-mark` (`#screen-history`) | `面` | `谱` | `S4` |
 | 5 | `web/index.html` | `.brand-text b` (`#screen-history`) | `面镜` | `有谱` | `S1` |
-| 6 | `web/index.html` | setup `.mast-kicker` | `MIRROR INTERVIEW · 语音模拟面试` | `YOUPU · 语音模拟面试与复盘` | `S7` |
-| 7 | `web/index.html` | setup `<h1>` | `语音模拟面试` | `语音模拟面试与复盘` | descriptor |
+| 6 | `web/index.html` | setup `.mast-kicker` | `MIRROR INTERVIEW · 语音模拟面试` | `YOUPU · 语音面试` | `S7` |
+| 7 | `web/index.html` | setup `<h1>` | `语音模拟面试` | `有谱·语音面试` | descriptor |
 | 8 | `web/index.html` | setup hero, new `.mast-dek` | — (absent) | `心里有谱，上场不慌。` | `S3` |
 | 9 | `web/index.html` | setup hero, new `.brand-about` link | — (absent) | `关于有谱` → `/brand.html` | `S18` |
 | 10 | `web/index.html` | history `.mast-kicker` | `MIRROR INTERVIEW · 面试记录` | `YOUPU · 面试记录` | `S7b` |
@@ -38,13 +38,13 @@ canonical and are asserted by `tests/test_ui_brand.py`.
 | 20 | `web/app.js` | `sheetTopHtml` span (was line 2656) | `面镜 · 面试复盘` | `有谱 · 面试复盘` | `S14` |
 | 21 | `README.md` | `<h1>` + tagline | `# 面镜 Mirror Interview` | `# 有谱 YOUPU` + slogan/descriptor | `S1`, `S2`, `S3` |
 | 22 | `README.md` | usage / stop lines | `启动面镜.bat`, `停止面镜.bat` | `启动有谱.bat`, `停止有谱.bat` | filenames |
-| 23 | `启动面镜.bat` → `启动有谱.bat` | filename + new banner echo | old filename, no banner | `启动有谱.bat`, echo `有谱 YOUPU · 语音模拟面试与复盘` | `S1`, `S2` |
+| 23 | `启动面镜.bat` → `启动有谱.bat` | filename + new banner echo | old filename, no banner | `启动有谱.bat`, echo `有谱 YOUPU · 语音面试` | `S1`, `S2` |
 | 24 | `停止面镜.bat` → `停止有谱.bat` | filename + echo | `正在停止面镜本地服务...` | `正在停止有谱本地服务...` | `S1` |
 | 25 | `web/brand.html` | new page | — | `S1`–`S5`, `S8`, `S12`, `S15` | — |
 | 26 | `web/favicon.ico`, `web/icon-192.png`, `web/icon-512.png` | binaries | glyph `面` | glyph `谱` | `S4` |
 | 27 | `docs/brand/final/*` | new assets/spec | — | — | — |
 
-`S15 训练参考，不是能力判定` is **not** in this table on purpose: it is unchanged and owned
+`S15 结果仅作参考` is **not** in this table on purpose: it is owned by the report/share layer and applies wherever a score or disclaimer is shown.
 by the report wording.
 
 ## 2. Deliberately unchanged

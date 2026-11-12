@@ -157,7 +157,7 @@ LLM_CALL_TIMEOUT_S = 8.0
 LLM_TOTAL_BUDGET_S = 15.0
 LLM_MAX_TOKENS = 700
 
-DISCLAIMER = "本报告为训练辅助，不构成任何录用判断。"
+DISCLAIMER = "本报告仅作参考，不构成任何录用判断。"
 INSUFFICIENT_SUMMARY = "样本不足，本次不评分。"
 EXPRESSION_UNSCORED_NOTE = "表达（语速/停顿/音高）未采集到足够音频，本场未评分。"
 

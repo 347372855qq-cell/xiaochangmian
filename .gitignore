@@ -1,4 +1,4 @@
-# Mirror Interview 本地数据目录
+# 有谱 YOUPU 本地数据目录
 # 音频缓存 / SQLite / 设置（含 API Key）都不进 git
 data/
 __pycache__/

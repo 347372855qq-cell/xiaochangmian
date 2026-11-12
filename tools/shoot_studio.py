@@ -47,6 +47,7 @@ async def main() -> int:
     env = os.environ.copy()
     env["MIRROR_DATA_DIR"] = data_dir
     env["MIRROR_TTS"] = "off"
+    env["MIRROR_ASR_TEST_READY"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     out = open(Path(data_dir) / "server.out", "w", encoding="utf-8")
     proc = subprocess.Popen(

@@ -112,7 +112,7 @@
         { role: "agent", text: "先简单介绍一下你自己。" },
         { role: "user", text: "我做过三年 SaaS 产品。" },
       ],
-      disclaimer: "训练参考，不是能力判定，也不是录用结论。",
+      disclaimer: "结果仅作参考，也不是录用结论。",
     },
   };
 
@@ -431,7 +431,7 @@
     const kind = reportKind(report);
     $("#mast-kicker").textContent = `YOUPU · 面试复盘 · ${dateText(session.created_at)}`;
     $("#report-title").textContent = "面试复盘";
-    $("#report-dek").textContent = report.summary || (kind === "insufficient" ? "样本不足，本次不评分。" : "训练参考，不是能力判定。");
+    $("#report-dek").textContent = report.summary || (kind === "insufficient" ? "样本不足，本次不评分。" : "结果仅作参考。");
     if (kind === "v2") renderV2(report, session, role);
     else if (kind === "insufficient") renderInsufficient(report, session, role);
     else if (kind === "legacy") renderLegacy(report, session, role);

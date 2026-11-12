@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo.
-echo   有谱 YOUPU · 语音模拟面试与复盘
+echo   有谱 YOUPU · 语音面试
 echo   心里有谱，上场不慌。
 echo.
 set "PY=C:\Users\Admin\AppData\Local\Programs\Python\Python311\python.exe"

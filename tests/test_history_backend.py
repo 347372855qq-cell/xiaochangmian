@@ -36,7 +36,7 @@ os.environ.setdefault("MIRROR_TTS", "off")
 
 from app import db  # noqa: E402
 
-MAIN_DB = _DATA_DIR / "mirror.db"
+MAIN_DB = _DATA_DIR / "youpu.db"
 RESULTS: list[tuple[str, bool, str]] = []
 TEMP_DIRS: list[Path] = [_DATA_DIR]
 
@@ -681,7 +681,7 @@ def test_empty_and_minimum_states(server: Server, data_dir: Path) -> None:
     )
 
     section("trend: legacy-only history")
-    insert_session(data_dir / "mirror.db", 1, 1762700000.0, report=legacy_report(55), duration_sec=400.0, end_reason="completed")
+    insert_session(data_dir / "youpu.db", 1, 1762700000.0, report=legacy_report(55), duration_sec=400.0, end_reason="completed")
     status, legacy_only = http_get(server, "/api/trend")
     check("legacy-only/reason", legacy_only["minimum_data"] is True and legacy_only["minimum_data_reason"] == "no_scored_sessions", str(legacy_only["minimum_data_reason"]))
     check("legacy-only/window", legacy_only["window"]["returned"] == 1 and legacy_only["window"]["legacy"] == 1)
@@ -692,7 +692,7 @@ def test_empty_and_minimum_states(server: Server, data_dir: Path) -> None:
 
     section("trend: one scored session")
     insert_session(
-        data_dir / "mirror.db",
+        data_dir / "youpu.db",
         2,
         1762710000.0,
         report=v2_report(58, 52, 60, 55),
@@ -719,7 +719,7 @@ def test_empty_and_minimum_states(server: Server, data_dir: Path) -> None:
 
     section("trend: two scored sessions (one prior sample)")
     insert_session(
-        data_dir / "mirror.db",
+        data_dir / "youpu.db",
         3,
         1762720000.0,
         report=v2_report(60, 55, 62, 58),
@@ -777,7 +777,7 @@ def test_limits(server: Server) -> None:
 # 5. Legacy DB compatibility (pre-T04 schema, then db.init on startup)
 # ---------------------------------------------------------------------------
 def make_legacy_db(data_dir: Path) -> Path:
-    path = data_dir / "mirror.db"
+    path = data_dir / "youpu.db"
     conn = sqlite3.connect(path)
     try:
         conn.executescript(

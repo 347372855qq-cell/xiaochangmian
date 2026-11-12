@@ -25,6 +25,7 @@ Single source of truth for the supplied 3D loop logo, generated marks and app ic
 | `web/icon-192.png` | exactly 192×192, paper tile + logo inset |
 | `web/icon-512.png` | exactly 512×512, same construction |
 | `web/favicon.ico` | 16/32/64/128/256, generated natively at each size |
+| `web/favicon-20261112.ico` | versioned copy used by pages to bypass Edge's favicon cache |
 | `web/youpu-app-icon.ico` | 16/32/48/64/128 BMP frames for Windows shortcut icons |
 
 The tile exists for favicon/taskbar legibility; the in-app header uses the transparent mark.

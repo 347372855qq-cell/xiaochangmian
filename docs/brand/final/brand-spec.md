@@ -21,7 +21,7 @@ copy of a slot in this file. Do not paraphrase, re-punctuate, or "improve" any v
 | Chinese primary name | `有谱` | Displayed in serif as the primary name. |
 | English kicker | `YOUPU` | Mono, uppercase, letterspaced. **A kicker, not a co-name**: it never replaces the Chinese name and is never translated. |
 | Slogan | `心里有谱，上场不慌。` | Full-width comma, closing `。` included. One line. |
-| Descriptor | `语音模拟面试与复盘` | The product category, not the brand name. Replaces the old `语音模拟面试` wherever the descriptor is shown. |
+| Descriptor | `有谱·语音面试` | The product category, not the brand name; shown as the page h1/title/meta category. |
 | Lockup order | Chinese primary + small English kicker | Kicker sits in the mono metadata slot (kicker line, footer), never inline with the serif name. |
 | Packaging route | **A — functional tool** | Free local app + bring-your-own key. No payment, checkout, paywall, pricing page, trial timer, or licence check in this round. |
 | Direction class | D2 (Chinese + English kicker) from the T08 plan matrix | Mark = supplied 3D loop logo, not a glyph; title = `{BRAND_ZH} · {descriptor}`. |
@@ -45,8 +45,8 @@ surrounding text is literal. Every other slot is a fixed string.
 | `S3 SLOGAN` | `心里有谱，上场不慌。` | Setup `.mast-dek`, brand-page hero `.dek`; never inside `META_DESC` |
 | `S4 LOGO_MARK` | `/assets/brand/logo-96.webp` | Header locks, share masthead, brand-page hero; source is `docs/brand/final/source/youpu-logo.png` |
 | `S5 POSITIONING` | `一场真实的模拟面试，加一份能改的复盘。` | Brand-page hero paragraph (route-A promise, verbatim) |
-| `S6 INDEX_TITLE` | `有谱 · 语音模拟面试与复盘` | `web/index.html` `<title>` and `og:title` |
-| `S7 INDEX_KICKER` | `YOUPU · 语音模拟面试与复盘` | Setup `.mast-kicker` |
+| `S6 INDEX_TITLE` | `有谱·语音面试` | `web/index.html` `<title>` and `og:title` |
+| `S7 INDEX_KICKER` | `YOUPU · 语音面试` | Setup `.mast-kicker` |
 | `S7b HISTORY_KICKER` | `YOUPU · 面试记录` | `#screen-history` `.mast-kicker` |
 | `S8 META_DESC` | `有谱：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。` | `index.html` / `share.html` / `brand.html` meta + `og:description` |
 | `S9 SHARE_TITLE` | `有谱 · 面试复盘` | `web/share.html` `<title>` initial value |
@@ -55,7 +55,7 @@ surrounding text is literal. Every other slot is a fixed string.
 | `S12 FOOTER_LOCKUP` | `有谱 YOUPU` | `share.html` footer, `brand.html` footer |
 | `S13 REPORT_HEADER` | `# 有谱复盘` | Copied-Markdown header in `web/app.js` (both v1 and v2 paths) |
 | `S14 SHEET_TOP` | `有谱 · 面试复盘` | Printed report sheet top in `web/app.js` |
-| `S15 DISCLAIMER` | `训练参考，不是能力判定` | **Unchanged.** Owned by the report/backend wording; T08 must not rewrite it. |
+| `S15 DISCLAIMER` | `结果仅作参考` | Report/share/brand-page disclaimer; do not add a hiring judgment. |
 | `S16 LEGACY_POLICY` | Clean cut | No HTTP redirect, no alias route, no "（原面镜）" suffix. Old name survives only in history docs, archive, FastAPI title, and the two Lead-owned test assertions. |
 | `S17 END_CARD` | `这一场，记在谱上了。` | End-of-interview tape card headline (`#screen-ended h2`). T03 concept-card copy for 有谱; the old line was a 面 pun that no longer lands. |
 | `S18 ABOUT_LINK` | `关于有谱` | Setup hero link to `/brand.html` |
@@ -124,7 +124,7 @@ The user supplied a single source: `docs/brand/final/source/youpu-logo.png`
 |---|---|
 | Transparent marks | `web/assets/brand/logo-{40,96,192,512}.webp` (WebP, alpha, padded 5.5%) |
 | App icons | `web/icon-192.png` (exactly 192), `web/icon-512.png` (exactly 512) |
-| Favicon | `web/favicon.ico`, 16/32/64/128/256, paper tile + logo inset |
+| Favicon | `web/favicon.ico` (16/32/64/128/256) + versioned `web/favicon-20261112.ico` for the window/tab cache |
 | Shortcut icon | `web/youpu-app-icon.ico` (16/32/48/64/128 BMP); copied to `%LOCALAPPDATA%\Youpu\app-icon.ico` by `tools/install_desktop_shortcut.ps1` |
 | Source preview | [`icon-preview.png`](icon-preview.png) — transparent mark, tile, 16–256 strip |
 | Manifest | `web/assets/brand/manifest.json` — source SHA-256, output sizes, bytes |
@@ -160,7 +160,7 @@ cloud TTS render; the app itself runs on your machine.**
 
 ## 7. Training disclaimer
 
-`S15 训练参考，不是能力判定` is canonical and unchanged. The brand page adds one sentence
+`S15 结果仅作参考` is canonical. The report backend says the same thing in its own sentence. The brand page adds one sentence
 that makes the scope explicit: scores are a training reference, not a hiring decision or an
 ability verdict. No pass-rate, guarantee, ranking, user-count, testimonial, or customer-logo
 claim is allowed anywhere.

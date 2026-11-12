@@ -1,4 +1,4 @@
-"""Local, private speech recognition for Mirror Interview (faster-whisper).
+"""Local, private speech recognition for 有谱 YOUPU (faster-whisper).
 
 This module is the only speech-to-text backend in the product. Audio never
 leaves the machine and is never written to disk: bytes are decoded in memory,
@@ -85,7 +85,7 @@ from typing import Any, Iterable, Sequence
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
-logger = logging.getLogger("mirror.asr")
+logger = logging.getLogger("youpu.asr")
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_NAME = "faster-whisper"
@@ -295,7 +295,7 @@ def load_config() -> AsrConfig:
     an operator toggle behaves predictably. Model caching is keyed by the
     resolved model path, device, compute type and thread count.
     """
-    data_dir = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
+    data_dir = Path(os.environ.get("YOUPU_DATA_DIR") or os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
     mode = _env_str("MIRROR_ASR", "auto").lower()
     if mode not in {"auto", "on", "off"}:
         mode = "auto"
@@ -498,6 +498,10 @@ class RuntimeProbe:
 # ---------------------------------------------------------------------------
 def _runtime_probe() -> RuntimeProbe:
     """Check whether faster-whisper is installed without importing it."""
+    # Deterministic backend tests pin the missing-runtime path even on a
+    # developer machine where the ASR stack is installed.
+    if os.environ.get("MIRROR_ASR_TEST_RUNTIME") == "missing":
+        return RuntimeProbe(installed=False, version=None)
     try:
         spec = importlib_util.find_spec("faster_whisper")
     except (ImportError, ValueError):  # pragma: no cover - broken environment
@@ -550,11 +554,11 @@ def _health_hint(state: str, cfg: AsrConfig, load_error: str | None) -> str:
     size = MODEL_DOWNLOAD_BYTES.get(cfg.model)
     size_text = f"（约 {round(size / 1_000_000)}MB）" if size else ""
     if state == "disabled":
-        return "本地语音识别已关闭（MIRROR_ASR=off）；面试仍可使用文字输入。"
+        return "本地语音识别已关闭（MIRROR_ASR=off）；语音面试需要本地识别。"
     if state == "runtime_missing":
-        return "本地语音识别不可用：尚未安装语音识别组件。运行 pip install -r requirements-asr.txt 后重启。"
+        return "本地语音识别未就绪：尚未安装识别组件。运行 pip install -r requirements-asr.txt 后重启。"
     if state == "model_missing":
-        return f"本地语音识别不可用：尚未安装语音模型{size_text}，运行 python -m app.asr --install。"
+        return f"本地语音识别未就绪：尚未安装模型{size_text}，运行 python -m app.asr --install。"
     if state == "loading":
         return "本地语音识别正在加载模型，请稍候…"
     if state == "error":
@@ -573,6 +577,13 @@ def health_payload(cfg: AsrConfig | None = None) -> dict[str, Any]:
     runtime = _runtime_probe()
     model_path = resolve_model_path(cfg)
     state = _health_state(cfg, runtime, model_path)
+    # Deterministic UI tests run without the 464MB model; this explicit test
+    # hook lets the setup gate behave as if the model were ready. It is never
+    # enabled by the launcher or normal server start.
+    if os.environ.get("MIRROR_ASR_TEST_READY") == "1":
+        state = "ready"
+        runtime = RuntimeProbe(installed=True, version=runtime.version)
+        model_path = model_path or (cfg.model_dir if hasattr(cfg, "model_dir") else None)
     download_size = MODEL_DOWNLOAD_BYTES.get(cfg.model) if model_path is None else None
     return {
         "ok": True,
@@ -2075,7 +2086,7 @@ def _cli(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="python -m app.asr",
-        description="Local faster-whisper backend for Mirror Interview (no cloud ASR).",
+        description="Local faster-whisper backend for 有谱 YOUPU (no cloud ASR).",
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true", help="print the /api/asr/health payload")

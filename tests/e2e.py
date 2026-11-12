@@ -1,4 +1,4 @@
-"""Mirror Interview — end-to-end smoke test.
+"""有谱 YOUPU — end-to-end smoke test.
 
 Starts an isolated server (temp data dir, TTS off, mock LLM), drives the real
 browser through setup/call/report/share, then runs one complete WebSocket
@@ -151,7 +151,7 @@ async def main() -> int:
             startDisabled: document.getElementById('btn-start').disabled,
             min: s.min, max: s.max, step: s.step, value: s.value,
             label: document.getElementById('v-endsilence').textContent,
-            icon: !!document.querySelector('link[rel="icon"][href="/favicon.ico"]'),
+            icon: !!document.querySelector('link[rel="icon"][href="/favicon-20261112.ico"]'),
             shellWidth: Math.round(document.querySelector('.studio-shell').getBoundingClientRect().width),
             errs: window.__errs.slice(),
           };

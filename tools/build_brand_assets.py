@@ -86,7 +86,11 @@ def main() -> None:
     sizes = (16, 32, 64, 128, 256)
     ico = app_icon(256)
     ico.save(WEB / "favicon.ico", format="ICO", sizes=[(s, s) for s in sizes])
+    # Versioned copy for Chromium/Edge's aggressive favicon cache; the app
+    # window title icon uses the page favicon.
+    ico.save(WEB / "favicon-20261112.ico", format="ICO", sizes=[(s, s) for s in sizes])
     entries.append({"file": "web/favicon.ico", "width": 256, "height": 256, "bytes": (WEB / "favicon.ico").stat().st_size, "purpose": "multi-size favicon"})
+    entries.append({"file": "web/favicon-20261112.ico", "width": 256, "height": 256, "bytes": (WEB / "favicon-20261112.ico").stat().st_size, "purpose": "versioned favicon for window/tab cache"})
 
     # Windows shell shortcuts prefer conventional BMP frames. Build this from
     # the already-rendered 192px tile (simpler directory than the full icon
