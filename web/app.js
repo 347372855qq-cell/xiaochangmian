@@ -143,7 +143,10 @@
       maxTimer: null,
       idleTimer: null,
       tapWatch: null,
+      tapSpeechWatch: null,
+      tapRebuilt: false,
       tapConnected: false,
+      sourceTapConnected: false,
       stopWaiters: [],
     },
     // Local ASR plane (T02). Independent from the interview socket.
@@ -1759,6 +1762,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         // source. Without this explicit source->tap edge the VAD sees speech
         // while the worklet receives silence (the interview symptom).
         if (c.source && c.tap && c.source.connect) c.source.connect(c.tap);
+        c.sourceTapConnected = true;
         const sink = c.ctx.createGain();
         sink.gain.value = 0; // never monitor the mic
         c.tap.connect(sink);
@@ -1773,6 +1777,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     if (!on && c.tapConnected) {
       try { if (c.source && c.tap && c.source.disconnect) c.source.disconnect(c.tap); } catch (e) { /* noop */ }
+      c.sourceTapConnected = false;
       try { c.tap.disconnect(); } catch (e) { /* noop */ }
       if (c.sink) {
         try { c.sink.disconnect(); } catch (e) { /* noop */ }
@@ -1929,6 +1934,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             c.tapWatch = null;
             if (c.tapKind === "worklet" && c.samples16k === 0) {
               try { if (c.source && c.tap && c.source.disconnect) c.source.disconnect(c.tap); } catch (e) { /* noop */ }
+              c.sourceTapConnected = false;
               try { c.tap.disconnect(); } catch (e) { /* noop */ }
               c.tap = null;
               c.tapConnected = false;
@@ -2096,6 +2102,24 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.preroll = [];
     preroll.forEach((f) => queuePcmFrame(f));
     flushPendingFrames();
+    if (S.asr.transport === "ws" && S.asr.ready && !c.tapSpeechWatch) {
+      // Fail loudly if the analyser sees speech but the PCM tap stays silent.
+      c.tapSpeechWatch = setTimeout(() => {
+        c.tapSpeechWatch = null;
+        if (!c.active || !c.hadSpeech || S.ended || S.disconnected) return;
+        if (c.samples16k > 0) return;
+        clientLog("PCM tap silent despite VAD speech", `mic=${S.micLabel || "unknown"}; pcm_sent=${c.pcmSent}`);
+        flashAsrNotice("检测到你在说话，但音频没有进入识别通道；正在重连…", 7000);
+        if (c.tapRebuilt) return;
+        c.tapRebuilt = true;
+        try { if (c.source && c.tap && c.source.disconnect) c.source.disconnect(c.tap); } catch (e) { /* noop */ }
+        try { if (c.tap) c.tap.disconnect(); } catch (e) { /* noop */ }
+        c.tap = null;
+        c.tapConnected = false;
+        ensureTap();
+        setTapEnabled(true);
+      }, 2000);
+    }
   }
 
   // ------------------------------------------------------- capture lifecycle
@@ -2104,6 +2128,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (c.maxTimer) { clearTimeout(c.maxTimer); c.maxTimer = null; }
     if (c.idleTimer) { clearTimeout(c.idleTimer); c.idleTimer = null; }
     if (c.tapWatch) { clearTimeout(c.tapWatch); c.tapWatch = null; }
+    if (c.tapSpeechWatch) { clearTimeout(c.tapSpeechWatch); c.tapSpeechWatch = null; }
   }
 
   function beginCapture() {
@@ -2114,6 +2139,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.hadSpeech = false;
     c.lastVoicedAt = 0;
     c.startedAt = performance.now();
+    c.tapRebuilt = false;
     c.stoppedAt = 0;
     c.carry = new Uint8Array(0);
     c.preroll = [];
@@ -4097,6 +4123,39 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
   }
 
+  // Read-only voice-path snapshot for future one-turn diagnosis. Open DevTools
+  // on the app page and run `__voiceDiagnostics()`; it contains no transcript
+  // text and no audio bytes.
+  window.__voiceDiagnostics = () => {
+    const stream = S.micStream;
+    const track = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+    const settings = track && track.getSettings ? track.getSettings() : {};
+    return {
+      micLabel: S.micLabel,
+      micDeviceId: S.micDeviceId,
+      selectedDevice: $("f-mic") ? $("f-mic").value : "",
+      trackLabel: track ? track.label : "",
+      trackState: track ? track.readyState : "",
+      trackDeviceId: settings.deviceId || "",
+      ctxState: S.capture.ctx ? S.capture.ctx.state : "",
+      ctxSampleRate: S.capture.ctx ? S.capture.ctx.sampleRate : 0,
+      tapKind: S.capture.tapKind,
+      tapConnected: S.capture.tapConnected,
+      sourceTapConnected: S.capture.sourceTapConnected,
+      samples16k: S.capture.samples16k,
+      pcmSent: S.capture.pcmSent,
+      hadSpeech: S.capture.hadSpeech,
+      listening: S.listening,
+      asr: {
+        transport: S.asr.transport,
+        ready: S.asr.ready,
+        blocked: S.asr.blocked,
+        status: S.asr.status,
+        partialChars: (S.asr.partialText || "").length,
+      },
+    };
+  };
+
   // Read-only snapshot for the task-owned UI test. Gated behind ?ui-test=1 so
   // it is never part of the normal page; no control functions are exposed.
   function installUiTestProbe() {
@@ -4128,6 +4187,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       seq: S.asr.seq,
       requestId: S.asr.requestId,
       mic: !!S.micStream,
+      micLabel: S.micLabel,
+      sourceTapConnected: S.capture.sourceTapConnected,
+      tapKind: S.capture.tapKind,
+      samples16k: S.capture.samples16k,
       ctxState: S.capture.ctx ? S.capture.ctx.state : "",
       tickTimer: !!S.tickTimer,
       heartbeat: !!S.heartbeat,

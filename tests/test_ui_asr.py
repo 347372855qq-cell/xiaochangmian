@@ -826,6 +826,11 @@ async def test_health_ready_uses_ws(browser: Browser) -> None:
         json.dumps(starts[0] if starts else {}, ensure_ascii=False)[:160],
     )
     check(
+        "ui/pcm-tap-source-connected",
+        st.get("sourceTapConnected") is True and st.get("tapKind") in ("script", "worklet"),
+        json.dumps({k: st.get(k) for k in ("sourceTapConnected", "tapKind")}, ensure_ascii=False),
+    )
+    check(
         "ui/asr-health-ready-no-http",
         snap["transcribe"] == [] and st.get("ready") is True,
         f'ready={st.get("ready")} http={len(snap["transcribe"])}',
