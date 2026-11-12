@@ -88,6 +88,15 @@ def main() -> None:
     ico.save(WEB / "favicon.ico", format="ICO", sizes=[(s, s) for s in sizes])
     entries.append({"file": "web/favicon.ico", "width": 256, "height": 256, "bytes": (WEB / "favicon.ico").stat().st_size, "purpose": "multi-size favicon"})
 
+    # Windows shell shortcuts prefer conventional BMP frames. Build this from
+    # the already-rendered 192px tile (simpler directory than the full icon
+    # pipeline) so Explorer accepts the custom shortcut icon. A stable, unique
+    # filename avoids the Windows icon-cache keyed to a previous bad path.
+    app_sizes = (16, 32, 48, 64, 128)
+    app_ico = Image.open(WEB / "icon-192.png").convert("RGBA").resize((128, 128), Image.LANCZOS)
+    app_ico.save(WEB / "youpu-app-icon.ico", format="ICO", sizes=[(s, s) for s in app_sizes], bitmap_format="bmp")
+    entries.append({"file": "web/youpu-app-icon.ico", "width": 128, "height": 128, "bytes": (WEB / "youpu-app-icon.ico").stat().st_size, "purpose": "Windows shortcut/app icon (BMP frames)"})
+
     # Review sheet: source logo + app tile + 16/32/64 favicon renders.
     sheet = Image.new("RGBA", (1200, 520), PAPER)
     draw = ImageDraw.Draw(sheet)
@@ -110,6 +119,8 @@ def main() -> None:
         "builder": "tools/build_brand_assets.py",
         "entries": entries,
         "favicon_sizes": list(sizes),
+        "app_ico_sizes": list(app_sizes),
+        "app_ico_encoding": "bmp",
     }
     manifest_path = OUT / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")

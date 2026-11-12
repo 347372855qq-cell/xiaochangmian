@@ -319,6 +319,8 @@ def static_checks() -> None:
     check("icons/brand-page-shot", (FINAL / "brand-page.png").stat().st_size > 20_000)
     check("logo/assets", (WEB / "assets" / "brand" / "logo-40.webp").exists() and (WEB / "assets" / "brand" / "logo-96.webp").exists())
     check("logo/manifest", (WEB / "assets" / "brand" / "manifest.json").exists())
+    check("icons/shortcut-ico", (WEB / "youpu-app-icon.ico").exists())
+    check("icons/shortcut-installer", (ROOT / "tools" / "install_desktop_shortcut.ps1").exists())
 
     # --- launchers + README naming ---
     start = ROOT / "启动有谱.bat"

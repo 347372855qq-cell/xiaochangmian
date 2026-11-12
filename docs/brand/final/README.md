@@ -25,8 +25,21 @@ Single source of truth for the supplied 3D loop logo, generated marks and app ic
 | `web/icon-192.png` | exactly 192×192, paper tile + logo inset |
 | `web/icon-512.png` | exactly 512×512, same construction |
 | `web/favicon.ico` | 16/32/64/128/256, generated natively at each size |
+| `web/youpu-app-icon.ico` | 16/32/48/64/128 BMP frames for Windows shortcut icons |
 
 The tile exists for favicon/taskbar legibility; the in-app header uses the transparent mark.
+
+## Windows desktop shortcut
+
+Windows Shell can show a generic shortcut icon when the `.ico` lives under the redirected
+`Documents` tree (observed on this machine even though the icon itself is valid). The durable
+fix is to copy the icon to `%LOCALAPPDATA%\Youpu\app-icon.ico` and point the shortcut there:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\install_desktop_shortcut.ps1
+```
+
+If Explorer still shows the old cached icon, press F5 on the desktop or restart Explorer once.
 
 ## Build
 

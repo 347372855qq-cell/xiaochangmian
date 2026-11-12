@@ -46,6 +46,7 @@
 - 页面顶部红色错误条可以直接点「复制」，把内容发我即可。
 - 服务端日志在 `data/logs/server.log`（包含模型/语音/连接失败的堆栈）；页面服务提供 `GET /api/logs?lines=50`。
 - 服务现在由 `run_server.py` 在后台无窗口运行，崩溃会自动重启；桌面快捷方式不再弹出控制台窗口。停止服务：`停止有谱.bat`。
+- 如果桌面快捷方式图标没更新/显示空白，运行 `tools\install_desktop_shortcut.ps1`：它会把图标复制到 `%LOCALAPPDATA%\Youpu\app-icon.ico` 并刷新快捷方式（Windows 对 Documents 下图标路径的缓存兼容性较差）。
 - 连接断开时客户端会立刻停止播放、清空队列、回到结束页，不会出现“没有界面还在说话”的情况。
 - 常见错误：
   - `401 Authentication Fails`：Key 无效或复制错了；

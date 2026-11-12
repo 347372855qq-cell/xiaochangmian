@@ -53,6 +53,13 @@
       "height": 256,
       "bytes": 63517,
       "purpose": "multi-size favicon"
+    },
+    {
+      "file": "web/youpu-app-icon.ico",
+      "width": 128,
+      "height": 128,
+      "bytes": 96542,
+      "purpose": "Windows shortcut/app icon (BMP frames)"
     }
   ],
   "favicon_sizes": [
@@ -61,5 +68,13 @@
     64,
     128,
     256
-  ]
+  ],
+  "app_ico_sizes": [
+    16,
+    32,
+    48,
+    64,
+    128
+  ],
+  "app_ico_encoding": "bmp"
 }

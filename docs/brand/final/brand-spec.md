@@ -125,6 +125,7 @@ The user supplied a single source: `docs/brand/final/source/youpu-logo.png`
 | Transparent marks | `web/assets/brand/logo-{40,96,192,512}.webp` (WebP, alpha, padded 5.5%) |
 | App icons | `web/icon-192.png` (exactly 192), `web/icon-512.png` (exactly 512) |
 | Favicon | `web/favicon.ico`, 16/32/64/128/256, paper tile + logo inset |
+| Shortcut icon | `web/youpu-app-icon.ico` (16/32/48/64/128 BMP); copied to `%LOCALAPPDATA%\Youpu\app-icon.ico` by `tools/install_desktop_shortcut.ps1` |
 | Source preview | [`icon-preview.png`](icon-preview.png) — transparent mark, tile, 16–256 strip |
 | Manifest | `web/assets/brand/manifest.json` — source SHA-256, output sizes, bytes |
 | Display sizes | header 40 px; share masthead 40 px; brand hero 132 px |
