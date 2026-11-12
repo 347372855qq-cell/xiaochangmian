@@ -20,7 +20,7 @@
     try {
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.16;
+      master.gain.value = 0.48;
       master.connect(ctx.destination);
       return ctx;
     } catch (e) {
@@ -79,7 +79,7 @@
   function setEnabled(value) {
     enabled = !!value;
     try { localStorage.setItem(KEY, enabled ? "1" : "0"); } catch (e) { /* ignore */ }
-    if (master) master.gain.value = enabled ? 0.16 : 0.0;
+    if (master) master.gain.value = enabled ? 0.48 : 0.0;
   }
 
   window.MirrorSFX = {

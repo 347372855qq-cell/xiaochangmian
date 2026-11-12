@@ -1755,6 +1755,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!c.tap) return;
     if (on && !c.tapConnected) {
       try {
+        // The analyser path and the PCM tap are parallel branches of the same
+        // source. Without this explicit source->tap edge the VAD sees speech
+        // while the worklet receives silence (the interview symptom).
+        if (c.source && c.tap && c.source.connect) c.source.connect(c.tap);
         const sink = c.ctx.createGain();
         sink.gain.value = 0; // never monitor the mic
         c.tap.connect(sink);
@@ -1768,6 +1772,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       return;
     }
     if (!on && c.tapConnected) {
+      try { if (c.source && c.tap && c.source.disconnect) c.source.disconnect(c.tap); } catch (e) { /* noop */ }
       try { c.tap.disconnect(); } catch (e) { /* noop */ }
       if (c.sink) {
         try { c.sink.disconnect(); } catch (e) { /* noop */ }
@@ -1923,6 +1928,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           c.tapWatch = setTimeout(() => {
             c.tapWatch = null;
             if (c.tapKind === "worklet" && c.samples16k === 0) {
+              try { if (c.source && c.tap && c.source.disconnect) c.source.disconnect(c.tap); } catch (e) { /* noop */ }
               try { c.tap.disconnect(); } catch (e) { /* noop */ }
               c.tap = null;
               c.tapConnected = false;

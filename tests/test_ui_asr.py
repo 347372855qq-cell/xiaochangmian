@@ -308,7 +308,7 @@ FAKE_JS = r"""
   }
 
   class FakeScriptProcessor {
-    constructor() { this.onaudioprocess = null; this.connected = false; F.processors.push(this); }
+    constructor() { this.onaudioprocess = null; this.connected = false; this.sourceConnected = false; F.processors.push(this); }
     connect() { this.connected = true; }
     disconnect() { this.connected = false; }
   }
@@ -326,7 +326,17 @@ FAKE_JS = r"""
       this.destination = { connect() {}, disconnect() {} };
       F.contexts.push(this);
     }
-    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createMediaStreamSource() {
+      return {
+        connect(node) {
+          // Track source->tap separately; tap->sink alone must not produce PCM.
+          if (node && node.sourceConnected !== undefined) node.sourceConnected = true;
+        },
+        disconnect(node) {
+          if (node && node.sourceConnected !== undefined) node.sourceConnected = false;
+        },
+      };
+    }
     createAnalyser() { return new FakeAnalyser(); }
     createScriptProcessor() { return new FakeScriptProcessor(); }
     createGain() { return new FakeGain(); }
@@ -578,7 +588,9 @@ FAKE_JS = r"""
         buf[i] = amplitude * Math.sin((2 * Math.PI * 180 * (produced + i)) / rate);
       }
       F.processors.forEach((p) => {
-        if (p.onaudioprocess) p.onaudioprocess({ inputBuffer: { getChannelData: () => buf } });
+        if (p.onaudioprocess && p.sourceConnected) {
+          p.onaudioprocess({ inputBuffer: { getChannelData: () => buf } });
+        }
       });
       produced += n;
       calls += 1;
