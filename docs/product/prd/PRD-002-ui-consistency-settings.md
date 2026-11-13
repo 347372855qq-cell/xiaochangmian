@@ -36,7 +36,7 @@ JTBD：
 1. 顶部操作按钮在 1280/1920 宽度下视觉高度和基线一致；
 2. 所有独立页面有显式、可触达的返回入口；
 3. 模型设置的第一屏是「API Key → 测试/保存」，模型配置作为第二组；
-4. 模型名从自由文本改为“预设下拉 + 自定义”，减少拼写错误；
+4. 模型名从自由文本改为“按 Provider 隔离的预设下拉 + 自定义”，测试连接时顺便获取实际模型名；
 5. 隐私页首屏按用户给定文案调整，不改其他段落。
 
 ### 非目标（本次明确不做）
@@ -138,35 +138,94 @@ JTBD：
 - 保存后更新「已保存 sk-…」提示；
 - 原有 Key 不因重排丢失。
 
-### 7.4 模型名下拉（P0）
+### 7.4 模型名下拉：必须按 Provider 隔离（P0）
 
-- 使用后端 `model_suggestions` 作为预设：
-  - `deepseek-flash`
-  - `deepseek-v4-pro`
-  - `gpt-4o-mini`
-  - `gpt-4.1-mini`
-- 增加「自定义模型名…」选项，选中后显示文本输入；
+**不能把 DeepSeek 和 OpenAI 的模型混在同一个下拉里**。否则用户会误以为“DeepSeek Key 也能用 OpenAI 模型”，选择后失败，是没必要的挫败。
+
+模型列表来源按优先级：
+
+1. **测试连接后从 Provider 的 `/models` 获取实际可用模型**（推荐主路径）；
+2. `/models` 不支持或返回空时，回退到该 Provider 的预设列表；
+3. 用户可以选「自定义模型名…」，输入任意模型名。
+
+Provider 预设：
+
+| Provider | Base URL 预设 | 回退模型 |
+|---|---|---|
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-flash`, `deepseek-v4-pro` |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini`, `gpt-4.1-mini` |
+| 自定义 | 用户填写 | 无跨厂商建议，允许自定义 |
+
+交互要求：
+
+- 未测试连接时，只显示当前 Provider 的预设模型，不显示其他 Provider 的模型；
+- 测试连接成功后，用实际 `/models` 返回替换/补充列表；
+- 切换 Provider 时清空旧 Provider 的模型列表，避免残留 `gpt-*` 出现在 DeepSeek 下；
 - 已保存的自定义模型名必须能回显，不被下拉覆盖；
-- 模型名不再只靠自由文本输入，减少拼写错误。
+- 模型名不再只靠自由文本输入。
 
-### 7.5 自动匹配规则（P0，范围需用户确认）
+### 7.5 连通性测试与自动匹配（P0，修订版）
 
-可以实现和不能实现的部分：
+#### 技术上能做什么
 
 | 能力 | 是否可行 | 说明 |
 |---|---|---|
-| Provider 预设自动填 Base URL | 可行 | 已有 provider preset，切换 DeepSeek/OpenAI 自动填 |
-| Provider 预设自动填默认模型 | 可行 | 例：DeepSeek → deepseek-flash |
-| 模型名下拉 | 可行 | 后端已有 suggestions |
-| API Key 粘贴后自动判断厂商 | 部分可行 | `sk-` 同时被 DeepSeek/OpenAI 使用，无法可靠判断 |
-| API Key 粘贴后自动判断具体模型 | 不可行 | Key 不编码模型名 |
+| 从 Base URL/Provider 判断厂商 | 可行 | Base URL 是用户选择的端点，例如 `api.deepseek.com` / `api.openai.com`；不靠猜 Key |
+| Provider 切换自动填 Base URL | 可行 | 使用后端 preset |
+| 测试时调用 `GET {base_url}/models` 获取模型名 | 可行（取决于厂商） | OpenAI 兼容端点通常支持；自定义端点可能不支持 |
+| 测试时获取“URL 列表” | **不可行** | `/models` 返回模型 ID，不返回备用 Base URL 列表 |
+| 从 API Key 判断厂商 | **不可靠** | `sk-` 同时被 DeepSeek/OpenAI 使用 |
+| 从 API Key 判断具体模型 | **不可行** | Key 不编码模型名 |
 
-推荐实现：
+#### 推荐流程
 
-- 默认 Provider = DeepSeek；切换 Provider 时自动填 Base URL/模型名；
-- 粘贴 `sk-` 开头的通用 Key 时，**不自动切换 Provider**，避免把 OpenAI Key 发到 DeepSeek；
-- 只对明确前缀做提示（如 `sk-proj-` 可能为 OpenAI），仍要求用户确认，不静默改；
-- 用户选择「自定义」时，Base URL 和模型名可编辑。
+```text
+选择 Provider（默认 DeepSeek）
+  -> Base URL 自动填
+  -> 粘贴 API Key（不切换 Provider）
+  -> 点「测试并获取模型」
+       -> 先 GET {base_url}/models
+       -> 成功：返回实际模型列表，只填充当前 Provider
+       -> 失败：回退当前 Provider 预设模型
+       -> 再发一次最小聊天请求验证 Key/模型
+  -> 选择实际模型
+  -> 保存
+```
+
+#### 安全与错误处理
+
+- 测试请求只发往用户当前选择的 Base URL；
+- 通用 `sk-` Key 不静默切换 Provider；
+- 如果测试返回 401/认证失败，提示“Key 与当前 Provider/Base URL 可能不匹配，请确认厂商”，但不自动改；
+- `/models` 不保证所有厂商都支持，失败不能直接判定 Key 无效；
+- 模型列表只在内存/本次设置中使用，不持久化到服务器；
+- 自定义 Provider 可以没有模型列表，允许手动输入模型名。
+
+#### 需要后端配合
+
+新增或扩展一个本地 API，例如：
+
+```http
+POST /api/settings/models
+{
+  "provider": "deepseek",
+  "base_url": "https://api.deepseek.com/v1",
+  "api_key": "sk-..."
+}
+→ {
+  "ok": true,
+  "provider": "deepseek",
+  "models": ["deepseek-flash", "deepseek-v4-pro"]
+}
+```
+
+要求：
+
+- 只发往 base_url；
+- 不把 Key 写日志；
+- 超时/不支持 `/models` 时返回可区分的错误，前端回退预设；
+- 不把模型列表存到服务端或用户数据文件。
+
 
 ### 7.6 隐私页文案（P0）
 
@@ -207,8 +266,11 @@ JTBD：
 
 - 第一屏顺序为 API Key → 隐私提示 → 已保存提示 → 测试/保存；
 - 测试连接、保存功能与之前一致；
-- Provider 切换自动填 Base URL/模型名；
-- 模型下拉包含 4 个预设 + 自定义；自定义值可保存/回显；
+- Provider 切换自动填 Base URL/默认模型；
+- **模型下拉不允许混入其他 Provider 的模型**：DeepSeek 下不能出现 `gpt-*`，OpenAI 下不能出现 `deepseek-*`；
+- 测试连接成功时尝试调用 `/models`，把实际模型列表填入当前 Provider 的下拉；
+- `/models` 不支持时回退该 Provider 的预设模型，并给出可理解提示；
+- 模型下拉包含当前 Provider 预设 + 自定义；自定义值可保存/回显；
 - 粘贴通用 `sk-` Key 不静默切换 Provider；
 - 不出现截图工具的外框/阴影。
 
@@ -246,9 +308,10 @@ JTBD：
 
 ## 12. 开放问题 / 待确认
 
-1. **API Key 粘贴后的自动匹配**：接受“不静默切换厂商，只按 Provider 预设自动填”吗？
-2. 模型名下拉的「自定义」方式是选中后出现输入框，还是保留输入框 + datalist？推荐前者。
-3. 返回按钮统一挂左上角「← 返回有谱」，是否也放在分享页顶部？推荐是。
+1. **测试连接是否承担“获取模型”职责**：建议保留按钮文案「测试连接」，成功后自动带出该 Provider 的 `/models` 列表，不新增第二个按钮。是否接受？
+2. **模型下拉的「自定义」方式**：选中「自定义模型名…」后出现输入框，推荐此方案。
+3. **返回按钮统一挂左上角「← 返回有谱」**，是否也放在分享页顶部？推荐是。
+4. 是否接受「从 Base URL/Provider 判断厂商、不靠 API Key 猜」这一技术边界？
 
 ## 13. 工作量估算
 

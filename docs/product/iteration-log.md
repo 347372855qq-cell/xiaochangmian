@@ -290,6 +290,12 @@
 - 独立页面本质上是“跳出应用”的页面，不能只依赖浏览器后退；隐私、品牌、分享页需要统一返回入口。
 - 首次配置模型时，用户先有 API Key，再需要 Base URL/模型名；当前顺序把 Key 放最后，违背任务顺序。
 - **API Key 本身不编码模型名**：通用 `sk-` 同时被 DeepSeek/OpenAI 使用，无法可靠从 Key 判断厂商，更不能判断具体模型。能做的是 Provider 预设自动填 Base URL/默认模型、模型名下拉；不能承诺“粘贴 Key 就智能识别”。
+- 用户进一步指出：如果模型下拉混放 DeepSeek 和 OpenAI 模型，用户会误以为“DeepSeek Key 能用 OpenAI 模型”，选完失败，是无意义挫败。这个判断成立，因此把方案改为：
+  - 模型列表按 Provider 隔离，DeepSeek 下不出现 `gpt-*`；
+  - 测试连接时顺便调用该 Provider 的 `/models`，用实际返回填充下拉；
+  - `/models` 不支持时，回退当前 Provider 的预设；
+  - 从 Base URL/Provider 判断厂商，不靠 API Key 猜；
+  - 测试 API 不能返回“备用 URL 列表”，只能返回模型 ID；Base URL 仍由 Provider 预设决定。
 - 隐私文案调整很小，但会改 PRD-001 已实现的页面，所以需要新的 PRD 范围，不能直接改。
 
 **落地**
