@@ -27,8 +27,8 @@ body{
   z-index:20;transition:width .12s linear;
 }
 .page{max-width:900px;margin:0 auto;padding:64px 48px 72px}
-.page-back{display:inline-flex;align-items:center;gap:7px;margin:0 0 28px;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-decoration:none;border-bottom:1px solid transparent;padding-bottom:3px;transition:color .16s,border-color .16s}
-.page-back:hover{color:var(--accent);border-color:var(--accent)}
+.page-back{display:inline-flex;align-items:center;gap:9px;height:36px;margin:0 0 30px;padding:0 16px;border:1px solid var(--rule-2);border-radius:2px;background:transparent;color:var(--muted);font-family:var(--sans);font-size:14px;letter-spacing:.03em;text-decoration:none;transition:background .16s,color .16s,border-color .16s}
+.page-back:hover{color:var(--accent);border-color:var(--accent);background:rgba(163,63,47,.045)}
 .page-back:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .masthead{text-align:center;padding-top:8px}
 .masthead-logo img{width:40px;height:40px;display:block;margin:0 auto 10px;object-fit:contain;animation:logoIn .65s var(--ease) both}

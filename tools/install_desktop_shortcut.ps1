@@ -18,10 +18,11 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $shortcutPath = Join-Path $desktop "有谱 YOUPU.lnk"
 $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut($shortcutPath)
-$sc.TargetPath = $launcher
+$sc.TargetPath = "$env:SystemRoot\System32\cmd.exe"
+$sc.Arguments = '/c ""' + $launcher + '""'
 $sc.WorkingDirectory = $root
 $sc.IconLocation = "$localIcon,0"
-$sc.WindowStyle = 1
+$sc.WindowStyle = 7
 $sc.Description = "有谱 YOUPU · 语音面试"
 $sc.Save()
 

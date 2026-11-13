@@ -339,7 +339,7 @@ POST /api/settings/models
 ## 15. 实现记录 / 验收证据
 
 - 顶部栏：统一 chip 外高 25px；实测隐私链接和按钮高度一致，基线一致。
-- 返回：`privacy.html` / `brand.html` / `share.html` 顶部新增「← 返回有谱」，目标 `/`。
+- 返回：`privacy.html` / `brand.html` / `share.html` 顶部新增「← 返回有谱」，目标 `/`；按钮为 36px 高、14px 字，带边框和 hover/focus。
 - 模型设置重排：API Key → 隐私提示 → 已保存提示 → 测试/保存 → 分隔线 → **厂商** → Base URL → 模型名；Provider 中文标签改为「厂商」，移除不同厂商价格差异较大的费用参考句。
 - 模型下拉：按 Provider 隔离；DeepSeek 不出现 gpt，OpenAI 不出现 deepseek；支持「自定义模型名…」。
 - 后端 `app/llm.py` 新增 best-effort `/models` 获取；`/api/settings/test` 返回实际模型列表，失败不判 Key 无效。

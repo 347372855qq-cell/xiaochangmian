@@ -495,6 +495,8 @@ async def browser_checks(base: str) -> None:
               remote: document.querySelectorAll('#remote .claim').length,
               back: document.querySelector('.page-foot a[href="/"]')?.getAttribute('href') || '',
               backTop: document.querySelector('.page-back')?.getAttribute('href') || '',
+              backHeight: document.querySelector('.page-back')?.getBoundingClientRect().height || 0,
+              backFont: parseFloat(getComputedStyle(document.querySelector('.page-back')).fontSize) || 0,
               nestedLinks: Array.from(document.querySelectorAll('.page-foot a')).map(a => a.getAttribute('href')),
               overflow: document.documentElement.scrollWidth - window.innerWidth,
               errs: window.__errs.slice(),
@@ -512,6 +514,11 @@ async def browser_checks(base: str) -> None:
         check("browser/privacy-remote-flow", privacy_view["remote"] >= 2, str(privacy_view["remote"]))
         check("browser/privacy-return", "/" in privacy_view["nestedLinks"], str(privacy_view["nestedLinks"]))
         check("browser/privacy-top-back", privacy_view["backTop"] == "/", privacy_view["backTop"])
+        check(
+            "browser/privacy-back-size",
+            privacy_view["backHeight"] >= 30 and privacy_view["backFont"] >= 12,
+            f"h={privacy_view['backHeight']} font={privacy_view['backFont']}",
+        )
         check("browser/privacy-no-overflow", privacy_view["overflow"] <= 1, f"{privacy_view['overflow']}px")
         check("browser/privacy-no-js-errors", not privacy_view["errs"], repr(privacy_view["errs"]))
 
