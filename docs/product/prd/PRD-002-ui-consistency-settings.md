@@ -1,6 +1,6 @@
 # PRD-002：顶部栏一致性、返回导航、模型设置重构与隐私文案调整
 
-状态：**Implemented，待用户手测（2026-11-14）**
+状态：**Done（2026-11-14，用户确认 + 自测通过）**
 日期：2026-11-14
 负责人：待定
 关联：[PRD-001](PRD-001-privacy-page.md)、[PRD 流程](README.md)
@@ -335,6 +335,7 @@ POST /api/settings/models
 - [x] 确认 API Key 自动匹配边界：不靠 Key 猜厂商；Provider 预设 + `/models` 发现
 - [x] 确认模型下拉交互：按 Provider 隔离 + 自定义
 - [x] 进入实现
+- [x] 自测通过（2026-11-14）；用户确认本轮修改完成
 
 ## 15. 实现记录 / 验收证据
 
@@ -347,4 +348,5 @@ POST /api/settings/models
 - 自动化：`test_ui_brand.py` **202/202**；`tests/e2e.py` **34/34**；`tests/regression.py` **29/29**；`tests/test_ui_asr.py` **63/63**；后端/评分/历史测试通过。
 - 实际 DeepSeek 设置页测试：连接成功，返回 `deepseek-flash` / `deepseek-v4-pro`；模型列表只含当前 Provider。
 - 手动：隐私页 1920×1080 无横向溢出、无 JS 错误；首段一行（Range 行数=1，18px）；顶部按钮高度 25px。
-- 结论：范围内实现完成；用户按「本轮你应该测什么」手测后再改 Done。
+- 最终自测：全部套件通过；手动 DOM 检查：顶部按钮高度均为 25px；设置标签为 `API Key * / 厂商 / Base URL / 模型名`；切换 Provider 后模型列表无跨厂商混入；费用参考已移除；隐私页无 kicker/重复说明段，首段一行，返回按钮 36px/14px；品牌/分享页返回入口存在；无 JS 错误。
+- 结论：**Done（2026-11-14）**。

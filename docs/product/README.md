@@ -10,8 +10,8 @@
 | [delivery-plan.md](delivery-plan.md) | 未来几天的滚动推进计划、每日推送格式、今天从哪开始 | 2026-11-13 生效，每日调整 |
 | [iteration-log.md](iteration-log.md) | 迭代历程、关键决策、失败/未落地原因、面试故事与简历素材 | 2026-11-13 建立，持续更新 |
 | [prd/README.md](prd/README.md) | PRD 门禁、三级 PRD、状态流转、模板 | 2026-11-13 起强制 |
-| [prd/PRD-001-privacy-page.md](prd/PRD-001-privacy-page.md) | 首页隐私入口与独立隐私页的范围定义 | **Implemented，待用户手测；PRD-002 已调整** |
-| [prd/PRD-002-ui-consistency-settings.md](prd/PRD-002-ui-consistency-settings.md) | 顶部按钮一致性、返回导航、模型设置重构、隐私文案 | **Implemented，待用户手测** |
+| [prd/PRD-001-privacy-page.md](prd/PRD-001-privacy-page.md) | 首页隐私入口与独立隐私页的范围定义 | **Done（由 PRD-002 合并验收）** |
+| [prd/PRD-002-ui-consistency-settings.md](prd/PRD-002-ui-consistency-settings.md) | 顶部按钮一致性、返回导航、模型设置重构、隐私文案 | **Done** |
 
 ## 当前最重要的三个判断
 
