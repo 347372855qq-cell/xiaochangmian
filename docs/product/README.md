@@ -7,6 +7,7 @@
 | [idea-ledger.md](idea-ledger.md) | 所有零散想法的总账、状态、成本、依赖、优先级 | 2026-11-13 已建立 |
 | [feedback-server-design.md](feedback-server-design.md) | 反馈服务器/题库/RAG 的四种阶段、隐私口径、成本、数据模型 | 设计待确认 |
 | [product-review-v1.md](product-review-v1.md) | 产品经理视角审计：ICP、JTBD、核心循环、指标、研究、RICE、90 天路线 | 2026-11-13 已建立 |
+| [delivery-plan.md](delivery-plan.md) | 未来几天的滚动推进计划、每日推送格式、今天从哪开始 | 2026-11-13 生效，每日调整 |
 
 ## 当前最重要的三个判断
 
