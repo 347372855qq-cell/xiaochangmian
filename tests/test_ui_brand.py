@@ -252,6 +252,8 @@ def static_checks() -> None:
         and 'id="model-list"' not in index,
         "provider-scoped select + custom input",
     )
+    check("index/settings-provider-label", "<span>厂商</span>" in index and "模型（Provider）" not in index)
+    check("index/settings-no-fee-copy", "约可练 20–40 场" not in index)
 
     # --- privacy page ---
     check("privacy/title", "<title>隐私说明 · 有谱</title>" in privacy_page)

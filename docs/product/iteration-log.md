@@ -338,7 +338,8 @@ PRD-002 确认后，把四条反馈落实：顶部按钮一致、独立页面返
 - 模型下拉按 Provider 隔离，支持自定义；
 - 后端 `/api/settings/test` 增加 `/models` 发现，失败不判 Key 无效；
 - 隐私页删除 kicker 和重复说明段，dek 改为“需要联网的，只有必要的服务”，首段改为“有谱没有云端服务器，我们也不收集你的信息；所有离开本机的内容，都是为了调用必要的服务。”；首段降到 18px，在桌面宽度保持一行。
-- 验收：品牌/UI 200/200、E2E 33/33、regression 29/29、ASR UI 63/63；实际 DeepSeek 测试返回 `deepseek-flash` / `deepseek-v4-pro`。
+- 验收：品牌/UI 202/202、E2E 34/34、regression 29/29、ASR UI 63/63；实际 DeepSeek 测试返回 `deepseek-flash` / `deepseek-v4-pro`。
+- 追加：Provider 中文标签改为「厂商」；移除价格参考句（不同厂商价格差异大，不能替用户承诺）。
 
 **未落地**
 

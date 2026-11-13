@@ -208,6 +208,11 @@ async def main() -> int:
             str(settings_layout["labels"]),
         )
         check(
+            "ui/settings-provider-label",
+            "厂商" in settings_layout["labels"] and "模型（Provider）" not in settings_layout["labels"],
+            str(settings_layout["labels"]),
+        )
+        check(
             "ui/settings-provider-scoped-models",
             "gpt-4o-mini" in settings_layout["openai"]["options"]
             and not any(m.startswith("deepseek") for m in settings_layout["openai"]["options"])

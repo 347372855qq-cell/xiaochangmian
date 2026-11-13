@@ -124,7 +124,7 @@ JTBD：
 ├─ 已保存 Key 提示
 ├─ [测试连接] [保存]
 ├─ 分隔线
-├─ 模型（Provider 预设）
+├─ 厂商（Provider 预设）
 ├─ Base URL
 ├─ 模型名（下拉 + 自定义）
 └─ 申请帮助 / 费用参考
@@ -340,11 +340,11 @@ POST /api/settings/models
 
 - 顶部栏：统一 chip 外高 25px；实测隐私链接和按钮高度一致，基线一致。
 - 返回：`privacy.html` / `brand.html` / `share.html` 顶部新增「← 返回有谱」，目标 `/`。
-- 模型设置重排：API Key → 隐私提示 → 已保存提示 → 测试/保存 → 分隔线 → Provider → Base URL → 模型名。
+- 模型设置重排：API Key → 隐私提示 → 已保存提示 → 测试/保存 → 分隔线 → **厂商** → Base URL → 模型名；Provider 中文标签改为「厂商」，移除不同厂商价格差异较大的费用参考句。
 - 模型下拉：按 Provider 隔离；DeepSeek 不出现 gpt，OpenAI 不出现 deepseek；支持「自定义模型名…」。
 - 后端 `app/llm.py` 新增 best-effort `/models` 获取；`/api/settings/test` 返回实际模型列表，失败不判 Key 无效。
 - 隐私页：删除 kicker 和多余说明段；dek 改为“需要联网的，只有必要的服务”；首段改为用户给定文案并缩到 18px，在 1280/1920 下保持一行。
-- 自动化：`test_ui_brand.py` **200/200**；`tests/e2e.py` **33/33**；`tests/regression.py` **29/29**；`tests/test_ui_asr.py` **63/63**；后端/评分/历史测试通过。
+- 自动化：`test_ui_brand.py` **202/202**；`tests/e2e.py` **34/34**；`tests/regression.py` **29/29**；`tests/test_ui_asr.py` **63/63**；后端/评分/历史测试通过。
 - 实际 DeepSeek 设置页测试：连接成功，返回 `deepseek-flash` / `deepseek-v4-pro`；模型列表只含当前 Provider。
 - 手动：隐私页 1920×1080 无横向溢出、无 JS 错误；首段一行（Range 行数=1，18px）；顶部按钮高度 25px。
 - 结论：范围内实现完成；用户按「本轮你应该测什么」手测后再改 Done。
