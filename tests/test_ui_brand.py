@@ -165,6 +165,7 @@ def static_checks() -> None:
     share_js = read(WEB / "share.js")
     app_js = read(WEB / "app.js")
     brand = read(WEB / "brand.html")
+    privacy_page = read(WEB / "privacy.html")
     spec = read(FINAL / "brand-spec.md")
     readme = read(ROOT / "README.md")
 
@@ -232,6 +233,30 @@ def static_checks() -> None:
         ),
     )
     check("index/no-old-name", "面镜" not in visible_index and "MIRROR INTERVIEW" not in index)
+    check("index/privacy-link", '<a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>' in index)
+    check(
+        "index/key-privacy-copy",
+        'id="set-key-privacy"' in index
+        and "Key 只保存在本机设置文件" in index
+        and "API 厂商" in index,
+    )
+
+    # --- privacy page ---
+    check("privacy/title", "<title>隐私说明 · 有谱</title>" in privacy_page)
+    check("privacy/h1", "<h1>隐私，说明白</h1>" in privacy_page)
+    check("privacy/no-cloud-server", "有谱没有云端服务器" in privacy_page)
+    check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
+    check(
+        "privacy/remote-services",
+        "API 厂商" in privacy_page and "微软朗读服务" in privacy_page and "不包含你的录音" in privacy_page,
+    )
+    check("privacy/local-audio", "录音只在本机转写，不上传" in privacy_page)
+    check(
+        "privacy/no-absolute-claims",
+        all(phrase not in privacy_page for phrase in ("完全离线", "绝不外传", "绝对安全")),
+        "privacy copy must stay local-first, not absolute",
+    )
+    check("privacy/last-updated", "最后更新：2026-11-13" in privacy_page)
 
     # --- share page ---
     check("share/title", f"<title>{SHARE_TITLE}</title>" in share)
@@ -423,6 +448,29 @@ async def browser_checks(base: str) -> None:
         check("browser/brand-1920-overflow", wide["overflow"] <= 1, f"{wide['overflow']}px")
         check("browser/brand-1920-no-errors", not wide["errs"], repr(wide["errs"]))
 
+        # Privacy page: entry, data-flow copy, return path, no JS errors.
+        await browser.set_viewport(1280, 900)
+        await browser.navigate(base + "/privacy.html", wait=1.0)
+        privacy_view = await browser.evaluate(
+            """(() => ({
+              title: document.title,
+              h1: (document.querySelector('h1')?.textContent || '').trim(),
+              local: document.querySelectorAll('#local .claim').length,
+              remote: document.querySelectorAll('#remote .claim').length,
+              back: document.querySelector('.page-foot a[href="/"]')?.getAttribute('href') || '',
+              nestedLinks: Array.from(document.querySelectorAll('.page-foot a')).map(a => a.getAttribute('href')),
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+              errs: window.__errs.slice(),
+            }))()"""
+        )
+        check("browser/privacy-title", privacy_view["title"] == "隐私说明 · 有谱", privacy_view["title"])
+        check("browser/privacy-h1", privacy_view["h1"] == "隐私，说明白", privacy_view["h1"])
+        check("browser/privacy-local-flow", privacy_view["local"] >= 3, str(privacy_view["local"]))
+        check("browser/privacy-remote-flow", privacy_view["remote"] >= 2, str(privacy_view["remote"]))
+        check("browser/privacy-return", "/" in privacy_view["nestedLinks"], str(privacy_view["nestedLinks"]))
+        check("browser/privacy-no-overflow", privacy_view["overflow"] <= 1, f"{privacy_view['overflow']}px")
+        check("browser/privacy-no-js-errors", not privacy_view["errs"], repr(privacy_view["errs"]))
+
         # Setup page from the static server: DOM only, JS errors expected (no /api).
         await browser.set_viewport(1280, 900)
         await browser.navigate(base + "/", wait=1.6)
@@ -435,6 +483,7 @@ async def browser_checks(base: str) -> None:
               historyKicker: (document.querySelector('#screen-history .mast-kicker')?.textContent || '').trim(),
               slogan: (document.querySelector('.mast-dek')?.textContent || '').trim(),
               about: document.querySelector('.brand-about a')?.getAttribute('href') || '',
+              privacy: document.querySelector('.privacy-chip')?.getAttribute('href') || '',
               h1: (document.querySelector('#screen-setup h1')?.textContent || '').trim(),
             }))()"""
         )
@@ -446,6 +495,7 @@ async def browser_checks(base: str) -> None:
         check("browser/setup-slogan", setup["slogan"] == SLOGAN, setup["slogan"])
         check("browser/setup-h1", setup["h1"] == DESCRIPTOR, setup["h1"])
         check("browser/setup-about", setup["about"] == "/brand.html", setup["about"])
+        check("browser/setup-privacy", setup["privacy"] == "/privacy.html", setup["privacy"])
         sound = await browser.evaluate(
             """(() => {
               const btn = document.getElementById('btn-sound');
@@ -480,7 +530,7 @@ def main() -> int:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        for path in ("/", "/brand.html", "/share.html", "/favicon.ico", "/favicon-20261112.ico", "/icon-192.png", "/icon-512.png", "/assets/brand/logo-40.webp", "/assets/brand/logo-96.webp", "/assets/brand/manifest.json"):
+        for path in ("/", "/brand.html", "/share.html", "/privacy.html", "/favicon.ico", "/favicon-20261112.ico", "/icon-192.png", "/icon-512.png", "/assets/brand/logo-40.webp", "/assets/brand/logo-96.webp", "/assets/brand/manifest.json"):
             status, body = http_get(base, path)
             check(f"http::{path}", status == 200 and len(body) > 100, f"{len(body)} bytes")
         asyncio.run(browser_checks(base))

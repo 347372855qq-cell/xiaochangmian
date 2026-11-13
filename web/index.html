@@ -40,6 +40,7 @@
           <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
           <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
           <button class="chip-btn" id="btn-settings">模型设置</button>
+          <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
           <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
           <span class="badge off" id="llm-badge">未配置</span>
         </div>
@@ -270,6 +271,7 @@
       <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
       <label class="field"><span>模型名</span><input id="set-model" type="text" list="model-list" /><datalist id="model-list"></datalist></label>
       <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+      <p class="fine" id="set-key-privacy">Key 只保存在本机设置文件，不写日志；只作为请求凭证发送给你填写的 API 厂商。</p>
       <p class="fine" id="set-key-hint"></p>
       <div class="drawer-actions">
         <button class="ghost-btn" id="btn-test-llm">测试连接</button>

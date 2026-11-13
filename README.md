@@ -139,6 +139,7 @@ tests/          端到端与校验测试
 ## 隐私与数据安全
 
 - 无账号、无云端数据库。API Key 存在本机 `data/settings.json`；会话和题库存在本机 SQLite（`data/youpu.db`，旧 `mirror.db` 首次启动自动备份迁移）。
+- 完整隐私说明：[web/privacy.html](web/privacy.html)（产品内也可从首页「隐私」进入）。
 - 录音只在本机转写（本机 Whisper），不上传、不落盘；回答文字会发给你自己配置的模型服务，用来追问和评分。
 - 每次保存配置都会保留上一版 `profile.json.bak` / `settings.json.bak`；如果 profile 丢失或损坏，会从备份或最近一场会话恢复。
 - 页面启动时如果本地服务正好在重启，会显示「配置加载失败，自动重试」，**不会把空表单当成已加载配置**；重试成功后自动回填。

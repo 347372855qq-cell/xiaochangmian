@@ -9,7 +9,7 @@
 | [product-review-v1.md](product-review-v1.md) | 产品经理视角审计：ICP、JTBD、核心循环、指标、研究、RICE、90 天路线 | 2026-11-13 已建立 |
 | [delivery-plan.md](delivery-plan.md) | 未来几天的滚动推进计划、每日推送格式、今天从哪开始 | 2026-11-13 生效，每日调整 |
 | [prd/README.md](prd/README.md) | PRD 门禁、三级 PRD、状态流转、模板 | 2026-11-13 起强制 |
-| [prd/PRD-001-privacy-page.md](prd/PRD-001-privacy-page.md) | 首页隐私入口与独立隐私页的范围定义 | Draft，等待确认 |
+| [prd/PRD-001-privacy-page.md](prd/PRD-001-privacy-page.md) | 首页隐私入口与独立隐私页的范围定义 | **Done**，已验收 |
 
 ## 当前最重要的三个判断
 

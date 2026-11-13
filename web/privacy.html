@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>隐私说明 · 有谱</title>
+<script>document.documentElement.classList.add("js");</script>
+<meta name="description" content="有谱没有云端服务器。录音、转写和记录在本机完成；离开本机的内容只用于调用你填写的 API 厂商与微软朗读服务。" />
+<meta name="theme-color" content="#f3efe7" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
+<link rel="stylesheet" href="/share.css" />
+</head>
+<body class="brand-page">
+<main class="page" id="page">
+  <header class="masthead brand-hero privacy-hero">
+    <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" srcset="/assets/brand/logo-96.webp 96w, /assets/brand/logo-192.webp 192w" sizes="132px" width="132" height="132" alt="有谱" /></div>
+    <div class="mast-kicker">YOUPU · 隐私说明</div>
+    <h1>隐私，说明白</h1>
+    <p class="dek brand-slogan">录音留在本机；需要联网的，只有你主动选择的服务。</p>
+    <div class="mast-rule" aria-hidden="true"></div>
+  </header>
+
+  <section class="brand-intro" id="positioning">
+    <p class="lede">有谱没有云端服务器。我们也不收集你的信息：没有账号、没有遥测、没有广告、没有数据交易。</p>
+    <p class="support">所有离开本机的内容，都是为了调用你主动选择的服务；其余全部由这台电脑完成。下面把这套边界写清楚，你可以自己核对。</p>
+  </section>
+
+  <section class="section" id="local">
+    <div class="section-head">
+      <span class="section-index">01</span>
+      <h2>只在本机发生的事</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>录音只在本机转写，不上传。</b>
+          <p>本机 Whisper 直接在你的 CPU 上把语音转成文字；录音只在内存里处理，转写后丢弃，不落盘，也没有云端转写兜底。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>面试记录、题库和复盘存在本机 SQLite。</b>
+          <p>数据在 <code>data/youpu.db</code>。不用注册，也没有云端账号；删掉本地数据目录就删掉了。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>Key 和设置保存在本机。</b>
+          <p>当前版本保存在 <code>data/settings.json</code>，不会写入日志；只在测试连接或面试请求时，作为请求凭证发给你填写的 API 厂商。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>页面和后台只在本地通信。</b>
+          <p>应用会在这台电脑上启动一个只监听 <code>127.0.0.1</code> 的本地进程，用于浏览器页面和本机后台通信，不对局域网或公网开放。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="remote">
+    <div class="section-head">
+      <span class="section-index">02</span>
+      <h2>会离开本机的事</h2>
+    </div>
+    <p class="lede">只有下面三类；没有第四类，也没有“有谱自己”的中转。</p>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>你填写的 API 厂商。</b>
+          <p>面试文字、JD/背景、回答和复盘请求会发给你自己配置的模型服务，用来出题、追问和评分；API Key 仅作为请求凭证。具体处理方式适用该厂商的隐私政策。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>微软朗读服务（Edge TTS）。</b>
+          <p>面试官台词会发到微软朗读服务在线合成语音；不包含你的录音。合成结果会缓存在本机，重复台词优先使用缓存。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>本地语音模型的下载。</b>
+          <p>首次安装本机 Whisper 模型时，会从 Hugging Face 下载模型文件；下载完成后，转写在本机运行。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="not-collect">
+    <div class="section-head">
+      <span class="section-index">03</span>
+      <h2>有谱不做什么</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">不收集</span>
+        <div>
+          <b>不建账号、不做遥测、不接广告。</b>
+          <p>没有用户画像、没有行为分析 SDK、没有数据交易；不使用第三方统计脚本。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">不上传</span>
+        <div>
+          <b>不把录音或逐字稿存到云端。</b>
+          <p>你的录音不会成为云端训练数据，也不会被有谱上传或转卖。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">不记录</span>
+        <div>
+          <b>不把 API Key 写进日志。</b>
+          <p>本地日志只保留运行状态和错误信息；不要把自己的 Key 粘贴到公开 Issue 或截图里。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="key">
+    <div class="section-head">
+      <span class="section-index">04</span>
+      <h2>API Key 怎么保管</h2>
+    </div>
+    <p class="lede">Key 是你和 API 厂商之间的付费凭证，不是有谱账号。</p>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>只保存在本机设置文件。</b>
+          <p>当前版本保存在 <code>data/settings.json</code>；不会上传到有谱服务器（有谱没有云端服务器），也不会写进日志。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">请求</span>
+        <div>
+          <b>只作为请求凭证发给你填写的 API 厂商。</b>
+          <p>没有第三方中转。你可以随时在设置中删除 Key；删除后需要重新填写才能继续使用模型能力。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag note">建议</span>
+        <div>
+          <b>用专用 Key，先充小额，设好额度。</b>
+          <p>不要把公司 Key 或主账号 Key 交给任何陌生工具；在 API 厂商后台设置消费限额，随时可以吊销。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="delete">
+    <div class="section-head">
+      <span class="section-index">05</span>
+      <h2>怎么删除本机数据</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">删除</span>
+        <div>
+          <b>关闭应用后，删除本机的 <code>data/</code> 目录。</b>
+          <p>这会删除面试记录、设置、API Key 和本地缓存；删除后不可恢复。想保留复盘时，先导出或备份需要的内容。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">删除</span>
+        <div>
+          <b>API Key 也可以在设置里直接清除。</b>
+          <p>清除后不会影响本机历史记录；两者分开管理。</p>
+        </div>
+      </li>
+    </ul>
+    <p class="privacy-footnote">最后更新：2026-11-13。未来如果加入云端题库/反馈服务，会在启用前单独说明并让你选择是否开启；本地模式保持可用。</p>
+  </section>
+
+  <footer class="page-foot">
+    <span>有谱 YOUPU</span>
+    <span>本地优先 · 无需账号 · <a href="/">回到开始页</a> · <a href="/brand.html">关于有谱</a></span>
+  </footer>
+</main>
+<script src="/brand.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # PRD-001：首页隐私入口与独立隐私页
 
-状态：**Draft，等待确认**  
+状态：**Done（2026-11-13）**
 日期：2026-11-13  
 负责人：待定  
 关联：[idea-ledger.md](../idea-ledger.md)、[PRD 流程](README.md)
@@ -186,7 +186,16 @@ JTBD：当我要把 API Key 填进一个陌生工具时，我想快速确认我�
 
 ## 14. 批准记录
 
-- [ ] 用户确认范围
-- [ ] 确认入口位置
-- [ ] 确认隐私页独立
-- [ ] 进入实现
+- [x] 用户确认范围（2026-11-13）
+- [x] 入口位置：顶部按钮栏
+- [x] 隐私页：独立页面
+- [x] 进入实现
+
+
+## 15. 实现记录 / 验收证据
+
+- 新增：`web/privacy.html`、`web/style.css`（隐私入口样式）、`web/share.css`（隐私页版式）、`docs/shots/privacy.png`。
+- 修改：`web/index.html`（顶部「隐私」入口 + API Key 微文案）、`web/brand.html`（页脚隐私入口）、`tests/test_ui_brand.py`。
+- 自动化：`tests/test_ui_brand.py` **187/187**；`tests/test_ui_asr.py` **63/63**；`tests/regression.py` **28/28**；`tests/e2e.py` **29/29**。
+- 手动：1920×1080 打开 `/privacy.html`，无横向溢出、无 JS 错误；入口路径 `/privacy.html`。
+- 结论：范围内验收通过；未引入服务器、埋点、DPAPI、安装包或面试主链路改动。
