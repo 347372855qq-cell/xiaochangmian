@@ -69,6 +69,54 @@ class LLM:
             return self.base_url
         return self.base_url + "/chat/completions"
 
+    def _models_url(self) -> str:
+        base = self.base_url
+        if base.endswith("/chat/completions"):
+            base = base[: -len("/chat/completions")]
+        return base.rstrip("/") + "/models"
+
+    async def list_models(self) -> list[str]:
+        """Best-effort model discovery for OpenAI-compatible providers.
+
+        We intentionally return only model ids and never persist them. Some
+        custom endpoints do not implement /models; callers must keep a preset
+        fallback and must not treat this failure as "invalid key".
+        """
+        if not self.enabled:
+            raise LLMError("LLM not configured")
+        self._validate()
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                resp = await client.get(self._models_url(), headers=headers)
+        except httpx.HTTPError as exc:
+            raise LLMError(f"模型列表网络错误: {exc}") from exc
+        if resp.status_code >= 400:
+            raise LLMError(f"模型列表接口 {resp.status_code}: {resp.text[:200]}")
+        try:
+            data = resp.json()
+            items = data.get("data") if isinstance(data, dict) else data
+        except (TypeError, ValueError) as exc:
+            raise LLMError(f"模型列表返回格式异常: {resp.text[:200]}") from exc
+        if not isinstance(items, list):
+            raise LLMError("模型列表返回格式异常")
+        models: list[str] = []
+        seen: set[str] = set()
+        for item in items:
+            if isinstance(item, str):
+                name = item
+            elif isinstance(item, dict):
+                name = item.get("id") or item.get("name")
+            else:
+                name = None
+            name = str(name).strip() if name else ""
+            if name and name not in seen:
+                seen.add(name)
+                models.append(name)
+            if len(models) >= 200:
+                break
+        return models
+
     def _payload(self, system: str, user: str, temperature: float, max_tokens: int, json_mode: bool) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": self.model,

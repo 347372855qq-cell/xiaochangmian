@@ -27,6 +27,9 @@ body{
   z-index:20;transition:width .12s linear;
 }
 .page{max-width:900px;margin:0 auto;padding:64px 48px 72px}
+.page-back{display:inline-flex;align-items:center;gap:7px;margin:0 0 28px;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-decoration:none;border-bottom:1px solid transparent;padding-bottom:3px;transition:color .16s,border-color .16s}
+.page-back:hover{color:var(--accent);border-color:var(--accent)}
+.page-back:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .masthead{text-align:center;padding-top:8px}
 .masthead-logo img{width:40px;height:40px;display:block;margin:0 auto 10px;object-fit:contain;animation:logoIn .65s var(--ease) both}
 @keyframes logoIn{from{opacity:0;transform:translateY(4px) scale(.92) rotate(-2deg)}to{opacity:1;transform:none}}

@@ -67,6 +67,11 @@ PROVIDER_PRESETS = {
     "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini", "label": "OpenAI"},
     "custom": {"base_url": "", "model": "", "label": "自定义（OpenAI 兼容）"},
 }
+PROVIDER_MODELS = {
+    "deepseek": ["deepseek-flash", "deepseek-v4-pro"],
+    "openai": ["gpt-4o-mini", "gpt-4.1-mini"],
+    "custom": [],
+}
 MODEL_SUGGESTIONS = ["deepseek-flash", "deepseek-v4-pro", "gpt-4o-mini", "gpt-4.1-mini"]
 PROFILE_PATH = DATA_DIR / "profile.json"
 
@@ -141,6 +146,7 @@ def public_settings() -> dict[str, Any]:
         },
         "tts": {"voice": s["tts"].get("voice", tts.DEFAULT_VOICE)},
         "providers": PROVIDER_PRESETS,
+        "provider_models": PROVIDER_MODELS,
         "model_suggestions": MODEL_SUGGESTIONS,
         "voices": {k: v["label"] for k, v in tts.VOICES.items()},
     }
@@ -243,22 +249,63 @@ async def test_llm(payload: dict[str, Any] | None = None) -> dict[str, Any]:
     base = (data.get("base_url") or saved.get("base_url") or "").strip()
     model = (data.get("model") or saved.get("model") or "").strip()
     key = (data.get("api_key") or saved.get("api_key") or "").strip()
+    provider = (data.get("provider") or saved.get("provider") or "").strip()
     err = key_error(key)
     if err:
-        return {"ok": False, "message": err}
+        return {"ok": False, "message": err, "models": [], "model_used": model, "provider": provider}
     if not key:
-        return {"ok": False, "message": "请先填写 API Key"}
+        return {"ok": False, "message": "请先填写 API Key", "models": [], "model_used": model, "provider": provider}
     llm = LLM(base or "https://api.deepseek.com/v1", key, model or "deepseek-flash")
+    # Discover actual models before the chat test. This is best-effort: custom
+    # endpoints may not implement /models, and that must not be reported as an
+    # invalid key. The frontend keeps provider-scoped presets as fallback.
+    models: list[str] = []
+    models_error = ""
+    try:
+        models = await llm.list_models()
+    except LLMError as exc:
+        models_error = str(exc)
+    except Exception as exc:  # noqa: BLE001
+        models_error = f"模型列表获取失败：{exc}"
+    if not model and models:
+        model = models[0]
+    if not model:
+        model = "deepseek-flash"
+    llm.model = model
     try:
         t0 = time.time()
-        reply = await llm.chat("你是一个测试助手。", "只回复两个字：成功", max_tokens=10)
-        return {"ok": True, "message": f"连接成功（{(time.time() - t0) * 1000:.0f}ms）"}
+        await llm.chat("你是一个测试助手。", "只回复两个字：成功", max_tokens=10)
+        return {
+            "ok": True,
+            "message": f"连接成功（{(time.time() - t0) * 1000:.0f}ms）",
+            "models": models,
+            "model_used": model,
+            "models_error": models_error or None,
+            "provider": provider,
+            "base_url": base,
+        }
     except LLMError as exc:
         logger.warning("LLM test failed: %s", exc)
-        return {"ok": False, "message": str(exc)}
+        return {
+            "ok": False,
+            "message": str(exc),
+            "models": models,
+            "model_used": model,
+            "models_error": models_error or None,
+            "provider": provider,
+            "base_url": base,
+        }
     except Exception as exc:  # noqa: BLE001
         logger.exception("LLM test error")
-        return {"ok": False, "message": f"测试失败：{exc}"}
+        return {
+            "ok": False,
+            "message": f"测试失败：{exc}",
+            "models": models,
+            "model_used": model,
+            "models_error": models_error or None,
+            "provider": provider,
+            "base_url": base,
+        }
 
 
 @app.post("/api/client-log")

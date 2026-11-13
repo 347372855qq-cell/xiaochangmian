@@ -267,9 +267,6 @@
   <aside class="drawer" id="drawer-settings" aria-label="模型设置">
     <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body">
-      <label class="field"><span>模型</span><select id="set-provider"></select></label>
-      <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
-      <label class="field"><span>模型名</span><input id="set-model" type="text" list="model-list" /><datalist id="model-list"></datalist></label>
       <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
       <p class="fine" id="set-key-privacy">Key 只保存在本机设置文件，不写日志；只作为请求凭证发送给你填写的 API 厂商。</p>
       <p class="fine" id="set-key-hint"></p>
@@ -278,6 +275,14 @@
         <button class="primary-btn small" id="btn-save-settings">保存</button>
       </div>
       <p class="fine" id="set-test-result"></p>
+      <div class="settings-divider" aria-hidden="true"></div>
+      <label class="field"><span>模型（Provider）</span><select id="set-provider"></select></label>
+      <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
+      <label class="field"><span>模型名</span>
+        <select id="set-model"></select>
+        <input id="set-model-custom" type="text" placeholder="输入自定义模型名" hidden />
+      </label>
+      <p class="fine">测试成功后会尝试获取当前厂商的模型列表；获取不到时使用预设模型，可手动选择「自定义模型名」。</p>
       <p class="fine">Key 只保存在本机。DeepSeek 申请：platform.deepseek.com → API Keys。测试连接使用当前填写内容（不必先保存）。</p>
       <p class="fine">费用参考：DeepSeek 充值 ¥10，按每场约 ¥0.2–0.5 计，约可练 20–40 场。</p>
     </div>

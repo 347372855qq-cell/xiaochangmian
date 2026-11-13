@@ -171,6 +171,56 @@ async def main() -> int:
         settings_open = await browser.evaluate("document.getElementById('drawer-settings').classList.contains('on')")
         settings_fields = await browser.evaluate("!!document.getElementById('set-base') && !!document.getElementById('set-key')")
         check("ui/settings-drawer", settings_open and settings_fields)
+        settings_layout = await browser.evaluate(
+            """(() => {
+              const labels = Array.from(document.querySelectorAll('#drawer-settings .field > span')).map(e => e.textContent.trim());
+              const before = document.getElementById('set-model').value;
+              const change = (id, value) => {
+                const el = document.getElementById(id);
+                el.value = value;
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+              };
+              change('set-provider', 'openai');
+              const openai = {
+                base: document.getElementById('set-base').value,
+                model: document.getElementById('set-model').value,
+                options: Array.from(document.querySelectorAll('#set-model option')).map(o => o.textContent),
+              };
+              change('set-provider', 'deepseek');
+              const deepseek = {
+                base: document.getElementById('set-base').value,
+                model: document.getElementById('set-model').value,
+                options: Array.from(document.querySelectorAll('#set-model option')).map(o => o.textContent),
+              };
+              const modelSelect = document.getElementById('set-model');
+              modelSelect.value = '__custom__';
+              modelSelect.dispatchEvent(new Event('change', {bubbles: true}));
+              return {
+                labels, before, openai, deepseek,
+                customVisible: document.getElementById('set-model-custom').hidden === false,
+                errs: window.__errs.slice(),
+              };
+            })()"""
+        )
+        check(
+            "ui/settings-api-first",
+            settings_layout["labels"][:1] == ["API Key *"],
+            str(settings_layout["labels"]),
+        )
+        check(
+            "ui/settings-provider-scoped-models",
+            "gpt-4o-mini" in settings_layout["openai"]["options"]
+            and not any(m.startswith("deepseek") for m in settings_layout["openai"]["options"])
+            and any(m.startswith("deepseek") for m in settings_layout["deepseek"]["options"])
+            and not any(m.startswith("gpt") for m in settings_layout["deepseek"]["options"]),
+            json.dumps({"openai": settings_layout["openai"], "deepseek": settings_layout["deepseek"]}, ensure_ascii=False),
+        )
+        check(
+            "ui/settings-model-custom",
+            settings_layout["customVisible"] is True,
+            f'customVisible={settings_layout["customVisible"]}',
+        )
+        check("ui/settings-no-js-errors", not settings_layout["errs"], repr(settings_layout["errs"]))
         await browser.evaluate("document.querySelector('#drawer-settings [data-close]').click()")
         await asyncio.sleep(0.3)
         await browser.evaluate("document.getElementById('btn-bank').click()")

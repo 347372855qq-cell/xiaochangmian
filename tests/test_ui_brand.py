@@ -240,10 +240,29 @@ def static_checks() -> None:
         and "Key 只保存在本机设置文件" in index
         and "API 厂商" in index,
     )
+    check(
+        "index/settings-api-first",
+        index.find('id="set-key"') < index.find('id="btn-test-llm"') < index.find('id="set-provider"'),
+        "API Key and test/save must precede provider/model fields",
+    )
+    check(
+        "index/settings-model-select",
+        '<select id="set-model"></select>' in index
+        and 'id="set-model-custom"' in index
+        and 'id="model-list"' not in index,
+        "provider-scoped select + custom input",
+    )
 
     # --- privacy page ---
     check("privacy/title", "<title>隐私说明 · 有谱</title>" in privacy_page)
     check("privacy/h1", "<h1>隐私，说明白</h1>" in privacy_page)
+    check(
+        "privacy/lead",
+        '<p class="lede">有谱没有云端服务器，我们也不收集你的信息；所有离开本机的内容，都是为了调用必要的服务。</p>'
+        in privacy_page,
+    )
+    check("privacy/no-kicker", "YOUPU · 隐私说明" not in privacy_page)
+    check("privacy/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in privacy_page)
     check("privacy/no-cloud-server", "有谱没有云端服务器" in privacy_page)
     check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
     check(
@@ -257,6 +276,8 @@ def static_checks() -> None:
         "privacy copy must stay local-first, not absolute",
     )
     check("privacy/last-updated", "最后更新：2026-11-13" in privacy_page)
+    check("brand/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in brand)
+    check("share/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in share)
 
     # --- share page ---
     check("share/title", f"<title>{SHARE_TITLE}</title>" in share)
@@ -458,6 +479,7 @@ async def browser_checks(base: str) -> None:
               local: document.querySelectorAll('#local .claim').length,
               remote: document.querySelectorAll('#remote .claim').length,
               back: document.querySelector('.page-foot a[href="/"]')?.getAttribute('href') || '',
+              backTop: document.querySelector('.page-back')?.getAttribute('href') || '',
               nestedLinks: Array.from(document.querySelectorAll('.page-foot a')).map(a => a.getAttribute('href')),
               overflow: document.documentElement.scrollWidth - window.innerWidth,
               errs: window.__errs.slice(),
@@ -468,6 +490,7 @@ async def browser_checks(base: str) -> None:
         check("browser/privacy-local-flow", privacy_view["local"] >= 3, str(privacy_view["local"]))
         check("browser/privacy-remote-flow", privacy_view["remote"] >= 2, str(privacy_view["remote"]))
         check("browser/privacy-return", "/" in privacy_view["nestedLinks"], str(privacy_view["nestedLinks"]))
+        check("browser/privacy-top-back", privacy_view["backTop"] == "/", privacy_view["backTop"])
         check("browser/privacy-no-overflow", privacy_view["overflow"] <= 1, f"{privacy_view['overflow']}px")
         check("browser/privacy-no-js-errors", not privacy_view["errs"], repr(privacy_view["errs"]))
 
@@ -496,6 +519,17 @@ async def browser_checks(base: str) -> None:
         check("browser/setup-h1", setup["h1"] == DESCRIPTOR, setup["h1"])
         check("browser/setup-about", setup["about"] == "/brand.html", setup["about"])
         check("browser/setup-privacy", setup["privacy"] == "/privacy.html", setup["privacy"])
+        chip_sizes = await browser.evaluate(
+            """(() => Array.from(document.querySelectorAll('.topbar-actions .chip-btn')).map(e => {
+              const r = e.getBoundingClientRect();
+              return {tag: e.tagName, text: e.textContent.trim(), h: r.height, top: r.top};
+            }).filter(c => c.h > 0))()"""
+        )
+        check(
+            "browser/topbar-chip-heights",
+            len(chip_sizes) >= 3 and max(c["h"] for c in chip_sizes) - min(c["h"] for c in chip_sizes) <= 1,
+            str(chip_sizes),
+        )
         sound = await browser.evaluate(
             """(() => {
               const btn = document.getElementById('btn-sound');

@@ -120,6 +120,15 @@ class MockLLM:
             def log_message(self, *args):  # silence
                 pass
 
+            def do_GET(self):
+                if not self.path.rstrip("/").endswith("/models"):
+                    self._send(404, {"error": {"message": "not found"}})
+                    return
+                if outer.mode == "auth401":
+                    self._send(401, {"error": {"message": "Authentication Fails"}})
+                    return
+                self._send(200, {"data": [{"id": "mock-model"}, {"id": "mock-alt"}]})
+
             def do_POST(self):
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b"{}"

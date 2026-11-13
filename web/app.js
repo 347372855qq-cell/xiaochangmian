@@ -90,6 +90,7 @@
 
   const S = {
     settings: null,
+    modelCatalog: {},
     ws: null,
     queue: [],
     playing: false,
@@ -1095,17 +1096,10 @@
     });
     sel.value = s.llm.provider || "deepseek";
     $("set-base").value = s.llm.base_url || "";
-    $("set-model").value = s.llm.model || "";
+    renderModelOptions(sel.value, s.llm.model || "", S.modelCatalog[sel.value] || []);
     $("set-key").value = "";
     $("set-key-hint").textContent = s.llm.has_key ? `已保存 ${s.llm.key_hint}` : "必填";
-
-    const list = $("model-list");
-    list.innerHTML = "";
-    (s.model_suggestions || []).forEach((m) => {
-      const o = document.createElement("option");
-      o.value = m;
-      list.appendChild(o);
-    });
+    $("set-test-result").textContent = "";
 
     const voice = $("f-voice");
     const voices = (s.voices && Object.keys(s.voices).length) ? s.voices : FALLBACK_VOICES;
@@ -1122,6 +1116,60 @@
     if (sys) sys.innerHTML = s.llm.has_key ? "模型：<b>已配置</b>" : "模型：<b class='off'>未配置</b>";
   }
 
+  function providerModelPresets(provider) {
+    const mapping = (S.settings && S.settings.provider_models) || {};
+    if (Array.isArray(mapping[provider])) return mapping[provider].slice();
+    // Backward-compatible fallback for an older server payload: only expose
+    // the models that belong to the selected provider, never a mixed list.
+    const all = (S.settings && S.settings.model_suggestions) || [];
+    if (provider === "deepseek") return all.filter((m) => String(m).startsWith("deepseek"));
+    if (provider === "openai") return all.filter((m) => String(m).startsWith("gpt"));
+    return [];
+  }
+
+  function selectedModelValue() {
+    const sel = $("set-model");
+    if (!sel) return "";
+    if (sel.value === "__custom__") return ($("set-model-custom").value || "").trim();
+    return sel.value || "";
+  }
+
+  function renderModelOptions(provider, selected, extraModels = []) {
+    const sel = $("set-model");
+    const custom = $("set-model-custom");
+    if (!sel || !custom) return;
+    const presets = providerModelPresets(provider);
+    const discovered = Array.isArray(extraModels) ? extraModels : (S.modelCatalog[provider] || []);
+    const models = [];
+    [...presets, ...discovered].forEach((name) => {
+      const value = String(name || "").trim();
+      if (value && !models.includes(value)) models.push(value);
+    });
+    let wanted = String(selected || "").trim();
+    if (!wanted) wanted = models[0] || "";
+    const isCustom = !!wanted && !models.includes(wanted);
+    sel.innerHTML = "";
+    models.forEach((name) => {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name;
+      sel.appendChild(o);
+    });
+    const customOption = document.createElement("option");
+    customOption.value = "__custom__";
+    customOption.textContent = "自定义模型名…";
+    sel.appendChild(customOption);
+    if (isCustom || !models.length) {
+      sel.value = "__custom__";
+      custom.hidden = false;
+      custom.value = wanted;
+    } else {
+      sel.value = wanted;
+      custom.hidden = true;
+      custom.value = "";
+    }
+  }
+
   async function saveSettings() {
     const key = $("set-key").value.trim();
     if (key && (!/^[\x21-\x7e]+$/.test(key) || key.length < 16)) {
@@ -1132,7 +1180,7 @@
       llm: {
         provider: $("set-provider").value,
         base_url: $("set-base").value.trim(),
-        model: $("set-model").value.trim(),
+        model: selectedModelValue(),
       },
       tts: { voice: $("f-voice").value },
     };
@@ -1170,7 +1218,7 @@
       llm: {
         provider: $("set-provider").value,
         base_url: $("set-base").value.trim(),
-        model: $("set-model").value.trim(),
+        model: selectedModelValue(),
       },
     };
     if (key) payload.llm.api_key = key;
@@ -1180,8 +1228,22 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })).json();
+      if (Array.isArray(data.models) && data.models.length) {
+        S.modelCatalog[$("set-provider").value] = data.models.slice();
+        renderModelOptions(
+          $("set-provider").value,
+          data.model_used || selectedModelValue(),
+          data.models
+        );
+      }
       $("set-test-result").textContent = data.message;
-      if (data.ok && key) {
+      if (!data.ok) {
+        if (data.models_error && !(data.models || []).length) {
+          $("set-test-result").textContent += "（未获取到模型列表，使用当前厂商预设模型）";
+        }
+        return;
+      }
+      if (key) {
         // 测试通过顺手保存，省一步
         await saveSettings();
         $("set-test-result").textContent = "连接成功，已保存";
@@ -3895,11 +3957,25 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-save-settings").onclick = saveSettings;
     $("btn-test-llm").onclick = testLLM;
     $("set-provider").onchange = () => {
-      const p = (S.settings.providers || {})[$("set-provider").value];
+      const provider = $("set-provider").value;
+      const p = (S.settings.providers || {})[provider];
       if (p) {
         if (p.base_url) $("set-base").value = p.base_url;
-        if (p.model) $("set-model").value = p.model;
+        renderModelOptions(provider, p.model || "", S.modelCatalog[provider] || []);
       }
+      $("set-test-result").textContent = "";
+    };
+    $("set-model").onchange = () => {
+      const custom = $("set-model-custom");
+      const isCustom = $("set-model").value === "__custom__";
+      custom.hidden = !isCustom;
+      if (isCustom) {
+        custom.value = "";
+        custom.focus();
+      } else {
+        custom.value = "";
+      }
+      $("set-test-result").textContent = "";
     };
     $("btn-hangup").onclick = hangup;
     $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });

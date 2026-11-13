@@ -56,8 +56,13 @@ code{font-family:var(--mono);font-size:12px;background:var(--paper-2);padding:1p
 .chip-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule-2);background:transparent;color:var(--muted);border-radius:2px;padding:6px 10px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;transition:.16s}
 .chip-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(163,63,47,.04)}
 .chip-btn:active{transform:translateY(1px)}
+.topbar-actions .chip-btn,
+.topbar-actions a.chip-btn{height:25px;box-sizing:border-box;padding:0 10px;line-height:1;justify-content:center;white-space:nowrap}
+.topbar-actions .sound-toggle{height:25px;box-sizing:border-box;padding:0 8px;line-height:1}
 a.chip-btn{text-decoration:none}
 .privacy-chip{white-space:nowrap}
+.settings-divider{height:1px;background:var(--rule);margin:18px 0}
+#set-model-custom{margin-top:8px}
 .badge{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--green);border:1px solid rgba(95,122,91,.5);background:rgba(95,122,91,.08);padding:4px 7px;border-radius:2px;cursor:pointer}
 .badge.off{color:var(--accent);border-color:rgba(163,63,47,.5);background:rgba(163,63,47,.06)}
 

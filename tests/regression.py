@@ -322,7 +322,9 @@ async def test_configure_mock(mock: MockLLM) -> None:
     assert status == 200 and data["llm"]["has_key"] is True, data
     status, data = http("POST", "/api/settings/test", {})
     assert data["ok"] is True, data
+    assert "mock-model" in data.get("models", []), data
     ok("settings/mock-llm-connected", data["message"])
+    ok("settings/models-discovered", ", ".join(data.get("models", [])))
 
 
 async def test_prewarm_plan(mock: MockLLM) -> None:

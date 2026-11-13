@@ -1,8 +1,8 @@
 # PRD-002：顶部栏一致性、返回导航、模型设置重构与隐私文案调整
 
-状态：**Draft，等待确认**  
-日期：2026-11-14  
-负责人：待定  
+状态：**Implemented，待用户手测（2026-11-14）**
+日期：2026-11-14
+负责人：待定
 关联：[PRD-001](PRD-001-privacy-page.md)、[PRD 流程](README.md)
 
 ## 1. 一句话说明
@@ -324,7 +324,20 @@ POST /api/settings/models
 
 ## 14. 批准记录
 
-- [ ] 用户确认范围
-- [ ] 确认 API Key 自动匹配边界
-- [ ] 确认模型下拉交互
-- [ ] 进入实现
+- [x] 用户确认范围（2026-11-14）
+- [x] 确认 API Key 自动匹配边界：不靠 Key 猜厂商；Provider 预设 + `/models` 发现
+- [x] 确认模型下拉交互：按 Provider 隔离 + 自定义
+- [x] 进入实现
+
+## 15. 实现记录 / 验收证据
+
+- 顶部栏：统一 chip 外高 25px；实测隐私链接和按钮高度一致，基线一致。
+- 返回：`privacy.html` / `brand.html` / `share.html` 顶部新增「← 返回有谱」，目标 `/`。
+- 模型设置重排：API Key → 隐私提示 → 已保存提示 → 测试/保存 → 分隔线 → Provider → Base URL → 模型名。
+- 模型下拉：按 Provider 隔离；DeepSeek 不出现 gpt，OpenAI 不出现 deepseek；支持「自定义模型名…」。
+- 后端 `app/llm.py` 新增 best-effort `/models` 获取；`/api/settings/test` 返回实际模型列表，失败不判 Key 无效。
+- 隐私页：删除 kicker；首段改为用户给定文案；其余段落保留。
+- 自动化：`test_ui_brand.py` **196/196**；`tests/e2e.py` **33/33**；`tests/regression.py` **29/29**；`tests/test_ui_asr.py` **63/63**；后端/评分/历史测试通过。
+- 实际 DeepSeek 设置页测试：连接成功，返回 `deepseek-flash` / `deepseek-v4-pro`；模型列表只含当前 Provider。
+- 手动：隐私页 1920×1080 无横向溢出、无 JS 错误；顶部按钮高度 25px。
+- 结论：范围内实现完成；用户按「本轮你应该测什么」手测后再改 Done。
