@@ -261,6 +261,11 @@ def static_checks() -> None:
         '<p class="lede">有谱没有云端服务器，我们也不收集你的信息；所有离开本机的内容，都是为了调用必要的服务。</p>'
         in privacy_page,
     )
+    check("privacy/dek", "录音留在本机；需要联网的，只有必要的服务。" in privacy_page)
+    check(
+        "privacy/support-removed",
+        'class="support"' not in privacy_page and "下面把这套边界写清楚" not in privacy_page,
+    )
     check("privacy/no-kicker", "YOUPU · 隐私说明" not in privacy_page)
     check("privacy/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in privacy_page)
     check("privacy/no-cloud-server", "有谱没有云端服务器" in privacy_page)
@@ -476,6 +481,14 @@ async def browser_checks(base: str) -> None:
             """(() => ({
               title: document.title,
               h1: (document.querySelector('h1')?.textContent || '').trim(),
+              dek: (document.querySelector('.privacy-hero .dek')?.textContent || '').trim(),
+              leadLines: (() => {
+                const el = document.querySelector('#positioning .lede');
+                if (!el) return 0;
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                return range.getClientRects().length;
+              })(),
               local: document.querySelectorAll('#local .claim').length,
               remote: document.querySelectorAll('#remote .claim').length,
               back: document.querySelector('.page-foot a[href="/"]')?.getAttribute('href') || '',
@@ -487,6 +500,12 @@ async def browser_checks(base: str) -> None:
         )
         check("browser/privacy-title", privacy_view["title"] == "隐私说明 · 有谱", privacy_view["title"])
         check("browser/privacy-h1", privacy_view["h1"] == "隐私，说明白", privacy_view["h1"])
+        check(
+            "browser/privacy-dek",
+            privacy_view["dek"] == "录音留在本机；需要联网的，只有必要的服务。",
+            privacy_view["dek"],
+        )
+        check("browser/privacy-lead-one-line", privacy_view["leadLines"] == 1, str(privacy_view["leadLines"]))
         check("browser/privacy-local-flow", privacy_view["local"] >= 3, str(privacy_view["local"]))
         check("browser/privacy-remote-flow", privacy_view["remote"] >= 2, str(privacy_view["remote"]))
         check("browser/privacy-return", "/" in privacy_view["nestedLinks"], str(privacy_view["nestedLinks"]))

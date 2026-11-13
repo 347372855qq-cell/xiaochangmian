@@ -217,6 +217,8 @@ body{
 .brand-page .claim p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.9}
 .brand-page .disclaimer-box{display:flex;justify-content:space-between;gap:14px;margin-top:28px;padding-top:10px;border-top:1px solid var(--ink);font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted)}
 .brand-page .privacy-hero h1{font-size:clamp(48px,7.4vw,92px);letter-spacing:.04em}
+.brand-page .privacy-intro{padding:36px 0 8px}
+.brand-page .privacy-intro .lede{max-width:none;margin:0;font-size:18px;line-height:1.8;color:var(--ink);letter-spacing:.005em}
 .brand-page .privacy-flow{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 12px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
 .brand-page .privacy-lane{padding:20px 24px 22px 0}
 .brand-page .privacy-lane + .privacy-lane{border-left:1px solid var(--rule);padding:20px 0 22px 24px}
