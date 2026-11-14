@@ -224,11 +224,11 @@ JTBD：
 
 ## 15. 实现记录 / 验收证据
 
-- 新增 `/guide-api-key.html`：6 个步骤、官方 DeepSeek 入口、隐私入口、常见错误、其他厂商说明；
+- 新增 `/guide-api-key.html`：6 个步骤、官方 DeepSeek 入口、隐私入口、常见错误、其他厂商说明；首版按用户反馈压缩，删除 dek/导语和解释性长段，步骤只保留操作；
 - 设置页新增教程入口：有 Key 时显示 fallback 链接；无 Key 时显示可关闭提示卡，关闭后保留 fallback 链接；
 - 官方外链 `target="_blank"` + `rel="noopener noreferrer"`；
 - 教程不写具体价格/场次，不声称 Key 已加密；
-- 自动化：`tests/test_ui_brand.py` **222/222**；`tests/regression.py` **30/30**（含无 Key 教程提示）；`tests/e2e.py` **35/35**（含有 Key 时教程入口）；`tests/test_ui_asr.py` **63/63**；
+- 自动化：`tests/test_ui_brand.py` **224/224**；`tests/regression.py` **30/30**（含无 Key 教程提示）；`tests/e2e.py` **35/35**（含有 Key 时教程入口）；`tests/test_ui_asr.py` **63/63**；
 - 手动：教程 1280/1920 无横向溢出、无 JS 错误；无 Key 提示卡由 regression 真实浏览器路径验证；
 - 截图：`docs/shots/guide-api-key.png`；
 - 结论：范围内实现完成；用户按「本轮你应该测什么」手测后改 Done。

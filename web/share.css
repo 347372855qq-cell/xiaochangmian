@@ -219,7 +219,8 @@ body{
 .brand-page .privacy-hero h1{font-size:clamp(48px,7.4vw,92px);letter-spacing:.04em}
 .brand-page .privacy-intro{padding:36px 0 8px}
 .brand-page .privacy-intro .lede{max-width:none;margin:0;font-size:18px;line-height:1.8;color:var(--ink);letter-spacing:.005em}
-.brand-page .guide-hero h1{font-size:clamp(42px,6vw,72px);letter-spacing:.03em;line-height:1.12}
+.brand-page .guide-hero h1{font-size:clamp(38px,4.8vw,56px);letter-spacing:.03em;line-height:1.15}
+.brand-page .guide-hero .mast-kicker{text-transform:none;letter-spacing:.12em}
 .brand-page .guide-intro{padding:34px 0 8px}
 .brand-page .guide-intro .lede{font-size:19px;line-height:1.75;color:var(--ink);max-width:720px}
 .brand-page .guide-steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}

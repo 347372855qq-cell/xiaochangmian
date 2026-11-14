@@ -264,8 +264,10 @@ def static_checks() -> None:
     )
 
     # --- API Key guide ---
-    check("guide/title", "<title>3 分钟拿到 API Key · 有谱</title>" in guide_page)
+    check("guide/title", "<title>API Key 申请 · 有谱</title>" in guide_page)
     check("guide/h1", "<h1>3 分钟拿到 API Key</h1>" in guide_page)
+    check("guide/kicker", '<div class="mast-kicker">API Key 申请</div>' in guide_page)
+    check("guide/no-dek", 'class="dek' not in guide_page and 'guide-intro' not in guide_page)
     check("guide/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in guide_page)
     check("guide/step-count", guide_page.count('class="guide-step"') == 6)
     check("guide/official-link", 'href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer"' in guide_page)
@@ -273,9 +275,8 @@ def static_checks() -> None:
     check("guide/no-pricing", not any(t in guide_page for t in ("¥", "约可练", "20–40 场")))
     check(
         "guide/trust-claims",
-        "Key 保存在本机，不写日志" in guide_page
-        and "有谱没有云端服务器" in guide_page
-        and "请求不经过有谱中转" in guide_page,
+        "Key 只存本机，不写日志" in guide_page
+        and "请求从本机直连厂商，有谱不中转" in guide_page
     )
     check(
         "guide/no-absolute-claims",
@@ -564,7 +565,7 @@ async def browser_checks(base: str) -> None:
               errs: window.__errs.slice(),
             }))()"""
         )
-        check("browser/guide-title", guide_view["title"] == "3 分钟拿到 API Key · 有谱", guide_view["title"])
+        check("browser/guide-title", guide_view["title"] == "API Key 申请 · 有谱", guide_view["title"])
         check("browser/guide-h1", guide_view["h1"] == "3 分钟拿到 API Key", guide_view["h1"])
         check("browser/guide-steps", guide_view["steps"] == 6, str(guide_view["steps"]))
         check("browser/guide-back", guide_view["back"] == "/", guide_view["back"])
