@@ -1,6 +1,6 @@
 # PRD-003：API Key 教程与首次使用路径
 
-状态：**Implemented，待用户手测（2026-11-14）**
+状态：**Done（2026-11-14，用户确认）**
 日期：2026-11-14
 负责人：待定
 关联：[产品计划](../delivery-plan.md)、[隐私页 PRD-002](PRD-002-ui-consistency-settings.md)
@@ -232,3 +232,7 @@ JTBD：
 - 手动：教程 1280/1920 无横向溢出、无 JS 错误；无 Key 提示卡由 regression 真实浏览器路径验证；
 - 截图：`docs/shots/guide-api-key.png`；
 - 结论：范围内实现完成；用户按「本轮你应该测什么」手测后改 Done。
+
+## 16. 用户确认
+
+2026-11-14 用户确认“done”，本轮教程范围完成。

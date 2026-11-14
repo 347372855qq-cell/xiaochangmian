@@ -12,7 +12,8 @@
 | [prd/README.md](prd/README.md) | PRD 门禁、三级 PRD、状态流转、模板 | 2026-11-13 起强制 |
 | [prd/PRD-001-privacy-page.md](prd/PRD-001-privacy-page.md) | 首页隐私入口与独立隐私页的范围定义 | **Done（由 PRD-002 合并验收）** |
 | [prd/PRD-002-ui-consistency-settings.md](prd/PRD-002-ui-consistency-settings.md) | 顶部按钮一致性、返回导航、模型设置重构、隐私文案 | **Done** |
-| [prd/PRD-003-api-key-guide.md](prd/PRD-003-api-key-guide.md) | API Key 教程与首次使用路径 | **Implemented，待用户手测** |
+| [prd/PRD-003-api-key-guide.md](prd/PRD-003-api-key-guide.md) | API Key 教程与首次使用路径 | **Done** |
+| [prd/PRD-004-dpapi-key-encryption.md](prd/PRD-004-dpapi-key-encryption.md) | DPAPI 加密本机 API Key | **Draft，等待确认** |
 
 ## 当前最重要的三个判断
 

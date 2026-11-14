@@ -671,3 +671,10 @@ PRD-003 确认后，实现 API Key 教程与首次使用路径。目标不是“
 - [产品复盘](product-review-v1.md)
 - [PRD 流程](prd/README.md)
 - [每日计划](delivery-plan.md)
+
+### 2.15 PRD-003 关闭
+
+- 2026-11-14 用户确认“done”；
+- 教程页、设置入口、无 Key 提示完成；
+- 最新验收：品牌/UI 224/224、regression 30/30、E2E 35/35；
+- 下一项：PRD-004 API Key DPAPI 加密（待写/待确认）。
