@@ -90,6 +90,6 @@ Done（完成）
 | PRD-002 | 顶部栏一致性、返回导航、模型设置重构、隐私文案 | **Done** |
 | PRD-003 | API Key 教程与首次使用路径 | **Done** |
 | PRD-004 | 用 Windows DPAPI 加密本机 API Key | **Implemented，待用户手测** |
-| PRD-005 | 本地题库反馈闭环 | **Draft，等待确认** |
+| PRD-005 | 反馈闭环（本机标签 + 自由文本） | **Draft，等待确认** |
 
 后续示例：API Key 教程、DPAPI、本地题目反馈、反馈服务器——每个都要单独 PRD，不合并成“大而全”的需求。
