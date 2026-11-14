@@ -270,6 +270,15 @@
       <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
       <p class="fine" id="set-key-privacy">Key 只保存在本机设置文件，不写日志；只作为请求凭证发送给你填写的 API 厂商。</p>
       <p class="fine" id="set-key-hint"></p>
+      <div class="key-guide-callout" id="key-guide-callout" hidden>
+        <div class="key-guide-copy">
+          <b>还没有 API Key？</b>
+          <span>先看 3 分钟申请教程，再回来测试连接。</span>
+        </div>
+        <a class="ghost-btn" href="/guide-api-key.html">看教程</a>
+        <button class="key-guide-close" id="key-guide-close" type="button" aria-label="关闭教程提示" title="关闭">×</button>
+      </div>
+      <p class="fine key-guide-fallback" id="key-guide-fallback"><a href="/guide-api-key.html">第一次用？看 3 分钟申请教程 →</a></p>
       <div class="drawer-actions">
         <button class="ghost-btn" id="btn-test-llm">测试连接</button>
         <button class="primary-btn small" id="btn-save-settings">保存</button>

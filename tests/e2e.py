@@ -198,6 +198,9 @@ async def main() -> int:
               return {
                 labels, before, openai, deepseek,
                 customVisible: document.getElementById('set-model-custom').hidden === false,
+                guideHref: document.querySelector('#key-guide-fallback a')?.getAttribute('href') || '',
+                guideCalloutHidden: document.getElementById('key-guide-callout').hidden,
+                guideFallbackHidden: document.getElementById('key-guide-fallback').hidden,
                 errs: window.__errs.slice(),
               };
             })()"""
@@ -224,6 +227,13 @@ async def main() -> int:
             "ui/settings-model-custom",
             settings_layout["customVisible"] is True,
             f'customVisible={settings_layout["customVisible"]}',
+        )
+        check(
+            "ui/settings-guide-link",
+            settings_layout["guideHref"] == "/guide-api-key.html"
+            and settings_layout["guideCalloutHidden"] is True
+            and settings_layout["guideFallbackHidden"] is False,
+            f'guide={settings_layout["guideHref"]} callout={settings_layout["guideCalloutHidden"]} fallback={settings_layout["guideFallbackHidden"]}',
         )
         check("ui/settings-no-js-errors", not settings_layout["errs"], repr(settings_layout["errs"]))
         await browser.evaluate("document.querySelector('#drawer-settings [data-close]').click()")

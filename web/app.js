@@ -91,6 +91,7 @@
   const S = {
     settings: null,
     modelCatalog: {},
+    guideDismissed: false,
     ws: null,
     queue: [],
     playing: false,
@@ -1114,6 +1115,24 @@
 
     const sys = $("sys-llm");
     if (sys) sys.innerHTML = s.llm.has_key ? "模型：<b>已配置</b>" : "模型：<b class='off'>未配置</b>";
+    syncKeyGuide();
+  }
+
+  function syncKeyGuide() {
+    const callout = $("key-guide-callout");
+    const fallback = $("key-guide-fallback");
+    if (!callout || !fallback) return;
+    const hasKey = !!(S.settings && S.settings.llm && S.settings.llm.has_key);
+    if (hasKey) {
+      callout.hidden = true;
+      fallback.hidden = false;
+    } else if (S.guideDismissed) {
+      callout.hidden = true;
+      fallback.hidden = false;
+    } else {
+      callout.hidden = false;
+      fallback.hidden = true;
+    }
   }
 
   function providerModelPresets(provider) {
@@ -3977,6 +3996,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
       $("set-test-result").textContent = "";
     };
+    const guideClose = $("key-guide-close");
+    if (guideClose) {
+      guideClose.onclick = () => {
+        S.guideDismissed = true;
+        syncKeyGuide();
+      };
+    }
     $("btn-hangup").onclick = hangup;
     $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
     $("btn-finish").disabled = true;

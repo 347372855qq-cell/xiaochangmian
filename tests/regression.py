@@ -312,6 +312,40 @@ async def test_settings_test_no_key(mock: MockLLM) -> None:
     ok("settings/test-no-key", data["message"])
 
 
+async def test_ui_key_guide_no_key(mock: MockLLM) -> None:
+    """No-key path must expose the tutorial callout and keep a fallback link."""
+    browser = Browser()
+    await browser.start()
+    try:
+        await browser.navigate(SERVER.base + "/")
+        await asyncio.sleep(0.8)
+        await browser.evaluate("document.getElementById('btn-settings').click()")
+        await asyncio.sleep(0.4)
+        first = await browser.evaluate(
+            """(() => ({
+              calloutHidden: document.getElementById('key-guide-callout').hidden,
+              fallbackHidden: document.getElementById('key-guide-fallback').hidden,
+              link: document.querySelector('#key-guide-fallback a')?.getAttribute('href') || '',
+              calloutLink: document.querySelector('#key-guide-callout a')?.getAttribute('href') || '',
+            }))()"""
+        )
+        assert first["calloutHidden"] is False, first
+        assert first["fallbackHidden"] is True, first
+        assert first["link"] == "/guide-api-key.html", first
+        assert first["calloutLink"] == "/guide-api-key.html", first
+        await browser.evaluate("document.getElementById('key-guide-close').click()")
+        second = await browser.evaluate(
+            """(() => ({
+              calloutHidden: document.getElementById('key-guide-callout').hidden,
+              fallbackHidden: document.getElementById('key-guide-fallback').hidden,
+            }))()"""
+        )
+        assert second["calloutHidden"] is True and second["fallbackHidden"] is False, second
+    finally:
+        await browser.close()
+    ok("ui/key-guide-no-key", "callout visible, close leaves fallback link")
+
+
 async def test_configure_mock(mock: MockLLM) -> None:
     mock.mode = "normal"
     status, data = http(
@@ -656,6 +690,7 @@ TESTS = [
     ("ws-no-key", test_ws_no_key),
     ("non-ascii-key", test_non_ascii_key_rejected),
     ("test-no-key", test_settings_test_no_key),
+    ("key-guide-no-key", test_ui_key_guide_no_key),
     ("configure-mock", test_configure_mock),
     ("prewarm", test_prewarm_plan),
     ("tick-interrupt", test_ws_tick_interrupt),

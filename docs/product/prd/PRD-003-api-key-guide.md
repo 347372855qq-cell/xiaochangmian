@@ -1,8 +1,8 @@
 # PRD-003：API Key 教程与首次使用路径
 
-状态：**Draft，等待确认**  
-日期：2026-11-14  
-负责人：待定  
+状态：**Implemented，待用户手测（2026-11-14）**
+日期：2026-11-14
+负责人：待定
 关联：[产品计划](../delivery-plan.md)、[隐私页 PRD-002](PRD-002-ui-consistency-settings.md)
 
 ## 1. 一句话说明
@@ -216,8 +216,19 @@ JTBD：
 
 ## 14. 批准记录
 
-- [ ] 用户确认范围
-- [ ] 确认教程为独立页面
-- [ ] 确认是否包含截图
-- [ ] 确认首次提示
-- [ ] 进入实现
+- [x] 用户确认范围（2026-11-14「开始今天的 PRD3」）
+- [x] 教程为独立页面
+- [x] 首版不使用易过期整页截图，使用步骤文字 + 官方入口
+- [x] 首次提示可关闭，并保留 fallback 链接
+- [x] 进入实现
+
+## 15. 实现记录 / 验收证据
+
+- 新增 `/guide-api-key.html`：6 个步骤、官方 DeepSeek 入口、隐私入口、常见错误、其他厂商说明；
+- 设置页新增教程入口：有 Key 时显示 fallback 链接；无 Key 时显示可关闭提示卡，关闭后保留 fallback 链接；
+- 官方外链 `target="_blank"` + `rel="noopener noreferrer"`；
+- 教程不写具体价格/场次，不声称 Key 已加密；
+- 自动化：`tests/test_ui_brand.py` **222/222**；`tests/regression.py` **30/30**（含无 Key 教程提示）；`tests/e2e.py` **35/35**（含有 Key 时教程入口）；`tests/test_ui_asr.py` **63/63**；
+- 手动：教程 1280/1920 无横向溢出、无 JS 错误；无 Key 提示卡由 regression 真实浏览器路径验证；
+- 截图：`docs/shots/guide-api-key.png`；
+- 结论：范围内实现完成；用户按「本轮你应该测什么」手测后改 Done。

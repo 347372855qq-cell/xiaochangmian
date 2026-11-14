@@ -219,6 +219,34 @@ body{
 .brand-page .privacy-hero h1{font-size:clamp(48px,7.4vw,92px);letter-spacing:.04em}
 .brand-page .privacy-intro{padding:36px 0 8px}
 .brand-page .privacy-intro .lede{max-width:none;margin:0;font-size:18px;line-height:1.8;color:var(--ink);letter-spacing:.005em}
+.brand-page .guide-hero h1{font-size:clamp(42px,6vw,72px);letter-spacing:.03em;line-height:1.12}
+.brand-page .guide-intro{padding:34px 0 8px}
+.brand-page .guide-intro .lede{font-size:19px;line-height:1.75;color:var(--ink);max-width:720px}
+.brand-page .guide-steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.brand-page .guide-step{display:grid;grid-template-columns:58px minmax(0,1fr);gap:18px;padding:20px 0;border-bottom:1px solid var(--rule)}
+.brand-page .guide-step:last-child{border-bottom:0}
+.brand-page .guide-num{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--accent);padding-top:4px}
+.brand-page .guide-step h3{font-size:18px;font-weight:500;line-height:1.45;margin:0 0 7px}
+.brand-page .guide-step p{margin:0;color:var(--muted);font-size:14px;line-height:1.9}
+.brand-page .guide-cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:24px 0 4px}
+.brand-page .guide-note{margin:16px 0 0;color:var(--muted);font-size:13px;line-height:1.85;max-width:720px}
+.brand-page .guide-link{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--accent-deep);text-decoration:none;border-bottom:1px solid var(--accent)}
+.brand-page .guide-link:hover{color:var(--accent)}
+.brand-page .guide-errors{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.brand-page .guide-errors li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--rule);color:var(--muted);font-size:13.5px;line-height:1.8}
+.brand-page .guide-errors b{color:var(--ink);font-weight:500}
+.brand-page .guide-errors li:last-child{border-bottom:0}
+.key-guide-callout{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:11px 12px;border:1px solid var(--rule-2);background:rgba(163,63,47,.035)}
+.key-guide-callout[hidden]{display:none}
+.key-guide-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.key-guide-copy b{font-size:12.5px;color:var(--ink);font-weight:600}
+.key-guide-copy span{font-size:11px;color:var(--muted);line-height:1.6}
+.key-guide-callout .ghost-btn{flex:none}
+.key-guide-close{border:none;background:transparent;color:var(--faint);font-size:18px;line-height:1;padding:0 2px;cursor:pointer}
+.key-guide-close:hover{color:var(--ink)}
+.key-guide-fallback[hidden]{display:none}
+.key-guide-fallback a{color:var(--accent-deep);text-decoration:none;border-bottom:1px solid var(--accent)}
+.key-guide-fallback a:hover{color:var(--accent)}
 .brand-page .privacy-flow{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 12px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
 .brand-page .privacy-lane{padding:20px 24px 22px 0}
 .brand-page .privacy-lane + .privacy-lane{border-left:1px solid var(--rule);padding:20px 0 22px 24px}
@@ -235,6 +263,11 @@ body{
   .brand-page .privacy-flow{grid-template-columns:1fr}
   .brand-page .privacy-lane{padding:16px 0 18px}
   .brand-page .privacy-lane + .privacy-lane{border-left:0;border-top:1px solid var(--rule);padding:16px 0 18px}
+  .brand-page .guide-hero h1{font-size:40px}
+  .brand-page .guide-step{grid-template-columns:1fr;gap:6px}
+  .brand-page .guide-num{padding-top:0}
+  .brand-page .guide-errors li{grid-template-columns:1fr;gap:2px}
+  .key-guide-callout{align-items:flex-start}
 }
 @media (max-width:720px){
   .brand-page .brand-hero h1{font-size:64px}

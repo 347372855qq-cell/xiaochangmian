@@ -166,6 +166,7 @@ def static_checks() -> None:
     app_js = read(WEB / "app.js")
     brand = read(WEB / "brand.html")
     privacy_page = read(WEB / "privacy.html")
+    guide_page = read(WEB / "guide-api-key.html")
     spec = read(FINAL / "brand-spec.md")
     readme = read(ROOT / "README.md")
 
@@ -254,6 +255,32 @@ def static_checks() -> None:
     )
     check("index/settings-provider-label", "<span>厂商</span>" in index and "模型（Provider）" not in index)
     check("index/settings-no-fee-copy", "约可练 20–40 场" not in index)
+    check(
+        "index/key-guide-entry",
+        'id="key-guide-callout"' in index
+        and 'id="key-guide-fallback"' in index
+        and 'href="/guide-api-key.html"' in index,
+        "tutorial callout + fallback link",
+    )
+
+    # --- API Key guide ---
+    check("guide/title", "<title>3 分钟拿到 API Key · 有谱</title>" in guide_page)
+    check("guide/h1", "<h1>3 分钟拿到 API Key</h1>" in guide_page)
+    check("guide/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in guide_page)
+    check("guide/step-count", guide_page.count('class="guide-step"') == 6)
+    check("guide/official-link", 'href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer"' in guide_page)
+    check("guide/privacy-link", 'href="/privacy.html"' in guide_page)
+    check("guide/no-pricing", not any(t in guide_page for t in ("¥", "约可练", "20–40 场")))
+    check(
+        "guide/trust-claims",
+        "Key 保存在本机，不写日志" in guide_page
+        and "有谱没有云端服务器" in guide_page
+        and "请求不经过有谱中转" in guide_page,
+    )
+    check(
+        "guide/no-absolute-claims",
+        all(t not in guide_page for t in ("完全离线", "绝不外传", "绝对安全", "已经加密")),
+    )
 
     # --- privacy page ---
     check("privacy/title", "<title>隐私说明 · 有谱</title>" in privacy_page)
@@ -521,6 +548,31 @@ async def browser_checks(base: str) -> None:
         )
         check("browser/privacy-no-overflow", privacy_view["overflow"] <= 1, f"{privacy_view['overflow']}px")
         check("browser/privacy-no-js-errors", not privacy_view["errs"], repr(privacy_view["errs"]))
+
+        # API Key guide: entry copy, steps, official link, no overflow.
+        await browser.navigate(base + "/guide-api-key.html", wait=0.8)
+        guide_view = await browser.evaluate(
+            """(() => ({
+              title: document.title,
+              h1: (document.querySelector('h1')?.textContent || '').trim(),
+              steps: document.querySelectorAll('.guide-step').length,
+              back: document.querySelector('.page-back')?.getAttribute('href') || '',
+              official: document.querySelector('a.hero-cta')?.getAttribute('href') || '',
+              rel: document.querySelector('a.hero-cta')?.getAttribute('rel') || '',
+              privacy: Array.from(document.querySelectorAll('a[href="/privacy.html"]')).length,
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+              errs: window.__errs.slice(),
+            }))()"""
+        )
+        check("browser/guide-title", guide_view["title"] == "3 分钟拿到 API Key · 有谱", guide_view["title"])
+        check("browser/guide-h1", guide_view["h1"] == "3 分钟拿到 API Key", guide_view["h1"])
+        check("browser/guide-steps", guide_view["steps"] == 6, str(guide_view["steps"]))
+        check("browser/guide-back", guide_view["back"] == "/", guide_view["back"])
+        check("browser/guide-official", guide_view["official"] == "https://platform.deepseek.com/", guide_view["official"])
+        check("browser/guide-official-rel", "noopener" in guide_view["rel"], guide_view["rel"])
+        check("browser/guide-privacy-link", guide_view["privacy"] >= 1, str(guide_view["privacy"]))
+        check("browser/guide-no-overflow", guide_view["overflow"] <= 1, f"{guide_view['overflow']}px")
+        check("browser/guide-no-js-errors", not guide_view["errs"], repr(guide_view["errs"]))
 
         # Setup page from the static server: DOM only, JS errors expected (no /api).
         await browser.set_viewport(1280, 900)
