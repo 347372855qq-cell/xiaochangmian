@@ -70,3 +70,18 @@ createMediaStreamSource() {
 3. 在用户页面执行 `__voiceDiagnostics()`；`hadSpeech` 与 `samples16k/pcmSent` 的对比能直接区分 VAD/tap 问题。
 4. 在代码里找到 `setTapEnabled()`，确认 `source.connect(tap)` 和断开逻辑。
 5. 修完跑同一路径（首页测试 + 面试说话），不要只跑 mock。
+
+## ASR 慢/质量低/噪声误触发（2026-11-15）
+
+先区分三件事，不要直接换模型：
+
+1. **削波**：日志 `peak=32768` 表示输入爆音。调低系统麦克风增益/换设备，不要先换模型。
+2. **误触发**：客户端 VAD 固定阈值会把环境噪音当说话；当前已加自适应噪声地板，仍要复验。
+3. **慢**：流式 partial 会反复解码增长中的音频，CPU 上 `small` 会忙；看 `Processing audio with duration` 的频率和系统负载。
+
+判读顺序：
+
+- `__voiceDiagnostics()` 看 micLabel、hadSpeech、samples16k、pcmSent；
+- `data/logs/server.log` 看 `ASR ws final` 的 `peak/chars/latency` 和 `ASR ws closed`；
+- 如果 `peak` 很高但 `chars` 是乱码：优先查设备/增益/环境，不是模型换没换。
+- 没换模型时，不要用“换模型”掩盖输入问题。

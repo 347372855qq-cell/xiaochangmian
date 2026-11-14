@@ -2656,8 +2656,41 @@ def _build_report(
             "advice": _advice_for(entry.problems[entry.primary]),
         }
 
+    # Content gate: an answer that is off-topic must not collect points for
+    # duration, structure, filler or any other surface signal. This prevents
+    # long rambling / ASR garbage from producing a 50+ score.
+    answered_entries = [
+        entry for entry in entries
+        if any(normalize_text(attempt.answer) for attempt in entry.attempts)
+    ]
+    off_topic_entries = []
+    for entry in answered_entries:
+        relevance = _entry_evaluation(entry).get("relevance") or {}
+        # Only an LLM-confirmed off-topic answer is strong enough to hard-gate:
+        # the rule fallback is intentionally conservative and used when no LLM
+        # is available. This avoids punishing terse but valid answers.
+        if relevance.get("value") == "off_topic" and relevance.get("source") == "llm":
+            off_topic_entries.append(entry)
+    if answered_entries and len(off_topic_entries) == len(answered_entries):
+        return _build_insufficient_report(
+            ctx,
+            entries,
+            ["所有回答都偏题或无法识别"],
+            meta,
+        )
+    if off_topic_entries:
+        all_dims = {dim for weights in DIM_WEIGHTS.values() for dim in weights}
+        for entry in off_topic_entries:
+            entry.dims = {dim: 0 for dim in all_dims}
+            entry.scores = [0 for _ in entry.attempts]
+            if entry.index in views:
+                views[entry.index]["score"] = 0
+
     blocks = aggregate_blocks(entries, fact_score, timeup_count=len([entry for entry in entries if entry.attempts[entry.primary].timed_out]))
     score = overall_score(blocks)
+    if score is not None and off_topic_entries and answered_entries:
+        valid_ratio = (len(answered_entries) - len(off_topic_entries)) / len(answered_entries)
+        score = min(score, round(100 * valid_ratio))
     band = score_band(score)
     baseline = _baseline_block(ctx, prior_scores, score, False)
     expression = _expression_for(entries)

@@ -116,7 +116,7 @@
     micWarnTimer: null,
     // Continuous energy VAD; runs from mic acquisition so barge-in still works
     // while the interviewer speaks.
-    vad: { speaking: false, since: 0, buf: null },
+    vad: { speaking: false, since: 0, buf: null, noiseFloor: 0.006, peak: 0 },
     // Microphone capture plane: one AudioContext, analyser, PCM tap (WS) and
     // MediaRecorder (HTTP fallback). `token` guards every async callback so
     // stale audio after barge-in/hangup can never reach the UI or the server.
@@ -529,10 +529,17 @@
     };
     ws.onerror = () => {
       if (token !== asrSockToken) return;
+      if (S.ended || S.disconnected) return;
       asrTransportFailed({ code: "ws_error", message: "本地语音识别连接出错" }, "ws");
     };
     ws.onclose = () => {
       if (token !== asrSockToken) return;
+      if (S.ended || S.disconnected) {
+        state.connecting = false;
+        state.ready = false;
+        state.ws = null;
+        return;
+      }
       const wasReady = state.ready;
       clientLog("ASR ws closed", `ready=${wasReady}; reconnect=${state.reconnectCount}; session=${!!S.sessionStarted}; ended=${S.ended}`);
       state.connecting = false;
@@ -563,7 +570,7 @@
   // raw-body HTTP route, and text input remains available if that fails too.
   function asrTransportFailed(err, from) {
     const state = S.asr;
-    if (state.blocked) return;
+    if (state.blocked || S.ended || S.disconnected) return;
     const caps = asrCapabilities();
     state.ready = false;
     state.connecting = false;
@@ -2184,7 +2191,19 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       for (let i = 0; i < S.vad.buf.length; i++) sum += S.vad.buf[i] * S.vad.buf[i];
       const rms = Math.sqrt(sum / S.vad.buf.length);
       const now = performance.now();
-      const speaking = rms > VAD_RMS_THRESHOLD;
+      // Adaptive noise gate: a fixed 0.018 threshold treats room noise as
+      // speech. Track the quiet floor and keep a little headroom above it.
+      const threshold = Math.max(VAD_RMS_THRESHOLD, Math.min(0.06, S.vad.noiseFloor * 3));
+      const speaking = rms > threshold;
+      S.vad.peak = Math.max(S.vad.peak || 0, rms);
+      if (speaking && rms > 0.25 && !S.capture.clipWarned) {
+        S.capture.clipWarned = true;
+        clientLog("ASR input clipping", `rms=${rms.toFixed(3)}; mic=${S.micLabel || "unknown"}`);
+        flashAsrNotice("麦克风音量过大，可能削波；请在系统设置里调低输入音量或换麦克风。", 7000);
+      }
+      if (!speaking && !S.playing && !S.muted) {
+        S.vad.noiseFloor = (S.vad.noiseFloor || 0.006) * 0.98 + rms * 0.02;
+      }
       if (speaking && !S.vad.speaking) S.vad.since = now;
       if (!speaking && S.vad.speaking) S.vad.since = 0;
       S.vad.speaking = speaking;
@@ -2281,6 +2300,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.token += 1;
     c.active = true;
     c.hadSpeech = false;
+    c.clipWarned = false;
     c.lastVoicedAt = 0;
     c.startedAt = performance.now();
     c.tapRebuilt = false;
@@ -3941,6 +3961,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         return;
       }
       S.connecting = true;
+      clientLog(
+        "ASR input",
+        `mic=${S.micLabel || "unknown"}; device=${S.micDeviceId || "default"}; transport=${S.asr.transport}; model=${(S.asr.model || {}).name || "?"}`
+      );
       $("call-state").textContent = "正在接通";
       $("call-sub").textContent = "";
       screen("call");

@@ -850,3 +850,63 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 **面试可讲点**
 
 > 页面加多了，返回键就不是小事。反馈从结束页进来却回首页，会让用户丢失现场；正确做法是在 PRD Draft 阶段画清楚入口、主操作和返回目标，再写代码。
+
+### 2.23 ASR 质量/噪声/评分问题增补
+
+**用户反馈**
+
+- `ws_closed` 中断提示；
+- 后面可以转写，但极慢、质量极低；
+- 周围一点噪音就持续尝试识别；
+- 问是否换过 ASR 模型。
+
+**证据**
+
+- health 仍为 `small / cpu / int8`，代码没有换模型；
+- 日志出现 `peak=32768`（削波）、大量 partial 解码、`VAD filter removed`；
+- 06:53 一次 barge-in 后长时间无 final，之后 seq=4 才出 15 字；
+- 客户端 VAD 固定 0.018，环境噪音容易误触发。
+
+**已做**
+
+- ASR WS 在 ended/disconnected 时不再弹 `ws_closed`；
+- 增加 ASR input 日志（mic label/device/transport/model）和削波提示；
+- 客户端 VAD 加自适应噪声地板，噪音不再按固定阈值直接开录；
+- 新增 `ui/noise-floor-no-capture` 回归；
+- ASR 测试 **69/69**。
+
+**未确认**
+
+- 60s ASR 重连的唯一根因；
+- 是否是麦克风设备/系统增益导致削波；
+- 模型质量在真实麦克风上仍待复验。
+
+### 2.24 评分内容门槛
+
+**用户反馈**
+
+乱答、中途挂断还有 48 分；自我介绍没识别出有效内容却有 53 分。
+
+**判断**
+
+- 旧逻辑只在“无回答/太短”时判 insufficient；偏题长答案仍能靠 duration/structure 拿分；
+- 这是评分逻辑错误，不是用户错觉。
+
+**修复**
+
+- 仅对 LLM 明确判定 `off_topic` 的答案启用硬门槛；
+- 全部答案偏题 → `insufficient`，不出总分；
+- 部分偏题 → 该题 0 分，总分按有效回答比例封顶；
+- 增加 `content/all-off-topic-insufficient`、`content/off-topic-entry-zero`、`content/mixed-capped` 回归；
+- scoring **219/219**。
+
+**未完成**
+
+- 历史报告不重算；新报告生效；
+- 需要真实面试复验分数不再虚高。
+
+### 2.25 反馈流程与决策习惯
+
+- 用户指出“反馈给用户自己”无效；V2 改为提交服务/邮箱，首屏不放记录；
+- 新增 [UX 流程](ux-flows.md)、[反馈 V2 原型](prototypes/feedback-v2.md)；
+- `AGENTS.md` 固化：先判断最优解/风险，再执行用户方案；L1+ PRD 必须有流程图/入口返回矩阵/低清原型。

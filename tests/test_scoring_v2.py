@@ -647,6 +647,60 @@ def test_insufficient() -> None:
 # ---------------------------------------------------------------------------
 # Read model and trend
 # ---------------------------------------------------------------------------
+def test_content_gate() -> None:
+    section("content gate: off-topic text cannot earn a score")
+    garbage = [
+        answer(
+            index=1,
+            question="先简单介绍一下你自己。",
+            question_type="self_intro",
+            ask_points=["当前身份", "相关经验"],
+            answer="Bot、Cursor、炸语言，重复这一串没有回答问题的内容。" * 8,
+            duration_s=81.0,
+        ),
+        answer(
+            index=2,
+            question="讲一个你最有成就感的项目。",
+            ask_points=["项目", "结果"],
+            answer="Bot Cursor 炸语言，重复这一串没有回答问题的内容。" * 8,
+            duration_s=62.0,
+        ),
+    ]
+    garbage_report = s._build_report(
+        session(garbage),
+        llm_answers={
+            1: {"relevance": {"value": "off_topic"}},
+            2: {"relevance": {"value": "off_topic"}},
+        },
+        meta={},
+    )
+    check(
+        "content/all-off-topic-insufficient",
+        garbage_report["insufficient"] is True
+        and garbage_report["score"] is None
+        and "偏题" in (garbage_report.get("reason") or ""),
+        json.dumps({k: garbage_report.get(k) for k in ("insufficient", "score", "reason")}, ensure_ascii=False),
+    )
+    mixed = GOOD_ANSWERS + [
+        answer(
+            index=4,
+            question="你还有什么想问我的？",
+            question_type="closing",
+            ask_points=["反问"],
+            answer="Bot Cursor 炸语言，这一串不构成反问。" * 6,
+            duration_s=50.0,
+        )
+    ]
+    mixed_report = s._build_report(
+        session(mixed),
+        llm_answers={4: {"relevance": {"value": "off_topic"}}},
+        meta={},
+    )
+    off_entry = next((q for q in mixed_report["per_question"] if q["index"] == 4), None)
+    check("content/off-topic-entry-zero", off_entry is not None and off_entry["score"] == 0, str(off_entry and off_entry.get("score")))
+    check("content/mixed-capped", mixed_report["score"] is not None and mixed_report["score"] <= 75, str(mixed_report.get("score")))
+
+
 def test_normalize() -> None:
     section("read model: legacy v1 normalization")
     v1 = {
@@ -1008,6 +1062,7 @@ def main() -> int:
     test_attempts()
     test_baseline()
     test_insufficient()
+    test_content_gate()
     test_normalize()
     test_trend()
     test_db()

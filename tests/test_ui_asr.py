@@ -959,6 +959,24 @@ async def test_capture_only_when_listening(browser: Browser) -> None:
     )
 
 
+async def test_noise_floor_does_not_start_capture(browser: Browser) -> None:
+    await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
+    await start_and_wait(browser)
+    # Quiet room noise calibrates the floor; a later slightly louder fan/noise
+    # must not open an answer or upload anything.
+    await browser.evaluate("__fake.setAmp(0.015)")
+    await browser.evaluate("__fake.pump(1.5, 0.015)")
+    await browser.evaluate("__fake.setAmp(0.03)")
+    await browser.evaluate("__fake.pump(1.0, 0.03)")
+    snap = await snapshot(browser)
+    st = await state(browser)
+    check(
+        "ui/noise-floor-no-capture",
+        snap["frames"] == 0 and snap["finishCount"] == 0 and st.get("listening") is True,
+        f'frames={snap["frames"]} finish={snap["finishCount"]} listening={st.get("listening")}',
+    )
+
+
 async def test_ws_frames(browser: Browser) -> None:
     await open_page(browser, scenario={"interview": {"listen": True}, "asr": {"final": final_payload()}}, end_silence=1000)
     started = await start_and_wait(browser)
@@ -1738,6 +1756,7 @@ CHECKS = [
     ("health-unavailable", test_health_unavailable),
     ("mic-denied", test_mic_permission_denied),
     ("capture-gating", test_capture_only_when_listening),
+    ("noise-floor", test_noise_floor_does_not_start_capture),
     ("ws-frames", test_ws_frames),
     ("vad-autosubmit", test_vad_auto_submit_without_transcript),
     ("partials", test_partial_replace),
