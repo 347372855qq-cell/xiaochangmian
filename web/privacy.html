@@ -50,7 +50,7 @@
         <span class="claim-tag yes">本机</span>
         <div>
           <b>Key 和设置保存在本机。</b>
-          <p>当前版本保存在 <code>data/settings.json</code>，不会写入日志；只在测试连接或面试请求时，作为请求凭证发给你填写的 API 厂商。</p>
+          <p>使用 Windows DPAPI 加密后保存在 <code>data/settings.json</code>，不会写入日志；只在测试连接或面试请求时，作为请求凭证发给你填写的 API 厂商。</p>
         </div>
       </li>
       <li class="claim">
@@ -135,7 +135,7 @@
         <span class="claim-tag yes">本机</span>
         <div>
           <b>只保存在本机设置文件。</b>
-          <p>当前版本保存在 <code>data/settings.json</code>；不会上传到有谱服务器（有谱没有云端服务器），也不会写进日志。</p>
+          <p>使用 Windows DPAPI 加密后保存在 <code>data/settings.json</code>；绑定当前 Windows 用户，换用户/机器无法解密；不会上传到有谱服务器，也不会写进日志。</p>
         </div>
       </li>
       <li class="claim">

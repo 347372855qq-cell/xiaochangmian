@@ -1,7 +1,7 @@
 # PRD-004：用 Windows DPAPI 加密本机 API Key
 
-状态：**Draft，等待确认**  
-日期：2026-11-14  
+状态：**Implemented，待用户手测（2026-11-14）**
+日期：2026-11-14
 关联：[PRD-003](PRD-003-api-key-guide.md)、[隐私页](PRD-001-privacy-page.md)
 
 ## 1. 一句话
@@ -136,7 +136,20 @@
 
 ## 11. 批准记录
 
-- [ ] 用户确认范围
-- [ ] 确认 .bak 处理方式
-- [ ] 确认今天/明天实现
-- [ ] 进入实现
+- [x] 用户确认范围（2026-11-14「开始做吧」）
+- [x] .bak 加密/清理
+- [x] 进入实现
+
+## 12. 实现记录 / 验收证据
+
+- 新增 `app/dpapi.py`：ctypes 调用 CryptProtectData/CryptUnprotectData，固定 entropy；
+- `settings.json` 保存 `llm.api_key_enc`，磁盘不写 `api_key` 明文；
+- 启动时迁移 legacy 明文，并同步清理 `settings.json.bak`；
+- `save_settings()` 原子写入，备份前先加密；
+- 解密失败：`has_key=false` + `key_decrypt_failed=true`，设置页提示“Key 无法解密，请重新填写”，不崩溃；
+- 隐私页、品牌页、教程、设置微文案同步为 DPAPI 加密；
+- 自动化：`test_settings_storage.py` **16/16**；品牌/UI **229/229**；regression **30/30**；E2E **35/35**；ASR UI **63/63**；后端/评分/历史全部通过；
+- 真实数据副本迁移演练：Key 可读、主文件与 `.bak` 均无明文；
+- 重启真实服务后：`has_key=true`、`key_decrypt_failed=false`，`settings.json`/`.bak` 只有 `api_key_enc`；实际 DeepSeek 测试连接成功并返回模型；
+- 解密失败 UI 用隔离临时服务验证：提示“Key 无法解密，请重新填写”，无 JS 错误。
+- 结论：范围内完成；用户按「本轮你应该测什么」手测后改 Done。

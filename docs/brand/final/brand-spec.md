@@ -148,7 +148,7 @@ The brand page must not strengthen any line.
 | `录音只在内存里转写，不落盘。` | `app/asr.py` module contract: bytes decoded in memory, discarded. |
 | `不用注册，也没有云端账号。` | No auth, no cloud DB. |
 | `面试记录、题库和复盘存在本机 SQLite。` | `app/db.py`, `data/` is gitignored. |
-| `Key 只保存在本机 data/settings.json。` | `app/server.py` settings file. |
+| `Key 用 Windows DPAPI 加密，只保存在本机。` | `app/server.py` settings file, DPAPI-encrypted. |
 | `回答文字会发给你自己配置的模型服务，用来追问和评分。` | The configured OpenAI-compatible LLM receives answer text. **Must be disclosed.** |
 | `面试官语音由在线语音服务合成，合成结果缓存在本机。` | `app/tts.py` (edge-tts cloud service + local cache). **Must be disclosed.** |
 | `本机 Whisper 模型没装时会明确提示，不会悄悄切到云端。` | Health/`runtime_missing`/`model_missing` states in `app/asr.py` + `web/app.js`. |

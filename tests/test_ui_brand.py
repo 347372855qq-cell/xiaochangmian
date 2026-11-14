@@ -86,7 +86,7 @@ PRIVACY_CLAIMS = (
     "录音只在内存里转写，不落盘。",
     "不用注册，也没有云端账号。",
     "面试记录、题库和复盘存在本机 SQLite。",
-    "Key 只保存在本机 data/settings.json。",
+    "Key 用 Windows DPAPI 加密，只保存在本机。",
     "回答文字会发给你自己配置的模型服务，用来追问和评分。",
     "面试官语音由在线语音服务合成，合成结果缓存在本机。",
     "不是 100% 离线。",
@@ -238,7 +238,7 @@ def static_checks() -> None:
     check(
         "index/key-privacy-copy",
         'id="set-key-privacy"' in index
-        and "Key 只保存在本机设置文件" in index
+        and "Key 用 Windows DPAPI 加密保存在本机设置文件" in index
         and "API 厂商" in index,
     )
     check(
@@ -255,6 +255,11 @@ def static_checks() -> None:
     )
     check("index/settings-provider-label", "<span>厂商</span>" in index and "模型（Provider）" not in index)
     check("index/settings-no-fee-copy", "约可练 20–40 场" not in index)
+    check("index/key-dpapi", "Windows DPAPI 加密" in index)
+    check("guide/key-dpapi", "Windows DPAPI 加密" in guide_page)
+    check("privacy/key-dpapi", privacy_page.count("Windows DPAPI 加密") >= 2)
+    check("brand/key-dpapi", "Windows DPAPI 加密" in brand)
+    check("app/key-decrypt-failed", "Key 无法解密" in app_js and "key_decrypt_failed" in app_js)
     check(
         "index/key-guide-entry",
         'id="key-guide-callout"' in index
@@ -275,7 +280,7 @@ def static_checks() -> None:
     check("guide/no-pricing", not any(t in guide_page for t in ("¥", "约可练", "20–40 场")))
     check(
         "guide/trust-claims",
-        "Key 只存本机，不写日志" in guide_page
+        "Key 用 Windows DPAPI 加密，只存本机" in guide_page
         and "请求从本机直连厂商，有谱不中转" in guide_page
     )
     check(

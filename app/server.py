@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import asr, db, tts
+from . import dpapi
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
 
@@ -79,6 +80,71 @@ app = FastAPI(title="有谱 YOUPU", version="0.1.0")
 db.init()
 DATA_DIR.mkdir(exist_ok=True)
 
+KEY_ENC_VERSION = 1
+KEY_ENC_METHOD = "dpapi"
+
+
+def _encrypt_api_key(key: str) -> dict[str, Any]:
+    return {
+        "v": KEY_ENC_VERSION,
+        "method": KEY_ENC_METHOD,
+        "data": dpapi.protect_text(key),
+    }
+
+
+def _settings_for_disk(settings: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy safe to write: never a plaintext api_key."""
+    out = json.loads(json.dumps(settings))
+    llm = out.get("llm")
+    if not isinstance(llm, dict):
+        llm = {}
+        out["llm"] = llm
+    key = llm.pop("api_key", "")
+    llm.pop("_key_decrypt_failed", None)
+    if isinstance(key, str) and key.strip():
+        llm["api_key_enc"] = _encrypt_api_key(key.strip())
+    return out
+
+
+def _write_json_atomic(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _sanitize_settings_file(path: Path) -> bool:
+    """Encrypt a legacy plaintext key in one settings file, if present."""
+    if not path.exists():
+        return False
+    try:
+        raw = json.loads(path.read_text("utf-8"))
+    except Exception:  # noqa: BLE001
+        return False
+    llm = raw.get("llm") if isinstance(raw, dict) else None
+    if not isinstance(llm, dict):
+        return False
+    key = llm.get("api_key")
+    if not isinstance(key, str) or not key.strip():
+        return False
+    _write_json_atomic(path, _settings_for_disk(raw))
+    return True
+
+
+def migrate_settings() -> None:
+    """Migrate legacy plaintext keys, including settings.json.bak.
+
+    Encryption failure leaves the original file untouched; the app can still
+    read the legacy key, but it will retry migration on the next start.
+    """
+    backup = SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak")
+    for path in (SETTINGS_PATH, backup):
+        try:
+            if _sanitize_settings_file(path):
+                logger.info("settings: migrated plaintext API key in %s", path.name)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("settings: DPAPI migration failed for %s: %s", path.name, type(exc).__name__)
+
 
 def load_settings() -> dict[str, Any]:
     if SETTINGS_PATH.exists():
@@ -94,10 +160,23 @@ def load_settings() -> dict[str, Any]:
                 merged["llm"]["provider"] = "deepseek"
             if not merged["llm"].get("model") or merged["llm"].get("model") == "deepseek-chat":
                 merged["llm"]["model"] = "deepseek-flash"
+            enc = merged["llm"].get("api_key_enc")
+            if isinstance(enc, dict) and enc.get("v") == KEY_ENC_VERSION and enc.get("method") == KEY_ENC_METHOD:
+                try:
+                    merged["llm"]["api_key"] = dpapi.unprotect_text(str(enc.get("data") or ""))
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("settings: DPAPI decrypt failed: %s", type(exc).__name__)
+                    merged["llm"]["api_key"] = ""
+                    merged["llm"]["_key_decrypt_failed"] = True
+            else:
+                merged["llm"]["api_key"] = str(merged["llm"].get("api_key") or "")
             return merged
         except Exception:  # noqa: BLE001
             pass
     return json.loads(json.dumps(DEFAULT_SETTINGS))
+
+
+migrate_settings()
 
 
 def key_error(key: str) -> str | None:
@@ -116,20 +195,26 @@ def key_error(key: str) -> str | None:
 def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
     current = load_settings()
     llm = payload.get("llm") or {}
+    key_provided = "api_key" in llm and isinstance(llm.get("api_key"), str)
     for key in ("provider", "base_url", "model", "api_key"):
         if key in llm and isinstance(llm[key], str):
             current["llm"][key] = llm[key].strip()
+    if key_provided:
+        key = str(llm.get("api_key") or "").strip()
+        current["llm"]["api_key"] = key
+        if not key:
+            current["llm"].pop("api_key_enc", None)
     tts_cfg = payload.get("tts") or {}
     if tts_cfg.get("voice") in tts.VOICES:
         current["tts"]["voice"] = tts_cfg["voice"]
+    # Keep a previous copy, but encrypt any legacy plaintext before writing it.
     try:
         if SETTINGS_PATH.exists():
-            SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak").write_text(
-                SETTINGS_PATH.read_text("utf-8"), "utf-8"
-            )
-    except Exception:  # noqa: BLE001
-        pass
-    SETTINGS_PATH.write_text(json.dumps(current, ensure_ascii=False, indent=2), "utf-8")
+            old = json.loads(SETTINGS_PATH.read_text("utf-8"))
+            _write_json_atomic(SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak"), _settings_for_disk(old))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("settings: skipped backup after read failure: %s", type(exc).__name__)
+    _write_json_atomic(SETTINGS_PATH, _settings_for_disk(current))
     return current
 
 
@@ -143,6 +228,7 @@ def public_settings() -> dict[str, Any]:
             "model": s["llm"].get("model", ""),
             "has_key": bool(key),
             "key_hint": (key[:4] + "…" + key[-4:]) if len(key) > 8 else "",
+            "key_decrypt_failed": bool(s["llm"].get("_key_decrypt_failed")),
         },
         "tts": {"voice": s["tts"].get("voice", tts.DEFAULT_VOICE)},
         "providers": PROVIDER_PRESETS,
@@ -237,7 +323,14 @@ async def post_settings(payload: dict[str, Any]) -> dict[str, Any]:
         err = key_error(llm["api_key"].strip())
         if err:
             return JSONResponse({"ok": False, "message": err}, status_code=400)
-    save_settings(payload)
+    try:
+        save_settings(payload)
+    except dpapi.DPAPIError:
+        logger.exception("settings: cannot encrypt API key")
+        return JSONResponse(
+            {"ok": False, "message": "无法用 Windows DPAPI 加密 Key；设置未保存，请检查系统账户后重试"},
+            status_code=500,
+        )
     clear_plan_cache()
     return public_settings()
 

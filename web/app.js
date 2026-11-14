@@ -1099,7 +1099,11 @@
     $("set-base").value = s.llm.base_url || "";
     renderModelOptions(sel.value, s.llm.model || "", S.modelCatalog[sel.value] || []);
     $("set-key").value = "";
-    $("set-key-hint").textContent = s.llm.has_key ? `已保存 ${s.llm.key_hint}` : "必填";
+    if (s.llm.key_decrypt_failed) {
+      $("set-key-hint").textContent = "Key 无法解密，请重新填写";
+    } else {
+      $("set-key-hint").textContent = s.llm.has_key ? `已保存 ${s.llm.key_hint}` : "必填";
+    }
     $("set-test-result").textContent = "";
 
     const voice = $("f-voice");
