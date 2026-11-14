@@ -41,6 +41,7 @@
           <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
           <button class="chip-btn" id="btn-settings">模型设置</button>
           <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
+          <a class="chip-btn" href="/feedback.html">反馈</a>
           <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
           <span class="badge off" id="llm-badge">未配置</span>
         </div>
@@ -236,6 +237,14 @@
         <div class="captions" id="captions" aria-live="polite"></div>
       </div>
 
+      <div class="answer-feedback" id="answer-feedback" hidden>
+        <span class="answer-feedback-label">这题怎么样？</span>
+        <button class="fb-tag" type="button" data-tag="realistic">真实</button>
+        <button class="fb-tag" type="button" data-tag="generic">太泛</button>
+        <button class="fb-tag" type="button" data-tag="duplicate">重复</button>
+        <button class="fb-tag" type="button" data-tag="hard">太难</button>
+      </div>
+
       <div class="call-bar">
         <button class="pad-btn primary" id="btn-finish" type="button" disabled>说完了</button>
         <button class="pad-btn" id="btn-mute" type="button">静音</button>
@@ -256,6 +265,7 @@
           <button class="primary-btn" id="btn-report" type="button">查看复盘</button>
           <button class="ghost-btn" id="btn-again" type="button">再练一场</button>
         </div>
+        <p class="ended-feedback"><a href="/feedback.html">反馈问题或建议</a></p>
         <div class="tape-card-foot">结果仅作参考</div>
       </div>
     </div>

@@ -285,3 +285,18 @@ body{
 @media (prefers-reduced-motion:reduce){
   .brand-page .hero-cta,.brand-page .quiet-link,.page-foot a{transition:none}
 }
+
+.brand-page .feedback-panel{border-top:1px solid var(--ink);padding-top:22px;max-width:720px}
+.brand-page .feedback-field{display:block;margin-bottom:18px}
+.brand-page .feedback-field > span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.brand-page .feedback-field select,
+.brand-page .feedback-field textarea{width:100%;box-sizing:border-box;border:1px solid var(--rule-2);border-radius:2px;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;padding:10px 12px}
+.brand-page .feedback-field textarea{min-height:150px;resize:vertical;line-height:1.7}
+.brand-page .feedback-field select:focus,
+.brand-page .feedback-field textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.brand-page .feedback-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:4px}
+.brand-page .feedback-status{font-size:13px;color:var(--muted);margin:12px 0 0;min-height:1.4em}
+.brand-page .feedback-recent{list-style:none;padding:0;margin:0;border-top:1px solid var(--rule)}
+.brand-page .feedback-recent li{padding:13px 0;border-bottom:1px solid var(--rule);color:var(--muted);font-size:13.5px;line-height:1.75}
+.brand-page .feedback-recent b{color:var(--ink);font-weight:500;margin-right:8px}
+.brand-page .feedback-recent time{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.05em}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>反馈 · 有谱</title>
+<meta name="description" content="有谱本机反馈：问题、建议或题目反馈只保存在本机，不会自动上传。" />
+<meta name="theme-color" content="#f3efe7" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
+<link rel="stylesheet" href="/share.css" />
+</head>
+<body class="brand-page feedback-page">
+<main class="page" id="page">
+  <a class="page-back" href="/">← 返回有谱</a>
+  <header class="masthead guide-hero">
+    <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" srcset="/assets/brand/logo-96.webp 96w, /assets/brand/logo-192.webp 192w" sizes="132px" width="132" height="132" alt="有谱" /></div>
+    <div class="mast-kicker">反馈</div>
+    <h1>说说哪里不对</h1>
+    <div class="mast-rule" aria-hidden="true"></div>
+  </header>
+
+  <section class="brand-intro guide-intro" id="feedback">
+    <p class="lede">问题、建议、题目反馈都可以。首版只保存在本机，不会自动上传。</p>
+  </section>
+
+  <section class="section" id="write">
+    <div class="feedback-panel">
+      <label class="feedback-field"><span>类型</span>
+        <select id="fb-kind">
+          <option value="bug">问题</option>
+          <option value="idea">建议</option>
+          <option value="content">题目反馈</option>
+        </select>
+      </label>
+      <label class="feedback-field"><span>内容</span>
+        <textarea id="fb-text" maxlength="1000" placeholder="比如：这道题太泛 / 某个页面报错 / 希望增加什么"></textarea>
+      </label>
+      <div class="feedback-actions">
+        <button class="primary-btn" id="fb-save" type="button">保存到本机</button>
+        <a class="quiet-link" href="/api/feedback/export">导出反馈</a>
+      </div>
+      <p class="feedback-status" id="fb-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="section" id="recent">
+    <div class="section-head">
+      <span class="section-index">最近</span>
+      <h2>本机反馈</h2>
+    </div>
+    <p class="lede" id="fb-summary">加载中…</p>
+    <ul class="feedback-recent" id="fb-recent"></ul>
+  </section>
+
+  <footer class="page-foot">
+    <span>有谱 YOUPU · 反馈只在本机</span>
+    <span><a href="/">回到开始页</a> · <a href="/privacy.html">隐私说明</a></span>
+  </footer>
+</main>
+<script src="/feedback.js"></script>
+</body>
+</html>

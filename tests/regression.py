@@ -346,6 +346,69 @@ async def test_ui_key_guide_no_key(mock: MockLLM) -> None:
     ok("ui/key-guide-no-key", "callout visible, close leaves fallback link")
 
 
+async def test_feedback_api(mock: MockLLM) -> None:
+    status, data = http(
+        "POST",
+        "/api/feedback/question",
+        {"session_id": 1, "question_index": 2, "question_text": "讲一个你最有成就感的项目。", "tag": "generic"},
+    )
+    assert status == 200 and data["tags"] == ["generic"], data
+    status, data = http(
+        "POST",
+        "/api/feedback/question",
+        {"session_id": 1, "question_index": 2, "question_text": "讲一个你最有成就感的项目。", "tag": "hard"},
+    )
+    assert status == 200 and data["tags"] == ["generic", "hard"], data
+    status, data = http_get("/api/feedback/question?session_id=1&question_index=2")
+    assert status == 200 and data["tags"] == ["generic", "hard"], data
+    status, data = http(
+        "POST",
+        "/api/feedback/question",
+        {"session_id": 1, "question_index": 2, "question_text": "讲一个你最有成就感的项目。", "tag": "generic"},
+    )
+    assert status == 200 and data["tags"] == ["hard"], data
+    status, data = http(
+        "POST",
+        "/api/feedback/entry",
+        {"kind": "idea", "text": "希望增加按公司筛选历史记录。", "page": "test"},
+    )
+    assert status == 200 and data["ok"] is True, data
+    status, summary = http_get("/api/feedback/summary")
+    assert status == 200 and summary["questions"] == 1 and summary["entries"] >= 1, summary
+    md = http_text("/api/feedback/export")
+    assert "太泛" not in md and "太难" in md and "按公司筛选" in md, md[:500]
+    ok("feedback/api", f"tags + entries + export ({len(md)} chars)")
+
+
+async def test_feedback_ui(mock: MockLLM) -> None:
+    browser = Browser()
+    await browser.start()
+    try:
+        await browser.navigate(SERVER.base + "/feedback.html")
+        await asyncio.sleep(0.6)
+        await browser.evaluate(
+            """(() => {
+              document.getElementById('fb-text').value = '题目有点重复，希望换一批。';
+              document.getElementById('fb-save').click();
+            })()"""
+        )
+        await asyncio.sleep(0.8)
+        state = await browser.evaluate(
+            """(() => ({
+              status: document.getElementById('fb-status').textContent,
+              summary: document.getElementById('fb-summary').textContent,
+              recent: document.querySelectorAll('#fb-recent li').length,
+              errs: window.__errs || [],
+            }))()"""
+        )
+        assert "已保存在本机" in state["status"], state
+        assert state["recent"] >= 1, state
+        assert not state["errs"], state
+    finally:
+        await browser.close()
+    ok("feedback/ui", "save local text + recent list")
+
+
 async def test_configure_mock(mock: MockLLM) -> None:
     mock.mode = "normal"
     status, data = http(
@@ -691,6 +754,8 @@ TESTS = [
     ("non-ascii-key", test_non_ascii_key_rejected),
     ("test-no-key", test_settings_test_no_key),
     ("key-guide-no-key", test_ui_key_guide_no_key),
+    ("feedback-api", test_feedback_api),
+    ("feedback-ui", test_feedback_ui),
     ("configure-mock", test_configure_mock),
     ("prewarm", test_prewarm_plan),
     ("tick-interrupt", test_ws_tick_interrupt),

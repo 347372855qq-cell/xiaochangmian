@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import asr, db, tts
@@ -501,6 +501,68 @@ async def get_bank(role: str | None = None, limit: int = 200) -> dict[str, Any]:
 async def delete_bank(qid: int) -> dict[str, Any]:
     db.delete_question(qid)
     return {"ok": True, "total": db.bank_count()}
+
+
+FEEDBACK_ENTRY_KINDS = {"bug", "idea", "content"}
+
+
+@app.post("/api/feedback/question")
+async def post_question_feedback(payload: dict[str, Any]) -> dict[str, Any]:
+    tag = str(payload.get("tag") or "").strip()
+    if tag not in db.FEEDBACK_TAGS:
+        return JSONResponse({"ok": False, "message": "unknown feedback tag"}, status_code=400)
+    text = str(payload.get("question_text") or "").strip()
+    if not text:
+        return JSONResponse({"ok": False, "message": "question_text required"}, status_code=400)
+    session_id = payload.get("session_id")
+    question_index = payload.get("question_index")
+    try:
+        session_id = int(session_id) if session_id is not None else None
+        question_index = int(question_index) if question_index is not None else None
+        tags = db.toggle_question_feedback(session_id, question_index, text, tag)
+    except (TypeError, ValueError) as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+    return {"ok": True, "tags": tags, "tag_labels": db.FEEDBACK_TAGS}
+
+
+@app.get("/api/feedback/question")
+async def get_question_feedback(session_id: int, question_index: int) -> dict[str, Any]:
+    return {
+        "ok": True,
+        "tags": db.question_feedback_tags(session_id, question_index),
+        "tag_labels": db.FEEDBACK_TAGS,
+    }
+
+
+@app.post("/api/feedback/entry")
+async def post_feedback_entry(payload: dict[str, Any]) -> dict[str, Any]:
+    kind = str(payload.get("kind") or "").strip()
+    if kind not in FEEDBACK_ENTRY_KINDS:
+        return JSONResponse({"ok": False, "message": "unknown feedback kind"}, status_code=400)
+    text = str(payload.get("text") or "").strip()
+    if not text or len(text) > 1000:
+        return JSONResponse({"ok": False, "message": "反馈内容需要 1–1000 字"}, status_code=400)
+    entry_id = db.add_feedback_entry(
+        kind,
+        text,
+        str(payload.get("page") or "")[:200],
+        str(payload.get("app_version") or "")[:40],
+    )
+    return {"ok": True, "id": entry_id, "summary": db.feedback_summary()}
+
+
+@app.get("/api/feedback/summary")
+async def get_feedback_summary() -> dict[str, Any]:
+    return {"ok": True, **db.feedback_summary(), "recent": db.recent_feedback_entries(5)}
+
+
+@app.get("/api/feedback/export")
+async def export_feedback() -> Response:
+    return Response(
+        content=db.feedback_export_markdown(),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="youpu-feedback.md"'},
+    )
 
 
 @app.get("/api/sessions")

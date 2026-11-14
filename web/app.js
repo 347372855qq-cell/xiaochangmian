@@ -106,6 +106,8 @@
     ended: false,
     endReason: "",
     sessionId: null,
+    currentQuestion: null,
+    questionTags: [],
     micStream: null,
     micDeviceId: "",
     micLabel: "",
@@ -826,6 +828,8 @@
 
   function screen(name) {
     if (name !== "call") {
+      const fb = $("answer-feedback");
+      if (fb) fb.hidden = true;
       stopAllAudio();
       // Leaving the call is the single teardown point: no hot mic, no open ASR
       // socket, no capture timers survive a screen change.
@@ -870,6 +874,10 @@
     S.disconnected = false;
     S.connecting = false;
     S.sessionStarted = false;
+    S.currentQuestion = null;
+    S.questionTags = [];
+    const fb = $("answer-feedback");
+    if (fb) fb.hidden = true;
     S.awaiting = null;
     S.listening = false;
     S.startedAt = 0;
@@ -892,6 +900,56 @@
     $("btn-finish").disabled = true;
     $("call-timer").textContent = "00:00";
     $("captions").innerHTML = "";
+  }
+
+  function renderAnswerFeedback() {
+    const box = $("answer-feedback");
+    if (!box) return;
+    const q = S.currentQuestion;
+    const active = !!(S.sessionStarted && !S.ended && q && q.text);
+    box.hidden = !active;
+    if (!active) return;
+    box.querySelectorAll(".fb-tag").forEach((btn) => {
+      btn.classList.toggle("on", S.questionTags.includes(btn.dataset.tag));
+    });
+  }
+
+  async function loadQuestionFeedback() {
+    const q = S.currentQuestion;
+    if (!S.sessionId || !q) return;
+    try {
+      const data = await (await fetch(
+        `/api/feedback/question?session_id=${encodeURIComponent(S.sessionId)}&question_index=${encodeURIComponent(q.index)}`
+      )).json();
+      if (S.currentQuestion !== q) return;
+      S.questionTags = Array.isArray(data.tags) ? data.tags : [];
+      renderAnswerFeedback();
+    } catch (e) { /* feedback is optional */ }
+  }
+
+  async function toggleQuestionFeedback(tag) {
+    const q = S.currentQuestion;
+    if (!S.sessionId || !q || !q.text) return;
+    try {
+      const data = await (await fetch("/api/feedback/question", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: S.sessionId,
+          question_index: q.index,
+          question_text: q.text,
+          tag,
+        }),
+      })).json();
+      if (!data.ok) {
+        toast(data.message || "反馈保存失败");
+        return;
+      }
+      S.questionTags = Array.isArray(data.tags) ? data.tags : [];
+      renderAnswerFeedback();
+    } catch (e) {
+      toast("反馈保存失败");
+    }
   }
 
   function addCaption(who, text) {
@@ -2727,6 +2785,15 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (S.asr.transport === "ws" && !S.asr.blocked) asrConnect();
         break;
       case "line":
+        if (msg.text) {
+          S.currentQuestion = {
+            index: Number.isFinite(Number(msg.question_index)) ? Number(msg.question_index) : -1,
+            text: String(msg.text),
+          };
+          S.questionTags = [];
+          renderAnswerFeedback();
+          loadQuestionFeedback();
+        }
         enqueue(msg);
         break;
       case "filler":
@@ -2791,6 +2858,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function showEnded() {
     if (S.disconnected) return;
     S.ended = true;
+    const fb = $("answer-feedback");
+    if (fb) fb.hidden = true;
     screen("ended");
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = `通话时长 ${fmtClock(sec)}`;
@@ -4010,6 +4079,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-hangup").onclick = hangup;
     $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
     $("btn-finish").disabled = true;
+    document.querySelectorAll("#answer-feedback .fb-tag").forEach((btn) => {
+      btn.onclick = () => toggleQuestionFeedback(btn.dataset.tag);
+    });
     $("btn-report").onclick = requestReport;
     $("btn-again").onclick = () => {
       resetForNewSession();

@@ -95,9 +95,29 @@ def init() -> None:
                 created_at REAL NOT NULL,
                 UNIQUE(text, role)
             );
+            CREATE TABLE IF NOT EXISTS question_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER,
+                question_index INTEGER,
+                question_text TEXT NOT NULL,
+                tag TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                UNIQUE(session_id, question_index, tag)
+            );
+            CREATE TABLE IF NOT EXISTS feedback_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind TEXT NOT NULL,
+                text TEXT NOT NULL,
+                page TEXT,
+                app_version TEXT,
+                created_at REAL NOT NULL,
+                upload_state TEXT DEFAULT 'local'
+            );
             CREATE INDEX IF NOT EXISTS idx_turns_session ON turns(session_id);
             CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id);
             CREATE INDEX IF NOT EXISTS idx_questions_role ON questions(role);
+            CREATE INDEX IF NOT EXISTS idx_feedback_question ON question_feedback(session_id, question_index);
+            CREATE INDEX IF NOT EXISTS idx_feedback_entries_created ON feedback_entries(created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_sessions_created ON sessions(created_at DESC, id DESC);
             """
         )
@@ -165,6 +185,128 @@ def add_event(session_id: int, kind: str, detail: str = "", ts: float | None = N
             "INSERT INTO events (session_id, ts, kind, detail) VALUES (?,?,?,?)",
             (session_id, ts or time.time(), kind, detail),
         )
+
+
+FEEDBACK_TAGS = {
+    "realistic": "真实",
+    "generic": "太泛",
+    "duplicate": "重复",
+    "hard": "太难",
+}
+
+
+def toggle_question_feedback(
+    session_id: int | None,
+    question_index: int | None,
+    question_text: str,
+    tag: str,
+) -> list[str]:
+    if tag not in FEEDBACK_TAGS:
+        raise ValueError("unknown feedback tag")
+    text = (question_text or "").strip()
+    if not text:
+        raise ValueError("question text required")
+    with connect() as c:
+        row = c.execute(
+            "SELECT id FROM question_feedback WHERE session_id=? AND question_index=? AND tag=?",
+            (session_id, question_index, tag),
+        ).fetchone()
+        if row:
+            c.execute("DELETE FROM question_feedback WHERE id=?", (row["id"],))
+        else:
+            c.execute(
+                "INSERT OR IGNORE INTO question_feedback (session_id, question_index, question_text, tag, created_at) VALUES (?,?,?,?,?)",
+                (session_id, question_index, text, tag, time.time()),
+            )
+        rows = c.execute(
+            "SELECT tag FROM question_feedback WHERE session_id=? AND question_index=? ORDER BY id",
+            (session_id, question_index),
+        ).fetchall()
+        return [r["tag"] for r in rows]
+
+
+def question_feedback_tags(session_id: int | None, question_index: int | None) -> list[str]:
+    with connect() as c:
+        rows = c.execute(
+            "SELECT tag FROM question_feedback WHERE session_id=? AND question_index=? ORDER BY id",
+            (session_id, question_index),
+        ).fetchall()
+        return [r["tag"] for r in rows]
+
+
+def add_feedback_entry(kind: str, text: str, page: str = "", app_version: str = "") -> int:
+    with connect() as c:
+        cur = c.execute(
+            "INSERT INTO feedback_entries (kind, text, page, app_version, created_at, upload_state) VALUES (?,?,?,?,?,?)",
+            (kind, text, page, app_version, time.time(), "local"),
+        )
+        return int(cur.lastrowid)
+
+
+def feedback_summary() -> dict:
+    with connect() as c:
+        rows = c.execute("SELECT tag, COUNT(*) AS n FROM question_feedback GROUP BY tag").fetchall()
+        by_tag = {r["tag"]: int(r["n"]) for r in rows}
+        question_count = c.execute(
+            "SELECT COUNT(*) AS n FROM (SELECT DISTINCT session_id, question_index FROM question_feedback)"
+        ).fetchone()["n"]
+        entry_count = c.execute("SELECT COUNT(*) AS n FROM feedback_entries").fetchone()["n"]
+        return {
+            "question_tags": sum(by_tag.values()),
+            "questions": int(question_count),
+            "entries": int(entry_count),
+            "by_tag": by_tag,
+            "tag_labels": FEEDBACK_TAGS,
+            "local_only": True,
+        }
+
+
+def recent_feedback_entries(limit: int = 20) -> list[dict]:
+    with connect() as c:
+        rows = c.execute(
+            "SELECT id, kind, text, page, app_version, created_at FROM feedback_entries ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def feedback_export_markdown() -> str:
+    from datetime import datetime
+
+    def fmt(ts: float) -> str:
+        return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+
+    with connect() as c:
+        qrows = c.execute(
+            "SELECT session_id, question_index, question_text, GROUP_CONCAT(tag, ',') AS tags, MIN(created_at) AS ts "
+            "FROM question_feedback GROUP BY session_id, question_index, question_text ORDER BY ts DESC"
+        ).fetchall()
+        erows = c.execute(
+            "SELECT kind, text, page, app_version, created_at FROM feedback_entries ORDER BY id DESC"
+        ).fetchall()
+    lines = ["# 有谱本机反馈", "", "> 只包含本机保存的反馈；不含录音、逐字稿、回答或 API Key。", ""]
+    lines.append("## 题目反馈")
+    if not qrows:
+        lines.append("")
+        lines.append("暂无。")
+    for r in qrows:
+        tags = ", ".join(FEEDBACK_TAGS.get(t, t) for t in (r["tags"] or "").split(",") if t)
+        lines.append("")
+        lines.append(f"- 题目：{r['question_text']}")
+        lines.append(f"- 标签：{tags}")
+        lines.append(f"- 时间：{fmt(r['ts'])}")
+    lines.append("")
+    lines.append("## 自由文本")
+    if not erows:
+        lines.append("")
+        lines.append("暂无。")
+    for r in erows:
+        lines.append("")
+        lines.append(f"- 类型：{r['kind']}")
+        lines.append(f"- 页面：{r['page'] or '-'}")
+        lines.append(f"- 时间：{fmt(r['created_at'])}")
+        lines.append(f"- 内容：{r['text']}")
+    return "\n".join(lines) + "\n"
 
 
 def add_questions(items: list[dict], role: str) -> None:

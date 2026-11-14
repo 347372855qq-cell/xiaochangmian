@@ -167,6 +167,8 @@ def static_checks() -> None:
     brand = read(WEB / "brand.html")
     privacy_page = read(WEB / "privacy.html")
     guide_page = read(WEB / "guide-api-key.html")
+    feedback_page = read(WEB / "feedback.html")
+    feedback_js = read(WEB / "feedback.js")
     spec = read(FINAL / "brand-spec.md")
     readme = read(ROOT / "README.md")
 
@@ -255,6 +257,17 @@ def static_checks() -> None:
     )
     check("index/settings-provider-label", "<span>厂商</span>" in index and "模型（Provider）" not in index)
     check("index/settings-no-fee-copy", "约可练 20–40 场" not in index)
+    check("index/feedback-link", '<a class="chip-btn" href="/feedback.html">反馈</a>' in index)
+    check("index/ended-feedback-link", '<a href="/feedback.html">反馈问题或建议</a>' in index)
+    check("index/answer-feedback", 'id="answer-feedback"' in index and 'data-tag="generic"' in index)
+    check("app/feedback-toggle", "toggleQuestionFeedback" in app_js and "renderAnswerFeedback" in app_js)
+    check("feedback/title", "<title>反馈 · 有谱</title>" in feedback_page)
+    check("feedback/h1", "<h1>说说哪里不对</h1>" in feedback_page)
+    check("feedback/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in feedback_page)
+    check("feedback/local-only", "只保存在本机" in feedback_page and "export" in feedback_page)
+    check("feedback/form", 'id="fb-kind"' in feedback_page and 'id="fb-text"' in feedback_page and 'id="fb-save"' in feedback_page)
+    check("feedback/no-external-url", "http://" not in feedback_page and "https://" not in feedback_page)
+    check("feedback/js-local", 'fetch("/api/feedback/entry"' in feedback_js and "http://" not in feedback_js)
     check("index/key-dpapi", "Windows DPAPI 加密" in index)
     check("guide/key-dpapi", "Windows DPAPI 加密" in guide_page)
     check("privacy/key-dpapi", privacy_page.count("Windows DPAPI 加密") >= 2)
@@ -579,6 +592,25 @@ async def browser_checks(base: str) -> None:
         check("browser/guide-privacy-link", guide_view["privacy"] >= 1, str(guide_view["privacy"]))
         check("browser/guide-no-overflow", guide_view["overflow"] <= 1, f"{guide_view['overflow']}px")
         check("browser/guide-no-js-errors", not guide_view["errs"], repr(guide_view["errs"]))
+
+        # Feedback page: local form; API calls are allowed to fail on the static server.
+        await browser.navigate(base + "/feedback.html", wait=0.8)
+        feedback_view = await browser.evaluate(
+            """(() => ({
+              title: document.title,
+              h1: (document.querySelector('h1')?.textContent || '').trim(),
+              hasForm: !!document.getElementById('fb-text') && !!document.getElementById('fb-save'),
+              exportHref: document.querySelector('a[href="/api/feedback/export"]')?.getAttribute('href') || '',
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+              errs: window.__errs.slice(),
+            }))()"""
+        )
+        check("browser/feedback-title", feedback_view["title"] == "反馈 · 有谱", feedback_view["title"])
+        check("browser/feedback-h1", feedback_view["h1"] == "说说哪里不对", feedback_view["h1"])
+        check("browser/feedback-form", feedback_view["hasForm"] is True)
+        check("browser/feedback-export", feedback_view["exportHref"] == "/api/feedback/export", feedback_view["exportHref"])
+        check("browser/feedback-no-overflow", feedback_view["overflow"] <= 1, f"{feedback_view['overflow']}px")
+        check("browser/feedback-no-js-errors", not feedback_view["errs"], repr(feedback_view["errs"]))
 
         # Setup page from the static server: DOM only, JS errors expected (no /api).
         await browser.set_viewport(1280, 900)

@@ -1,7 +1,7 @@
 # 有谱数据飞轮设计
 
-状态：**Design Draft，未实现**  
-日期：2026-11-14  
+状态：**Design Draft；Phase A 已由 PRD-005 实现，Phase B 未实现**
+日期：2026-11-14
 关联：[PRD-005](prd/PRD-005-question-feedback.md)
 
 ## 1. 目标

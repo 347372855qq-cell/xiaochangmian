@@ -532,3 +532,13 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
   .row-flag{grid-column:3;justify-self:end}
   .trend-svg{max-height:240px}
 }
+
+.answer-feedback{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;padding:0 20px 8px}
+.answer-feedback[hidden]{display:none}
+.answer-feedback-label{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--faint);margin-right:2px}
+.fb-tag{border:1px solid var(--rule-2);background:transparent;color:var(--muted);border-radius:2px;padding:4px 9px;font-family:var(--sans);font-size:11px;line-height:1.2;cursor:pointer;transition:.16s}
+.fb-tag:hover{border-color:var(--accent);color:var(--accent)}
+.fb-tag.on{border-color:var(--accent);background:rgba(163,63,47,.06);color:var(--accent)}
+.ended-feedback{text-align:center;margin:12px 0 0}
+.ended-feedback a{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--rule)}
+.ended-feedback a:hover{color:var(--accent);border-color:var(--accent)}
