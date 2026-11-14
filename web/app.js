@@ -534,6 +534,7 @@
     ws.onclose = () => {
       if (token !== asrSockToken) return;
       const wasReady = state.ready;
+      clientLog("ASR ws closed", `ready=${wasReady}; reconnect=${state.reconnectCount}; session=${!!S.sessionStarted}; ended=${S.ended}`);
       state.connecting = false;
       state.ready = false;
       state.ws = null;
@@ -2618,6 +2619,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function bargeIn() {
     if (!S.playing && !S.queue.length) return;
+    clientLog("ASR barge-in", `playing=${S.playing}; queue=${S.queue.length}; finalizing=${S.finalizing}; asrReady=${S.asr.ready}`);
     S.queue.length = 0;
     if (S.currentAudio) {
       try { S.currentAudio.pause(); } catch (e) { /* noop */ }
@@ -2626,7 +2628,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.playing = false;
     if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ type: "barge_in" }));
     // Discard the interrupted answer's audio and start a fresh capture segment
-    // with a new token so a late ASR final can never leak into the UI.
+    // with a new token so a late ASR final can never leak into the UI. Clear
+    // finalizing/pending explicitly: a finish that was in flight must not make
+    // startListening() bail out and leave capture stopped after barge-in.
+    S.finalizing = false;
+    S.asr.pending = false;
     asrCancel(true);
     resetCapture();
     S.awaiting = S.awaiting || "answer";

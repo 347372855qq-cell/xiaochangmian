@@ -14,7 +14,9 @@
 | [prd/PRD-002-ui-consistency-settings.md](prd/PRD-002-ui-consistency-settings.md) | 顶部按钮一致性、返回导航、模型设置重构、隐私文案 | **Done** |
 | [prd/PRD-003-api-key-guide.md](prd/PRD-003-api-key-guide.md) | API Key 教程与首次使用路径 | **Done** |
 | [prd/PRD-004-dpapi-key-encryption.md](prd/PRD-004-dpapi-key-encryption.md) | DPAPI 加密本机 API Key | **Implemented，待用户手测** |
-| [prd/PRD-005-question-feedback.md](prd/PRD-005-question-feedback.md) | 反馈闭环（本机标签 + 自由文本） | **Implemented，待用户手测** |
+| [prd/PRD-005-question-feedback.md](prd/PRD-005-question-feedback.md) | 反馈闭环（V2 上传优先改版） | **V2 Draft，待确认** |
+| [ux-flows.md](ux-flows.md) | 导航流程与返回矩阵 | **Design Draft** |
+| [prototypes/feedback-v2.md](prototypes/feedback-v2.md) | 反馈页低清原型 | **Draft** |
 
 ## 当前最重要的三个判断
 

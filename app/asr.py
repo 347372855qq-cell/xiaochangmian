@@ -1977,6 +1977,7 @@ async def asr_websocket(websocket: WebSocket) -> None:
             fatal=True,
             close_code=1011,
         )
+    logger.info("ASR ws closed (seq=%d, started=%s)", session.seq, session.started)
 
 
 # ---------------------------------------------------------------------------

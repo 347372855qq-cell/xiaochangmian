@@ -1394,6 +1394,131 @@ async def test_barge_in_cancel_restart(browser: Browser) -> None:
     )
 
 
+async def test_barge_in_then_next_answer(browser: Browser) -> None:
+    """Regression: after interrupting the interviewer, the next answer must
+    still be transcribed and the ASR socket must remain the same one."""
+    scenario = {
+        "interview": {
+            "line": {
+                "type": "line",
+                "text": "先简单介绍一下你自己。",
+                "audio_url": "/audio/fake-line.mp3",
+                "speech": {"state": "ready", "audio_url": "/audio/fake-line.mp3"},
+                "kind": "question",
+            },
+            "listen": True,
+            "gapMs": 80,
+        },
+        "asr": {"final": final_payload()},
+    }
+    await open_page(browser, scenario=scenario, end_silence=1000)
+    await click_start(browser)
+    played = await wait_js(browser, "!!window.__fake.playingAudio", timeout=4)
+    feedback_visible = await wait_js(
+        browser,
+        "!!document.querySelector('#answer-feedback') && !document.getElementById('answer-feedback').hidden",
+        timeout=4,
+    )
+    tags = await browser.evaluate("document.querySelectorAll('#answer-feedback .fb-tag').length")
+    # Interrupt while the interviewer is still speaking.
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.8, 0.25)")
+    await wait_js(browser, "window.__fake.snapshot().interviewSent.some(m => m.type === 'barge_in')", timeout=4)
+    await wait_js(browser, LISTENING, timeout=4)
+    # First answer after the interruption.
+    await browser.evaluate("__fake.setAmp(0.2)")
+    await browser.evaluate("__fake.pump(0.6, 0.2)")
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("__fake.pump(1.5, 0)")
+    await wait_js(browser, "window.__fake.snapshot().interviewSent.filter(m => m.type === 'user_utterance').length === 1", timeout=5)
+    after_first = await snapshot(browser)
+    # Next question + listen + answer.
+    await browser.evaluate(
+        """__fake.emitOnInterview({
+          type: "line", text: "那你觉得这个项目最大的风险是什么？",
+          audio_url: "/audio/fake-line.mp3",
+          speech: {state: "ready", audio_url: "/audio/fake-line.mp3"},
+          kind: "probe", question_index: 1
+        })"""
+    )
+    await wait_js(browser, "!!window.__fake.playingAudio", timeout=4)
+    await browser.evaluate("__fake.emitOnInterview({type:'listen', on:true, awaiting:'answer'})")
+    await browser.evaluate("__fake.endAudio()")
+    await wait_js(browser, LISTENING, timeout=4)
+    await browser.evaluate("__fake.setAmp(0.2)")
+    await browser.evaluate("__fake.pump(0.6, 0.2)")
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("__fake.pump(1.5, 0)")
+    await wait_js(browser, "window.__fake.snapshot().interviewSent.filter(m => m.type === 'user_utterance').length === 2", timeout=5)
+    await asyncio.sleep(0.15)
+    snap = await snapshot(browser)
+    st = await state(browser)
+    utts = user_utterances(snap)
+    check(
+        "ui/barge-in-answer-tags",
+        bool(played) and bool(feedback_visible) and tags == 4,
+        f'played={bool(played)} visible={bool(feedback_visible)} tags={tags}',
+    )
+    check(
+        "ui/barge-in-then-two-answers",
+        len(utts) == 2 and snap["asrSockets"] == 1 and not snap["errs"],
+        f'utterances={len(utts)} asrSockets={snap["asrSockets"]} errs={snap["errs"]}',
+    )
+    check(
+        "ui/barge-in-listening-restored",
+        st.get("listening") is True or snap["finishCount"] >= 2,
+        f'listening={st.get("listening")} finish={snap["finishCount"]}',
+    )
+
+
+async def test_barge_while_finalizing(browser: Browser) -> None:
+    """A finish already in flight must not leave capture stopped after barge-in."""
+    scenario = {
+        "interview": {
+            "line": {
+                "type": "line",
+                "text": "先简单介绍一下你自己。",
+                "audio_url": "/audio/fake-line.mp3",
+                "speech": {"state": "ready", "audio_url": "/audio/fake-line.mp3"},
+                "kind": "question",
+            },
+            "listen": True,
+            "gapMs": 80,
+        },
+        "asr": {"final": final_payload(), "finalDelay": 1200},
+    }
+    await open_page(browser, scenario=scenario, end_silence=1000)
+    await start_and_wait(browser)
+    await browser.evaluate("__fake.setAmp(0.2)")
+    await browser.evaluate("__fake.pump(0.5, 0.2)")
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("__fake.pump(0.2, 0)")
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().finishCount === 1", timeout=4)
+    # Interviewer starts the next line while the previous final is still pending.
+    await browser.evaluate(
+        """__fake.emitOnInterview({
+          type: "line", text: "那你觉得这个项目最大的风险是什么？",
+          audio_url: "/audio/fake-line.mp3",
+          speech: {state: "ready", audio_url: "/audio/fake-line.mp3"},
+          kind: "probe", question_index: 1
+        })"""
+    )
+    await wait_js(browser, "!!window.__fake.playingAudio", timeout=4)
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.8, 0.25)")
+    await wait_js(browser, "window.__fake.snapshot().interviewSent.some(m => m.type === 'barge_in')", timeout=4)
+    await asyncio.sleep(0.2)
+    st = await state(browser)
+    snap = await snapshot(browser)
+    check(
+        "ui/barge-during-finalizing-restarts",
+        st.get("listening") is True and st.get("captureActive") is True and st.get("finalizing") is False,
+        json.dumps({k: st.get(k) for k in ("listening", "captureActive", "finalizing")}),
+    )
+    check("ui/barge-during-finalizing-no-errors", not snap["errs"], repr(snap["errs"]))
+
+
 async def test_tick_and_heartbeat(browser: Browser) -> None:
     await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
     await start_and_wait(browser)
@@ -1627,6 +1752,8 @@ CHECKS = [
     ("manual-finish", test_manual_finish_single_flight),
     ("mute", test_mute_no_upload),
     ("barge-in", test_barge_in_cancel_restart),
+    ("barge-in-next-answer", test_barge_in_then_next_answer),
+    ("barge-during-finalizing", test_barge_while_finalizing),
     ("tick-heartbeat", test_tick_and_heartbeat),
     ("restart-after-hangup", test_restart_after_hangup),
     ("hangup-cleanup", test_cleanup_on_hangup),
