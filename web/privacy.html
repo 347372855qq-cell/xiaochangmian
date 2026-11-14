@@ -36,28 +36,28 @@
         <span class="claim-tag yes">本机</span>
         <div>
           <b>录音只在本机转写，不上传。</b>
-          <p>本机 Whisper 直接在你的 CPU 上把语音转成文字；录音只在内存里处理，转写后丢弃，不落盘，也没有云端转写兜底。</p>
+          <p>本机 Whisper 处理；录音只在内存里，转写后丢弃。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">本机</span>
         <div>
-          <b>面试记录、题库和复盘存在本机 SQLite。</b>
-          <p>数据在 <code>data/youpu.db</code>。不用注册，也没有云端账号；删掉本地数据目录就删掉了。</p>
+          <b>面试记录、题库和复盘在本机 SQLite。</b>
+          <p>在 <code>data/youpu.db</code>；不用账号，删掉 <code>data/</code> 就删掉了。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">本机</span>
         <div>
           <b>Key 和设置保存在本机。</b>
-          <p>使用 Windows DPAPI 加密后保存在 <code>data/settings.json</code>，不会写入日志；只在测试连接或面试请求时，作为请求凭证发给你填写的 API 厂商。</p>
+          <p>Windows DPAPI 加密，存 <code>data/settings.json</code>；不写日志。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">本机</span>
         <div>
-          <b>页面和后台只在本地通信。</b>
-          <p>应用会在这台电脑上启动一个只监听 <code>127.0.0.1</code> 的本地进程，用于浏览器页面和本机后台通信，不对局域网或公网开放。</p>
+          <b>页面和后台只在本机通信。</b>
+          <p>本地进程只监听 <code>127.0.0.1</code>，不对局域网或公网开放。</p>
         </div>
       </li>
     </ul>
@@ -68,27 +68,27 @@
       <span class="section-index">02</span>
       <h2>会离开本机的事</h2>
     </div>
-    <p class="lede">只有下面三类；没有第四类，也没有“有谱自己”的中转。</p>
+    <p class="lede">只有下面三类，没有有谱自己的中转。</p>
     <ul class="claim-list">
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
           <b>你填写的 API 厂商。</b>
-          <p>面试文字、JD/背景、回答和复盘请求会发给你自己配置的模型服务，用来出题、追问和评分；API Key 仅作为请求凭证。具体处理方式适用该厂商的隐私政策。</p>
+          <p>面试文字、JD/背景、回答和复盘请求发给你选的模型服务；Key 只作为请求凭证。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
           <b>微软朗读服务（Edge TTS）。</b>
-          <p>面试官台词会发到微软朗读服务在线合成语音；不包含你的录音。合成结果会缓存在本机，重复台词优先使用缓存。</p>
+          <p>面试官台词在线合成语音；不包含你的录音；结果缓存在本机。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
           <b>本地语音模型的下载。</b>
-          <p>首次安装本机 Whisper 模型时，会从 Hugging Face 下载模型文件；下载完成后，转写在本机运行。</p>
+          <p>首次安装 Whisper 模型会从 Hugging Face 下载；转写在本机运行。</p>
         </div>
       </li>
     </ul>
@@ -104,21 +104,21 @@
         <span class="claim-tag yes">不收集</span>
         <div>
           <b>不建账号、不做遥测、不接广告。</b>
-          <p>没有用户画像、没有行为分析 SDK、没有数据交易；不使用第三方统计脚本。</p>
+          <p>没有用户画像、行为分析或数据交易。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">不上传</span>
         <div>
           <b>不把录音或逐字稿存到云端。</b>
-          <p>你的录音不会成为云端训练数据，也不会被有谱上传或转卖。</p>
+          <p>不用于云端训练，也不上传或转卖。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">不记录</span>
         <div>
           <b>不把 API Key 写进日志。</b>
-          <p>本地日志只保留运行状态和错误信息；不要把自己的 Key 粘贴到公开 Issue 或截图里。</p>
+          <p>日志只有运行状态和错误；不要公开粘贴 Key。</p>
         </div>
       </li>
     </ul>
@@ -135,21 +135,21 @@
         <span class="claim-tag yes">本机</span>
         <div>
           <b>只保存在本机设置文件。</b>
-          <p>使用 Windows DPAPI 加密后保存在 <code>data/settings.json</code>；绑定当前 Windows 用户，换用户/机器无法解密；不会上传到有谱服务器，也不会写进日志。</p>
+          <p>Windows DPAPI 加密，绑定当前 Windows 用户；换用户或机器无法解密。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag net">请求</span>
         <div>
-          <b>只作为请求凭证发给你填写的 API 厂商。</b>
-          <p>没有第三方中转。你可以随时在设置中删除 Key；删除后需要重新填写才能继续使用模型能力。</p>
+          <b>只作为请求凭证发给你填写的厂商。</b>
+          <p>没有第三方中转；删除后需重新填写。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag note">建议</span>
         <div>
           <b>用专用 Key，先充小额，设好额度。</b>
-          <p>不要把公司 Key 或主账号 Key 交给任何陌生工具；在 API 厂商后台设置消费限额，随时可以吊销。</p>
+          <p>不要用公司主账号；可随时在厂商后台吊销。</p>
         </div>
       </li>
     </ul>
@@ -164,19 +164,19 @@
       <li class="claim">
         <span class="claim-tag yes">删除</span>
         <div>
-          <b>关闭应用后，删除本机的 <code>data/</code> 目录。</b>
-          <p>这会删除面试记录、设置、API Key 和本地缓存；删除后不可恢复。想保留复盘时，先导出或备份需要的内容。</p>
+          <b>关闭应用后，删除本机 <code>data/</code> 目录。</b>
+          <p>会删除记录、设置、Key 和缓存，不可恢复。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">删除</span>
         <div>
-          <b>API Key 也可以在设置里直接清除。</b>
-          <p>清除后不会影响本机历史记录；两者分开管理。</p>
+          <b>API Key 也可以在设置里清除。</b>
+          <p>不影响本机历史记录。</p>
         </div>
       </li>
     </ul>
-    <p class="privacy-footnote">最后更新：2026-11-13。未来如果加入云端题库/反馈服务，会在启用前单独说明并让你选择是否开启；本地模式保持可用。</p>
+    <p class="privacy-footnote">最后更新：2026-11-14。未来如果加入云端题库/反馈服务，会在启用前单独说明并让你选择是否开启；本地模式保持可用。</p>
   </section>
 
   <footer class="page-foot">
