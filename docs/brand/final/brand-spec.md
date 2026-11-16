@@ -138,25 +138,25 @@ paper tile is what keeps it visible in a taskbar/tab strip.
 
 ## 6. Local-first claims (must match T03's matrix)
 
-Checked against the shipped code at `c98e495` — T02 `app/asr.py` (local faster-whisper, audio
-decoded in memory, never written to disk, no cloud fallback) and T06 `web/app.js` ASR client.
-The brand page must not strengthen any line.
+Checked against the shipped code at `331f84e` + online ASR change (PRD-007). The brand
+page must not strengthen any line.
 
 | Claim (exact wording on `brand.html`) | True because |
 |---|---|
-| `录音只在本机转写，不上传。` | `app/asr.py` local Whisper; no cloud ASR route. |
-| `录音只在内存里转写，不落盘。` | `app/asr.py` module contract: bytes decoded in memory, discarded. |
-| `不用注册，也没有云端账号。` | No auth, no cloud DB. |
+| `语音识别使用 Edge 的在线语音服务。` | `web/app.js` uses `SpeechRecognition`; Edge sends mic audio to its online service. **Must be disclosed.** |
+| `有谱不接收、不保存、不中转录音。` | The app receives only transcript text; no Youpu server and no audio upload route. |
 | `面试记录、题库和复盘存在本机 SQLite。` | `app/db.py`, `data/` is gitignored. |
 | `Key 用 Windows DPAPI 加密，只保存在本机。` | `app/server.py` settings file, DPAPI-encrypted. |
 | `回答文字会发给你自己配置的模型服务，用来追问和评分。` | The configured OpenAI-compatible LLM receives answer text. **Must be disclosed.** |
 | `面试官语音由在线语音服务合成，合成结果缓存在本机。` | `app/tts.py` (edge-tts cloud service + local cache). **Must be disclosed.** |
-| `本机 Whisper 模型没装时会明确提示，不会悄悄切到云端。` | Health/`runtime_missing`/`model_missing` states in `app/asr.py` + `web/app.js`. |
+| `在线语音识别不可用时才使用本地 Whisper。` | `web/app.js` fallback path; local model optional. |
 
 Forbidden on the brand page and all other T08 surfaces: `100% 离线`, `完全离线`,
-`录音绝不上传`, `没有任何人能看到你的数据`, `绝对安全`, `云端同步`, `自动备份`.
-The honest summary is: **audio local; LLM text may leave; the interviewer's voice is a
-cloud TTS render; the app itself runs on your machine.**
+`录音只在本机转写`, `录音绝不上传`, `没有任何人能看到你的数据`, `绝对安全`,
+`云端同步`, `自动备份`.
+The honest summary is: **online ASR audio leaves the machine to the browser speech service;
+Youpu receives text only; LLM text may leave; the interviewer's voice is a cloud TTS render;
+the app itself runs on your machine.**
 
 ## 7. Training disclaimer
 

@@ -153,9 +153,19 @@
       sourceTapConnected: false,
       stopWaiters: [],
     },
-    // Local ASR plane (T02). Independent from the interview socket.
+    // ASR plane. Prefer the browser's online speech service (same class of
+    // service as the original prototype); local Whisper remains a fallback
+    // only when SpeechRecognition is unavailable.
     asr: {
-      transport: "none", // "ws" | "http" | "none"
+      transport: "none", // "online" | "ws" | "http" | "none"
+      online: false,
+      speech: {
+        rec: null,
+        active: false,
+        finalText: "",
+        interimText: "",
+        stopResolve: null,
+      },
       health: null,
       blocked: false, // ASR unavailable; the interview must not start
       warming: false,
@@ -324,6 +334,99 @@
     return (S.asr.health && S.asr.health.capabilities) || {};
   }
 
+  function onlineSpeechCtor() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function initOnlineRecognition() {
+    const Ctor = onlineSpeechCtor();
+    if (!Ctor) return null;
+    if (S.asr.speech.rec) return S.asr.speech.rec;
+    const rec = new Ctor();
+    rec.lang = "zh-CN";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      let finalText = "";
+      let interim = "";
+      for (let i = event.resultIndex || 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        const text = result[0] ? String(result[0].transcript || "") : "";
+        if (result.isFinal) finalText += text;
+        else interim += text;
+      }
+      if (finalText) S.asr.speech.finalText += finalText;
+      S.asr.speech.interimText = interim;
+      const shown = (S.asr.speech.finalText + S.asr.speech.interimText).trim();
+      if (shown) renderPartial(shown, S.asr.speech.finalText.length);
+    };
+    rec.onerror = (event) => {
+      const code = (event && event.error) || "unknown";
+      S.asr.lastError = "online_" + code;
+      clientLog("Online ASR error", `code=${code}; session=${S.sessionId || "-"}`);
+      if (code !== "no-speech" && code !== "aborted") {
+        setAsrStatus("在线语音识别暂时不可用", "error");
+      }
+    };
+    rec.onend = () => {
+      S.asr.speech.active = false;
+      const resolve = S.asr.speech.stopResolve;
+      S.asr.speech.stopResolve = null;
+      if (resolve) resolve(true);
+      if (S.listening && !S.playing && !S.ended && !S.muted && !S.finalizing) {
+        setTimeout(() => startOnlineRecognition(false), 150);
+      }
+    };
+    S.asr.speech.rec = rec;
+    return rec;
+  }
+
+  function startOnlineRecognition(reset = true) {
+    const rec = initOnlineRecognition();
+    if (!rec) return false;
+    if (reset) {
+      S.asr.speech.finalText = "";
+      S.asr.speech.interimText = "";
+      clearPartial();
+    }
+    if (S.asr.speech.active) return true;
+    try {
+      rec.start();
+      S.asr.speech.active = true;
+      S.asr.online = true;
+      S.asr.transport = "online";
+      S.asr.ready = true;
+      return true;
+    } catch (e) {
+      // Browser may still be tearing down the previous session.
+      if (S.listening && !S.ended) setTimeout(() => startOnlineRecognition(false), 250);
+      return false;
+    }
+  }
+
+  function stopOnlineRecognition(waitMs = 700) {
+    const speech = S.asr.speech;
+    const rec = speech.rec;
+    if (!rec || !speech.active) return Promise.resolve();
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        speech.stopResolve = null;
+        resolve();
+      };
+      speech.stopResolve = finish;
+      setTimeout(finish, waitMs);
+      try { rec.stop(); } catch (e) { finish(); }
+    });
+  }
+
+  function onlineTranscript() {
+    return (S.asr.speech.finalText + S.asr.speech.interimText).trim();
+  }
+
   function chooseTransport(health) {
     if (!health) return "none";
     const caps = health.capabilities || {};
@@ -373,13 +476,28 @@
     }
   }
 
+  function onlineHealth() {
+    return {
+      ok: true,
+      status: "ready",
+      available: true,
+      online: true,
+      hint: "在线语音识别已就绪",
+    };
+  }
+
   function renderAsrReadiness(health) {
     const box = $("asr-ready");
     const label = $("asr-ready-text");
     if (!box || !label) return;
     let state = "error";
     let text = "本地语音识别未就绪";
-    if (!health) {
+    if (S.asr.online) {
+      state = "ready";
+      text = "语音识别已就绪 · 在线语音服务";
+      S.asr.modelReady = true;
+      S.asr.blocked = false;
+    } else if (!health) {
       text = "连不上本地语音识别，请确认服务已启动";
     } else if (health.available === true) {
       state = "ready";
@@ -409,6 +527,16 @@
   }
 
   async function refreshAsrReadiness(waitMs = 0) {
+    if (onlineSpeechCtor()) {
+      initOnlineRecognition();
+      S.asr.online = true;
+      S.asr.transport = "online";
+      S.asr.modelReady = true;
+      S.asr.blocked = false;
+      const health = onlineHealth();
+      renderAsrReadiness(health);
+      return health;
+    }
     let health = null;
     try { health = await probeAsrHealth(waitMs); } catch (e) { health = null; }
     renderAsrReadiness(health);
@@ -416,6 +544,15 @@
   }
 
   async function waitForAsrReady(maxMs = 25000) {
+    if (onlineSpeechCtor()) {
+      S.asr.online = true;
+      S.asr.transport = "online";
+      S.asr.modelReady = true;
+      S.asr.blocked = false;
+      const health = onlineHealth();
+      renderAsrReadiness(health);
+      return health;
+    }
     const deadline = Date.now() + maxMs;
     let health = await refreshAsrReadiness(0);
     while (health && health.warming && Date.now() < deadline) {
@@ -898,6 +1035,9 @@
     S.asr.lastError = "";
     S.asr.pending = false;
     S.asr.reconnectCount = 0;
+    stopOnlineRecognition(200);
+    S.asr.speech.finalText = "";
+    S.asr.speech.interimText = "";
     if (S.timerId) { clearInterval(S.timerId); S.timerId = null; }
     if (S.heartbeat) { clearInterval(S.heartbeat); S.heartbeat = null; }
     clearPartial();
@@ -2270,7 +2410,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.lastVoicedAt = now;
     if (c.hadSpeech) return;
     c.hadSpeech = true;
-    startRecorder();
+    if (S.asr.transport !== "online") startRecorder();
     const preroll = c.preroll;
     c.preroll = [];
     preroll.forEach((f) => queuePcmFrame(f));
@@ -2393,6 +2533,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   // The single teardown point for mic + capture + ASR socket.
   function releaseCaptureAndMic() {
+    try { stopOnlineRecognition(300); } catch (e) { /* noop */ }
     try { asrCancel(); } catch (e) { /* noop */ }
     asrDisconnect();
     discardRecorder();
@@ -2460,6 +2601,15 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       await refreshAsrReadiness(0);
       return S.asr.modelReady;
     }
+    if (S.asr.online) {
+      initOnlineRecognition();
+      S.asr.blocked = false;
+      S.asr.modelReady = true;
+      S.asr.transport = "online";
+      if (!(await ensureMic())) return false;
+      if (S.awaiting && !S.playing && !S.muted && !S.ended) startListening(true);
+      return true;
+    }
     const health = await probeAsrHealth(0);
     if (!health || health.available !== true) return false;
     S.asr.blocked = false;
@@ -2500,7 +2650,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.listening = true;
     $("btn-finish").disabled = false;
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
-    if (S.asr.transport === "ws" && !S.asr.ready) {
+    if (S.asr.transport === "online") {
+      startOnlineRecognition(true);
+    } else if (S.asr.transport === "ws" && !S.asr.ready) {
       setAsrStatus(S.asr.warming ? "本地语音模型加载中…" : "正在连接本地语音识别…", "warming");
     } else if (!S.asr.warming && S.asr.statusKind === "warming") {
       setAsrStatus("");
@@ -2519,6 +2671,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.listening = false;
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
     if (S.micWarnTimer) { clearTimeout(S.micWarnTimer); S.micWarnTimer = null; }
+    if (S.asr.transport === "online") stopOnlineRecognition(500);
   }
 
   // End the current answer: manual "说完了", the VAD silence timer, the 90 s
@@ -2537,12 +2690,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     clearAsrNotice();
     clearCaptureTimers();
     const segmentToken = S.capture.token;
+    const online = S.asr.transport === "online";
+    if (online) await stopOnlineRecognition();
     const blob = await stopRecorder();
     endCapture();
     // Prosody is finalized after the capture stop so answer_duration_ms is
     // measured from this answer only.
     const metrics = finalizeProsody();
-    const spoken = !!(S.capture.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS);
+    const spoken = !!(S.capture.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS) || (online && !!onlineTranscript());
     if (!spoken) {
       // Speech gate: a silent window never becomes a request, a frame or an
       // empty utterance. Tell the user which input was silent instead of
@@ -2555,6 +2710,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (reason === "cut_off") flashAsrNotice("90 秒到：还没听到内容，请用一两句话收尾。", 6000);
       if (S.awaiting && !S.ended) startListening(true);
       else $("btn-finish").disabled = true;
+      return;
+    }
+    if (online) {
+      const text = onlineTranscript();
+      S.finalizing = false;
+      S.asr.pending = false;
+      setAsrStatus("");
+      if (!text) {
+        resetCapture();
+        clearPartial();
+        flashAsrNotice("这次没转成，请再说一遍。", 5000);
+        if (S.awaiting && !S.ended) startListening(true);
+        else $("btn-finish").disabled = true;
+        return;
+      }
+      sendUtterance(text, metrics, null);
+      resetCapture();
       return;
     }
     setAsrStatus("本地转写中…", "neutral");
@@ -2671,6 +2843,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     // startListening() bail out and leave capture stopped after barge-in.
     S.finalizing = false;
     S.asr.pending = false;
+    if (S.asr.transport === "online") stopOnlineRecognition(300);
     asrCancel(true);
     resetCapture();
     S.awaiting = S.awaiting || "answer";
@@ -3973,7 +4146,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       resetForNewSession();
       S.asr.blocked = false;
       S.asr.modelReady = true;
-      S.asr.transport = chooseTransport(health);
+      S.asr.transport = S.asr.online ? "online" : chooseTransport(health);
       if (!(await ensureMic())) {
         S.connecting = false;
         updateReady();

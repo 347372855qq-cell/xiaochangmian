@@ -789,9 +789,11 @@ def asr_messages(snap: dict, kind: str) -> list:
 async def test_static_no_web_speech(browser: Browser) -> None:
     source = (ROOT / "web" / "app.js").read_text("utf-8")
     check(
-        "ui/asr-static-no-web-speech",
-        "SpeechRecognition" not in source and "webkitSpeechRecognition" not in source,
-        "no browser speech recognizer left in web/app.js",
+        "ui/asr-static-online-switch",
+        "onlineSpeechCtor" in source
+        and "startOnlineRecognition" in source
+        and "stopOnlineRecognition" in source,
+        "SpeechRecognition is behind the online ASR switch, with a single start/stop owner",
     )
     html = (ROOT / "web" / "index.html").read_text("utf-8")
     check(

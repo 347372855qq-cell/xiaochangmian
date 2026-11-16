@@ -1029,3 +1029,28 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 **下一步**
 
 优先用 Edge 内置在线识别恢复初始体验；若不稳定，再用 OpenAI-compatible ASR API。
+
+### 2.29 恢复在线语音识别（PRD-007）
+
+**决定**
+
+用户确认切回在线语音服务；本地 Whisper 只保留备用。
+
+**实现**
+
+- `web/app.js` 重新接入 `SpeechRecognition / webkitSpeechRecognition`：`zh-CN`、continuous、interim；
+- 在线可用时开始页不再要求本地模型，readiness 显示「语音识别已就绪 · 在线语音服务」；
+- VAD/打断/计时/评分仍走原链路；本地 PCM ASR 只在浏览器不支持在线识别时可用；
+- 隐私页/品牌页/README 删掉“录音只在本机转写，不上传”，明确音频会进入 Edge 在线语音服务，有谱只收文字；
+- 新增 [PRD-007](prd/PRD-007-online-asr.md)。
+
+**验证**
+
+- Edge headless 探测：readiness=在线语音服务，开始按钮可用；
+- ASR UI **71/71**、品牌/隐私 **244/244**、regression **32/32**；
+- 自动化不覆盖真实 Edge 在线识别网络/音频，需用户手测。
+
+**待验证**
+
+- 真实设备下 1–3 秒字幕延迟与可读率；
+- 在线服务不可用时本地 fallback 是否可用。

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>隐私说明 · 有谱</title>
 <script>document.documentElement.classList.add("js");</script>
-<meta name="description" content="有谱没有云端服务器。录音、转写和记录在本机完成；离开本机的内容只用于调用你填写的 API 厂商与微软朗读服务。" />
+<meta name="description" content="有谱没有云端服务器。面试记录在本机；在线语音识别会把音频交给浏览器语音服务，回答文字发给你填写的 API 厂商。" />
 <meta name="theme-color" content="#f3efe7" />
 <link rel="icon" href="/favicon-20261112.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
@@ -18,12 +18,12 @@
   <header class="masthead brand-hero privacy-hero">
     <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" srcset="/assets/brand/logo-96.webp 96w, /assets/brand/logo-192.webp 192w" sizes="132px" width="132" height="132" alt="有谱" /></div>
     <h1>隐私，说明白</h1>
-    <p class="dek brand-slogan">录音留在本机；需要联网的，只有必要的服务。</p>
+    <p class="dek brand-slogan">记录留在本机；在线语音识别和朗读会联网，逐项说明。</p>
     <div class="mast-rule" aria-hidden="true"></div>
   </header>
 
   <section class="brand-intro privacy-intro" id="positioning">
-    <p class="lede">有谱没有云端服务器，我们也不收集你的信息；所有离开本机的内容，都是为了调用必要的服务。</p>
+    <p class="lede">有谱没有云端服务器，我们也不收集你的信息；离开本机的内容只有下面几类，都是为了调用必要的服务。</p>
   </section>
 
   <section class="section" id="local">
@@ -32,13 +32,6 @@
       <h2>只在本机发生的事</h2>
     </div>
     <ul class="claim-list">
-      <li class="claim">
-        <span class="claim-tag yes">本机</span>
-        <div>
-          <b>录音只在本机转写，不上传。</b>
-          <p>本机 Whisper 处理；录音只在内存里，转写后丢弃。</p>
-        </div>
-      </li>
       <li class="claim">
         <span class="claim-tag yes">本机</span>
         <div>
@@ -75,8 +68,15 @@
       <span class="section-index">02</span>
       <h2>会离开本机的事</h2>
     </div>
-    <p class="lede">只有下面三类，没有有谱自己的中转。</p>
+    <p class="lede">只有下面四类，没有有谱自己的中转。</p>
     <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>Edge 浏览器的在线语音识别服务。</b>
+          <p>面试语音的音频会离开本机，由浏览器送到它的在线语音服务转成文字；有谱只接收文字，不接收、不保存、不中转录音。</p>
+        </div>
+      </li>
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
@@ -94,8 +94,8 @@
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
-          <b>本地语音模型的下载。</b>
-          <p>首次安装 Whisper 模型会从 Hugging Face 下载；转写在本机运行。</p>
+          <b>本地 Whisper 的备用模型下载。</b>
+          <p>在线语音识别不可用时才使用；首次会从 Hugging Face 下载，转写在本机运行。</p>
         </div>
       </li>
     </ul>
@@ -115,10 +115,10 @@
         </div>
       </li>
       <li class="claim">
-        <span class="claim-tag yes">不上传</span>
+        <span class="claim-tag yes">不存云端</span>
         <div>
-          <b>不把录音或逐字稿存到云端。</b>
-          <p>不用于云端训练，也不上传或转卖。</p>
+          <b>不把录音或逐字稿存到有谱服务器。</b>
+          <p>不用于云端训练，也不转卖；在线语音服务的处理受其服务条款约束。</p>
         </div>
       </li>
       <li class="claim">
@@ -183,7 +183,7 @@
         </div>
       </li>
     </ul>
-    <p class="privacy-footnote">最后更新：2026-11-14。未来如果加入云端题库/反馈服务，会在启用前单独说明并让你选择是否开启；本地模式保持可用。</p>
+    <p class="privacy-footnote">最后更新：2026-11-16。未来如果加入云端题库/反馈服务，会在启用前单独说明并让你选择是否开启；本地模式保持可用。</p>
   </section>
 
   <footer class="page-foot">
