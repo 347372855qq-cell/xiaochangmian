@@ -1190,3 +1190,18 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 **验证**
 
 - interview flow 152/152、ASR UI 76/76、品牌 245/245、scoring 219/219、history/report 122/122、regression 32/32、e2e 35/35、ASR backend 40/40、settings 16/16。
+
+### 2.35 下一个 PRD：品牌切换为小场面
+
+- 用户确认“本轮通过”；产品名方向为 **小场面**，完整包装留到下一份 PRD；
+- 新增 [PRD-010](../prd/PRD-010-brand-rename-xiaochangmian.md) Draft：用户可见品牌、图标、分享、安装入口、文档换名；
+- 内部 `data/youpu.db`、AppData 路径、仓库目录暂不改，先保历史数据；
+- DeepSeek ASR 已做 Stage 0 probe，下一步在品牌切换后接“最终文本校准”。
+
+### 2.36 品牌/安装/反馈地址确认
+
+- 品牌方向：**小场面**；视觉本轮不调整；
+- 安装包、启动/停止脚本、快捷方式本轮一起改；
+- 反馈 V2 临时接收邮箱：`yifanyangai@163.com`；
+- 邮箱地址本身不能自动发信，需 SMTP 授权码或邮件 API；未定前不做假提交；
+- PRD-010 状态改为 Approved；但仓库目前没有实际安装包，只有启动/停止脚本和快捷方式；真正安装包需 PyInstaller+Inno，不能假装已存在。
