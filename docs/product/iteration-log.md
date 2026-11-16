@@ -951,3 +951,26 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 用户指出“反馈给用户自己”无效；V2 改为提交服务/邮箱，首屏不放记录；
 - 新增 [UX 流程](ux-flows.md)、[反馈 V2 原型](prototypes/feedback-v2.md)；
 - `AGENTS.md` 固化：先判断最优解/风险，再执行用户方案；L1+ PRD 必须有流程图/入口返回矩阵/低清原型。
+
+### 2.26 ASR 自动诊断与 60s 断连修复
+
+**依据**
+
+- 最新 session 35：65s，0 次有效回答；
+- mic=`默认值 - 麦克风 (Redmi 电脑音箱)`；
+- `rms=0.285` 削波、`peak=32768`；
+- 约 60s `ASR ws closed`，HTTP 兜底 `audio_undecodable`，页面报 `ws_closed`。
+
+**修复**
+
+- 自动诊断工具 `tools/diagnose_asr.py`，不需要用户提供文件名/行号；
+- 关闭 uvicorn 协议 ping 超时（应用层已有 heartbeat），避免长面试被协议层关闭；
+- ASR 重连从 1 次提升到 3 次，记录 close code/reason；
+- 瞬时 `ws_closed` / `audio_undecodable` 不再进 fatal 文本模式，改为“这次没转成，请再说一遍”；
+- 麦克风偏好避开“音箱/扬声器”标签，并对削波给出提示；
+- 回归：ASR UI **71/71**，ASR 后端 **40/40**，scoring **219/219**。
+
+**未确认**
+
+- 60s 断连是否完全由 uvicorn ping 超时导致；需要下一次真实 session 的 close code 验证；
+- 真实麦克风质量/设备仍待复验。

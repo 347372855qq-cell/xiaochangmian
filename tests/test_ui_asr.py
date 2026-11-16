@@ -1231,6 +1231,32 @@ async def test_empty_final_no_send(browser: Browser) -> None:
     )
 
 
+async def test_transient_asr_error_rearms(browser: Browser) -> None:
+    scenario = {
+        "interview": {"listen": True},
+        "asr": {
+            "finishError": {"code": "audio_undecodable", "message": "这段音频无法解码", "fatal": False},
+            "final": final_payload(),
+        },
+        "transcribe": {"ok": False, "code": "audio_undecodable", "message": "这段音频无法解码"},
+    }
+    await open_page(browser, scenario=scenario, end_silence=1000)
+    await start_and_wait(browser)
+    await speak_then_silence(browser, 0.5, 1.5)
+    await wait_js(browser, "window.__fake.snapshot().finishCount > 0", timeout=5)
+    await asyncio.sleep(0.4)
+    banner = await browser.evaluate("document.getElementById('error-banner').classList.contains('on')")
+    st = await state(browser)
+    snap = await snapshot(browser)
+    status = await browser.evaluate("document.getElementById('asr-status-text').textContent")
+    check(
+        "ui/asr-transient-no-fatal",
+        banner is False and user_utterances(snap) == [] and st.get("listening") is True,
+        f'banner={banner} listening={st.get("listening")} status={status!r}',
+    )
+    check("ui/asr-transient-no-mock-text", snap["transcribe"] and snap["finishCount"] >= 1, f'transcribe={len(snap["transcribe"])}')
+
+
 async def test_model_error_no_mock(browser: Browser) -> None:
     err = {
         "code": "model_missing",
@@ -1765,6 +1791,7 @@ CHECKS = [
     ("fillers", test_fillers_do_not_create_pauses),
     ("real-pause", test_real_pause_still_counted),
     ("empty-final", test_empty_final_no_send),
+    ("transient-asr", test_transient_asr_error_rearms),
     ("model-error", test_model_error_no_mock),
     ("http-fallback", test_http_fallback),
     ("no-speech", test_no_speech_no_upload),

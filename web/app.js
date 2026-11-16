@@ -315,8 +315,6 @@
     "asr_disabled",
     "runtime_missing",
     "model_missing",
-    "audio_undecodable",
-    "unsupported_media_type",
     "unsupported_sample_rate",
     "protocol_error",
   ]);
@@ -532,8 +530,9 @@
       if (S.ended || S.disconnected) return;
       asrTransportFailed({ code: "ws_error", message: "本地语音识别连接出错" }, "ws");
     };
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (token !== asrSockToken) return;
+      clientLog("ASR ws closed", `code=${(ev && ev.code) || "?"}; reason=${(ev && ev.reason) || ""}; session=${S.sessionId || "-"}; ready=${state.ready}; reconnect=${state.reconnectCount}`);
       if (S.ended || S.disconnected) {
         state.connecting = false;
         state.ready = false;
@@ -548,10 +547,11 @@
       if (state.readyTimer) { clearTimeout(state.readyTimer); state.readyTimer = null; }
       if (state.finalResolve) asrSettleFinal(null, { code: "ws_closed", message: "本地语音识别连接中断" });
       if (wasReady) {
-        if (S.sessionStarted && !S.ended && state.reconnectCount < 1) {
-          // One transparent reconnect, never a loop.
+        if (S.sessionStarted && !S.ended && state.reconnectCount < 3) {
+          // Reconnect a few times with a short backoff; a long interview must
+          // survive a transient local socket close.
           state.reconnectCount += 1;
-          setTimeout(() => { if (!S.ended && S.sessionStarted) asrConnect(); }, 300);
+          setTimeout(() => { if (!S.ended && S.sessionStarted) asrConnect(); }, 300 + state.reconnectCount * 300);
           return;
         }
         asrTransportFailed({ code: "ws_closed", message: "本地语音识别连接中断" }, "ws");
@@ -1723,12 +1723,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return { audio };
   }
 
+  function isSpeakerMic(label) {
+    return /音箱|扬声器|speaker|soundbar/i.test(String(label || ""));
+  }
+
   function preferredMicId(devices) {
     if (localStorage.getItem(MIC_STORAGE_KEY)) return "";
-    const usb = devices.find((d) => d.deviceId && /USB/i.test(d.label || ""));
-    // USB headsets/cameras are usually a better first guess than a soundbar
-    // microphone; the user can always switch in the picker.
-    return usb ? usb.deviceId : "";
+    const usable = devices.filter((d) => d.deviceId && !isSpeakerMic(d.label));
+    const usb = usable.find((d) => /USB/i.test(d.label || ""));
+    const headset = usable.find((d) => /耳机|headset|microphone|麦克风/i.test(d.label || ""));
+    // A soundbar's "microphone" is often a far-field array with heavy echo;
+    // prefer a real USB/headset mic, and never auto-pick a speaker label.
+    return (usb || headset || usable[0] || {}).deviceId || "";
   }
 
   function updateMicHint(text, warn = false) {
@@ -1887,7 +1893,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
       const track = S.micStream.getAudioTracks ? S.micStream.getAudioTracks()[0] : null;
       if (track && track.label) S.micLabel = track.label;
-      updateMicHint();
+      if (isSpeakerMic(S.micLabel)) {
+        updateMicHint("当前输入看起来是音箱麦克风，容易削波/收环境噪音；建议换耳机或 USB 麦克风。", true);
+      } else {
+        updateMicHint();
+      }
     } catch (e) {
       const name = (e && e.name) || "";
       toast("请允许麦克风权限");
@@ -2587,13 +2597,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.finalizing = false;
       S.asr.pending = false;
       resetCapture();
-      const info = asrFail(failure || { code: "internal_error", message: "本地转写失败" });
-      if (ASR_HARD_FAILURES.has(info.code) || info.code === "ws_failed" || info.code === "http_failed") {
-        enterTextMode("");
-      } else if (S.awaiting) {
-        $("btn-finish").disabled = false;
-        startListening(true);
+      const failureCode = (failure && failure.code) || "internal_error";
+      // Transient transport/decoder failures must not kill the interview or
+      // show the fatal "改用文字输入" banner. Re-arm listening and ask for a
+      // repeat; only real runtime/model failures are fatal.
+      if (!ASR_HARD_FAILURES.has(failureCode)) {
+        clientLog("ASR transient failure", `code=${failureCode}; session=${S.sessionId || "-"}`);
+        flashAsrNotice("这次没转成，请再说一遍。", 5000);
+        if (S.awaiting && !S.ended) {
+          $("btn-finish").disabled = false;
+          startListening(true);
+        }
+        return;
       }
+      asrFail(failure || { code: failureCode, message: "本地转写失败" });
+      enterTextMode("");
       return;
     }
     if (metrics && payload.latency_ms != null) metrics.asr_latency_ms = payload.latency_ms;
@@ -2797,6 +2815,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       case "session_started":
         S.sessionId = msg.session_id;
         S.mode = msg.mode;
+        clientLog("ASR session", `session=${S.sessionId}; mic=${S.micLabel || "unknown"}; device=${S.micDeviceId || "default"}`);
         S.sessionStarted = true;
         S.connecting = false;
         S.startedAt = Date.now();

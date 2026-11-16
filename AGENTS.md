@@ -118,6 +118,7 @@ python tests/e2e.py
 python tests/test_ui_asr.py
 python tests/test_ui_brand.py
 python tests/test_settings_storage.py
+python tools/diagnose_asr.py
 ```
 
 音频后端变更还要跑 `python tests/test_asr_backend.py`，并至少做一次真实 WS smoke（不能只靠 stub）。

@@ -1916,6 +1916,12 @@ async def asr_websocket(websocket: WebSocket) -> None:
             message = await websocket.receive()
             message_type = message.get("type")
             if message_type == "websocket.disconnect":
+                logger.info(
+                    "ASR ws disconnect requested (code=%s, reason=%s, seq=%d)",
+                    message.get("code"),
+                    str(message.get("reason") or "")[:120],
+                    session.seq,
+                )
                 break
             binary = message.get("bytes")
             if binary is not None:

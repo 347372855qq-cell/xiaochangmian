@@ -55,6 +55,11 @@ def main() -> None:
                 port=port,
                 log_config=None,
                 access_log=False,
+                # The ASR/interview sockets are application-heartbeated. Do
+                # not let uvicorn's protocol ping timeout close a healthy long
+                # interview (observed at ~60s in the field).
+                ws_ping_interval=None,
+                ws_ping_timeout=None,
             )
             logger.warning("uvicorn exited normally; restarting in 2s")
         except Exception:  # noqa: BLE001

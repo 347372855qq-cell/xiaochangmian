@@ -63,6 +63,24 @@ createMediaStreamSource() {
 
 只完成第 1 步不算修好；这次就是第 1 步正常、第 2–3 步断掉。
 
+## 自动诊断（2026-11-16）
+
+不用让用户找日志行号：在项目根目录运行
+
+```powershell
+python tools/diagnose_asr.py
+```
+
+它会自动读取最近一场 session、turn/event、ASR health 和服务端 ASR/client 日志，写到 `data/diagnostics/`，并打印摘要。
+
+重点看：
+
+- `user_turns` 是否为 0；
+- `asr_finals` 是否为 0；
+- `ASR ws closed` 的 code/reason；
+- `ASR input clipping` 和 mic label；
+- 当前 model/device。
+
 ## 单轮排查顺序
 
 1. 先看服务端最近一条 `ASR ws final` 和时间戳，确认用户刚跑的是哪一场。
