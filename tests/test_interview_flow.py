@@ -310,8 +310,13 @@ async def test_voice_fallback_same_voice() -> None:
         check("voice/fallback-line-emitted", bool(lines), repr(actions))
         if lines:
             line = lines[0]
-            expected = f"好，下一个问题：{e.plan[1].text}"
-            check("voice/fallback-text", line.get("text") == expected, repr(line.get("text"))[:80])
+            check(
+                "voice/fallback-text",
+                line.get("text", "").endswith(e.plan[1].text)
+                and "你刚才提到" in line.get("text", "")
+                and "下一个问题" in line.get("text", ""),
+                repr(line.get("text"))[:120],
+            )
             check("voice/fallback-meta", (line.get("meta") or {}).get("fallback_used") is True, repr(line.get("meta")))
             check("voice/fallback-composed-flag", (line.get("meta") or {}).get("composed") is True)
             speech = line.get("speech") or {}
@@ -591,6 +596,48 @@ async def test_question_gate() -> None:
         check("gate/llm-error-propagates", raised is not None and "空内容" in raised, repr(raised))
     finally:
         await cleanup(e3)
+
+
+async def test_session_memory() -> None:
+    section("memory: threads, answer digest, and a real bridge")
+    e = new_engine({"rng_seed": 2})
+    try:
+        await prep(e)
+        e.last_ask_ts -= 20
+        actions = await e.on_answer("我负责会员增长，把转化率从 8% 提到 12%。", {"speech_ms": 3000})
+        lines = lines_of(actions)
+        check("memory/recent", bool(e.memory.get("recent")), repr(e.memory.get("recent")))
+        check("memory/facts", "8%" in e.memory.get("facts", []) or "12%" in e.memory.get("facts", []), repr(e.memory.get("facts")))
+        check("memory/threads", 3 <= len(e.memory.get("threads", [])) <= 5, repr([t.get("title") for t in e.memory.get("threads", [])]))
+        ask_lines = [a for a in lines if a.get("kind") == "ask"]
+        check(
+            "memory/bridge",
+            bool(ask_lines) and "会员增长" in (ask_lines[0].get("text") or ""),
+            repr((ask_lines[0].get("text") if ask_lines else "")[:120]),
+        )
+    finally:
+        await cleanup(e)
+
+
+async def test_bank_does_not_grow_on_llm_plan() -> None:
+    section("questions: generated plans do not grow the bank")
+    eng.clear_plan_cache()
+    stub = StubLLM(
+        plan=[
+            {"text": "先简单介绍一下你自己。", "competency": "自我认知"},
+            {"text": "讲一个你最有成就感的项目。", "competency": "项目复盘"},
+            {"text": "如果资源减半，你会先砍哪块？", "competency": "优先级"},
+            {"text": "讲一次你和同事意见不一致的经历。", "competency": "协作"},
+        ]
+    )
+    e = new_engine({"rng_seed": 1}, llm=stub)
+    try:
+        before = db.bank_count()
+        await e._make_plan()  # noqa: SLF001
+        after = db.bank_count()
+        check("bank/no-growth", after == before, f"{before} -> {after}")
+    finally:
+        await cleanup(e)
 
 
 async def test_seed_plan_no_llm() -> None:
@@ -948,6 +995,8 @@ TESTS = [
     ("tts-cache", test_tts_atomic_cache),
     ("seed-plan", test_seed_plan),
     ("question-gate", test_question_gate),
+    ("session-memory", test_session_memory),
+    ("bank-no-growth", test_bank_does_not_grow_on_llm_plan),
     ("seed-no-llm", test_seed_plan_no_llm),
     ("followups", test_followup_two_layers),
     ("closing", test_closing_flow),

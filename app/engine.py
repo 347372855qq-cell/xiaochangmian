@@ -110,11 +110,11 @@ def derive_pressure_mode(interrupt_p: float, stress_p: float, event_p: float, ex
 # ---------------------------------------------------------------------------
 PLAN_SYSTEM = """你是一位资深面试官。请根据候选人的背景和目标岗位 JD，生成一场真实面试的问题计划。
 要求：
-1. 6-9 道题，覆盖：自我介绍、经历深挖、能力/专业题、协作或抗压、动机匹配。
+1. 4-6 道主问题，围绕 3-4 个真实话题：经历深挖、能力/专业、协作或抗压、动机匹配。不要为了覆盖而硬凑题。
 2. 问题必须口语化、具体、可回答；不要出现「请列举」「请分析」这种书面语。
 3. 每道主问题不超过 35 个字，一句话只问一件事，不要报简历或 JD 里的数字。
 4. 每题给一个 competency（考察点，4-8 字）。
-5. 结合候选人背景与 JD 的具体线索（项目、行业、技能）出题，不要泛泛而谈。
+5. 结合候选人背景与 JD 的具体线索（项目、行业、技能）出题；每道题都要像一个真实面试官会问的问题，不要为了显得专业而问偏、问细、问刁钻。
 6. 可选字段：type（project/scenario/collaboration/stress/trap/motivation）、
    ask_points（2-4 个短句）、followups（1-2 个追问）、difficulty（1-3）、time_budget_s（60-90）。
 7. 不要生成「你还有什么想问我的」这类反问：收尾反问是固定的，由系统单独提出。
@@ -149,7 +149,7 @@ LINE_USER = """人设：{persona}
 
 TASK_HINTS = {
     "ask_first": "这是开场：先简短问候，再提出第一个问题。",
-    "ask": "提出下一个问题（可以先用一句很短的话过渡）。",
+    "ask": "先用一句自然的话接住候选人上一段回答（引用他刚说的具体内容），再问出主问题；不要只说“好的，下一题”。",
     "probe": "针对候选人刚才的回答追问一个更具体的点，不要换话题。",
     "interrupt": "打断候选人，要求他先把结论说清楚（你正在打断他）。",
     "stress": "问一个带压力的追问或质疑（不是人身攻击）。",
@@ -377,6 +377,14 @@ class Engine:
             self.max_end = self.rng.uniform(12.0, 16.0) * 60
         self.interrupt_force_ms = int(self.rng.uniform(*INTERRUPT_FORCE_RANGE_MS))
         self._recent_probes: list[str] = []
+        # Lightweight session memory: enough to make the next interviewer line
+        # reference the previous answer without re-sending the whole transcript.
+        self.memory: dict = {
+            "threads": [],
+            "recent": [],
+            "facts": [],
+            "open_loops": [],
+        }
         # minimum signal required before a report gets a score
         self.min_report_duration = float(cfg.get("min_report_seconds", 90))
         self.min_report_answers = int(cfg.get("min_report_answers", 2))
@@ -708,6 +716,7 @@ class Engine:
         try:
             plan = await self._make_plan()
             self.plan = plan
+            self._build_threads()
             first = plan[0].text if plan else ""
             # Generated plans usually start with a self-intro, which we just asked.
             self.plan_start_index = 1 if self._is_self_intro(first) else 0
@@ -716,6 +725,91 @@ class Engine:
             raise
         finally:
             self.plan_ready = True
+
+    THREAD_LABELS = {
+        "self_intro": "开场与背景",
+        "project": "项目深挖",
+        "scenario": "场景判断",
+        "collaboration": "协作方式",
+        "motivation": "动机匹配",
+        "stress": "压力反应",
+        "trap": "压力反应",
+    }
+
+    def _build_threads(self) -> None:
+        """Group the plan into 3-5 conversational threads.
+
+        The plan is still an agenda, not a script. Thread labels let the next
+        interviewer line name what it is doing, and let the fallback transition
+        bridge from the previous answer instead of saying "好的，下一题".
+        """
+        threads: list[dict] = []
+        by_index: dict[int, int] = {}
+        for index, question in enumerate(self.plan):
+            label = self.THREAD_LABELS.get(question.type or "", "综合判断")
+            if threads and threads[-1]["title"] == label and len(threads[-1]["indices"]) < 2:
+                threads[-1]["indices"].append(index)
+            else:
+                threads.append({"id": len(threads), "title": label, "indices": [index]})
+            by_index[index] = len(threads) - 1
+        while len(threads) > 5:
+            # Merge the two smallest adjacent threads; keep a small agenda.
+            smallest = min(
+                range(len(threads) - 1),
+                key=lambda i: len(threads[i]["indices"]) + len(threads[i + 1]["indices"]),
+            )
+            threads[smallest]["indices"].extend(threads[smallest + 1]["indices"])
+            threads.pop(smallest + 1)
+            by_index = {}
+            for tid, thread in enumerate(threads):
+                for idx in thread["indices"]:
+                    by_index[idx] = tid
+        for tid, thread in enumerate(threads):
+            thread["id"] = tid
+        self.memory["threads"] = threads
+        self.memory["thread_by_index"] = by_index
+
+    def _thread_title(self, index: int) -> str:
+        threads = self.memory.get("threads") or []
+        tid = (self.memory.get("thread_by_index") or {}).get(index)
+        if tid is None or tid >= len(threads):
+            return "综合判断"
+        return str(threads[tid].get("title") or "综合判断")
+
+    def _remember(self, text: str, qa: QA | None) -> None:
+        """Store a compact answer digest for the next transition."""
+        answer = (text or "").strip()
+        if not answer:
+            return
+        question = qa.question if qa is not None else ""
+        thread = self._thread_title(qa.question_index) if qa is not None else "综合判断"
+        clean = re.sub(r"\s+", " ", answer)
+        facts = re.findall(r"\d+(?:\.\d+)?\s*(?:%|个|万|千|百|人|天|周|月|年)?", clean)[:5]
+        vague = len(clean) < 60 or bool(re.search(r"(差不多|还行|挺好的|大概|可能吧|没想好|说不清)", clean))
+        self.memory["recent"].append(
+            {"question": question, "answer": clean[:500], "thread": thread, "vague": vague}
+        )
+        self.memory["recent"] = self.memory["recent"][-4:]
+        for fact in facts:
+            if fact not in self.memory["facts"]:
+                self.memory["facts"].append(fact)
+        if vague:
+            self.memory["open_loops"].append(question)
+            self.memory["open_loops"] = self.memory["open_loops"][-5:]
+
+    def _bridge_sentence(self) -> str:
+        recent = self.memory.get("recent") or []
+        if not recent:
+            return ""
+        answer = re.sub(r"^[嗯啊额那个就是]+", "", recent[-1].get("answer") or "").strip()
+        if not answer:
+            return ""
+        snippet = re.split(r"[，。；！？,.;!?]", answer)[0].strip()
+        if len(snippet) > 18:
+            snippet = snippet[:18]
+        if not snippet:
+            return ""
+        return f"你刚才提到「{snippet}」，"
 
     @staticmethod
     def _is_self_intro(text: str) -> bool:
@@ -776,18 +870,9 @@ class Engine:
                 if len(plan) >= 4:
                     self.plan_source = "llm"
                     _plan_cache_put(key, plan, "llm")
-                    db.add_questions(
-                        [
-                            {
-                                "text": q.text,
-                                "competency": q.competency,
-                                "kind": q.kind,
-                                "source": "llm",
-                            }
-                            for q in plan
-                        ],
-                        self.role,
-                    )
+                    # Do not append every generated plan to the bank. The bank
+                    # is for curated/reviewed questions; generated plans are
+                    # session-local unless a later review promotes them.
                     return plan
                 # The model answered but the quality gate left too few usable
                 # questions: fall back to the seed plan (OQ-14 option A). LLM
@@ -876,11 +961,12 @@ class Engine:
             return q if h >= 4 else f"好，那我们开始。{q}"
         if task == "ask":
             q = question or "我们继续。"
+            bridge = self._bridge_sentence()
             if h <= 2:
-                return f"好的，谢谢你。那我们看下一个问题：{q}"
+                return f"{bridge}我们接着看下一个问题：{q}"
             if h == 3:
-                return f"好，下一个问题：{q}"
-            return f"下一个问题。{q}"
+                return f"{bridge}下一个问题：{q}"
+            return f"{bridge}下一个问题。{q}"
         if task == "probe":
             if question:
                 if h <= 2:
@@ -985,6 +1071,7 @@ class Engine:
             qa.interrupted_pending = False
             qa.add_turn(turn)
             qa.answered = True
+            self._remember(text, qa)
             if over_budget:
                 qa.timeup = True
                 qa.cut_off = qa.cut_off or self.cut_off_sent
@@ -1100,11 +1187,22 @@ class Engine:
         if self.silence_p > 0 and self.rng.random() < self.silence_p * 0.4:
             pause = self.rng.randint(1500, 3500)
             self._event("silence", f"{pause}ms", source="system", phase="ask")
+        thread = self._thread_title(self.qi)
+        recent = self.memory.get("recent") or []
+        ctx = f"当前话题：{thread}。这是第 {self.qi + 1} 个问题。"
+        if recent:
+            prev = recent[-1]
+            ctx += (
+                f"\n上一轮问题：{prev.get('question', '')}"
+                f"\n候选人回答：{prev.get('answer', '')[:360]}"
+                "\n先用一句自然的话接住上一段回答（引用他刚说的具体内容），再问出主问题；不要只说“好的，下一题”。"
+            )
         line = await self._say(
             "ask",
             question=q.text,
             fallback=self._template_line("ask", q.text),
-            context=f"这是第 {self.qi + 1} 个问题。",
+            context=ctx,
+            extra_meta={"thread": thread},
             kind="ask",
         )
         line[0]["pause_before_ms"] = pause

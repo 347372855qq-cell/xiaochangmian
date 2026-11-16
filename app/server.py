@@ -680,7 +680,9 @@ async def interview_ws(websocket: WebSocket) -> None:
                 tone = msg.get("tone") if isinstance(msg.get("tone"), dict) else None
                 asr = msg.get("asr") if isinstance(msg.get("asr"), dict) else None
                 # quick backchannel to mask LLM/TTS latency (and feel human)
-                if engine.backchannels and random.random() < 0.65:
+                # Keep latency masking rare: a standalone random “好的” before
+                # a new question is exactly the artificial tic users notice.
+                if engine.backchannels and random.random() < 0.15:
                     choices = [k for k in engine.backchannels if k != last_filler] or list(engine.backchannels)
                     filler = random.choice(choices)
                     last_filler = filler

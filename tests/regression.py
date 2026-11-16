@@ -533,8 +533,10 @@ async def test_profile_roundtrip(mock: MockLLM) -> None:
 
 async def test_bank_growth(mock: MockLLM) -> None:
     status, data = http_get("/api/bank")
-    assert status == 200 and data["total"] >= 4, data
-    ok("bank/self-building", f"total={data['total']}")
+    # Generated plans no longer append to the bank; the endpoint must stay
+    # readable even when the curated bank is empty in a fresh data dir.
+    assert status == 200 and "total" in data and "items" in data, data
+    ok("bank/readable", f"total={data['total']}")
 
 
 async def test_ping(mock: MockLLM) -> None:

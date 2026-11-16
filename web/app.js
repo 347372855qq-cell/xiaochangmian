@@ -1004,7 +1004,7 @@
     $("ended-meta").textContent = S.disconnected
       ? "连接已断开，本场未保存"
       : `通话时长 ${fmtClock(sec)}`;
-    $("btn-report").disabled = S.disconnected || !S.sessionStarted;
+    if (!S.disconnected) ensureAutoReport();
   }
 
   function resetForNewSession() {
@@ -1029,6 +1029,7 @@
     S.suppressCloseError = false;
     S.prosody = null;
     S.finalizing = false;
+    S.reportAutoRequested = false;
     S.agentEndedAt = 0;
     S.endSilenceMs = +$("f-endsilence").value || S.endSilenceMs;
     S.asr.blocked = false;
@@ -1044,7 +1045,6 @@
     clearAsrNotice();
     setAsrStatus("");
     showTextFallback(false);
-    $("btn-report").disabled = false;
     $("btn-finish").disabled = true;
     $("call-timer").textContent = "00:00";
     $("captions").innerHTML = "";
@@ -3051,13 +3051,17 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       case "report":
         invalidateHistory();
         renderReport(msg.report);
-        openDrawer("drawer-report");
+        if (!S.ended) openDrawer("drawer-report");
+        else endedReportStatus("已生成");
         break;
       case "report_progress":
         setReportStage(msg.message || "正在整理这场面试…");
         break;
       case "error":
         S.connecting = false;
+        if (S.ended && /复盘|报告/.test(msg.message || "")) {
+          showEndedReportError(msg.message);
+        }
         showError(msg.message || "出错了");
         if (!S.sessionStarted) {
           S.suppressCloseError = true;
@@ -3081,8 +3085,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     screen("ended");
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = `通话时长 ${fmtClock(sec)}`;
-    $("btn-report").disabled = !S.sessionStarted;
+    const host = reportHost();
+    if (host && !host.querySelector(".report-sheet") && !host.querySelector(".report-loading")) {
+      host.innerHTML = `<div class="report-loading"><div class="spinner"></div><div id="ended-report-stage">正在整理这场面试…</div></div>`;
+    }
+    endedReportStatus("正在整理这场面试…");
     playSfx("report");
+    ensureAutoReport();
   }
 
   // ------------------------------------------------------- report adapters
@@ -3163,19 +3172,54 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return bits.join(" · ");
   }
 
+  function reportHost() {
+    if (S.reportTarget) return S.reportTarget;
+    const ended = $("screen-ended");
+    const endedBody = $("ended-report-body");
+    if (ended && endedBody && ended.classList.contains("active")) return endedBody;
+    return $("report-body");
+  }
+
+  function endedReportStatus(text) {
+    const el = $("ended-report-status");
+    if (el) el.textContent = text;
+    const stage = $("ended-report-stage");
+    if (stage) stage.textContent = text;
+  }
+
+  function ensureAutoReport() {
+    if (!S.sessionStarted || S.ended === false || S.disconnected || S.reportAutoRequested) return;
+    if (!S.ws || S.ws.readyState !== 1) return;
+    requestReport({ auto: true });
+  }
+
   function showReportLoading(text) {
-    $("report-body").innerHTML = `
+    const host = reportHost();
+    const message = text || "正在整理这场面试…";
+    host.innerHTML = `
       <div class="report-loading">
         <div class="spinner"></div>
-        <div id="report-stage">${escapeHtml(text || "正在整理这场面试…")}</div>
+        <div id="report-stage">${escapeHtml(message)}</div>
       </div>`;
-    openDrawer("drawer-report");
+    if (host === $("report-body")) openDrawer("drawer-report");
+    else endedReportStatus(message);
   }
 
   function setReportStage(text) {
-    if (!$("drawer-report").classList.contains("on")) showReportLoading(text);
-    const el = $("report-stage");
+    const host = reportHost();
+    if (!host.querySelector(".report-loading")) showReportLoading(text);
+    const el = host.querySelector("#report-stage");
     if (el) el.textContent = text;
+    if (host !== $("report-body")) endedReportStatus(text);
+  }
+
+  function showEndedReportError(message) {
+    const host = reportHost();
+    const safe = escapeHtml(message || "复盘生成失败，请重试。");
+    host.innerHTML = `<div class="ended-report-error"><p>${safe}</p><button class="paper-btn" id="btn-retry-report" type="button">重试</button></div>`;
+    endedReportStatus("复盘生成失败");
+    const btn = $("btn-retry-report");
+    if (btn) btn.onclick = () => requestReport({ auto: false });
   }
 
   function reportToMarkdown(report) {
@@ -3324,7 +3368,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function addShareButton() {
     const sid = reportSessionId();
     if (!sid) return;
-    const row = document.querySelector("#report-body .sheet-title-row");
+    const row = reportHost().querySelector(".sheet-title-row");
     if (!row || row.querySelector("#btn-share-report")) return;
     const copy = row.querySelector("#btn-copy-report");
     let actions = row.querySelector(".sheet-actions");
@@ -3562,7 +3606,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const copy = $("btn-copy-report");
     if (copy) copy.onclick = () => copyText(reportToMarkdown(report), copy, "复制复盘");
     if (report) addShareButton();
-    document.querySelectorAll("#report-body .attempt-more").forEach((btn) => {
+    reportHost().querySelectorAll(".attempt-more").forEach((btn) => {
       btn.onclick = () => {
         const text = btn.parentElement ? btn.parentElement.querySelector(".attempt-text") : null;
         if (text) text.classList.remove("clamp");
@@ -3572,8 +3616,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function renderReport(report, context) {
-    const body = $("report-body");
     const ctx = context || {};
+    S.reportTarget = ctx.drawer ? $("report-body") : null;
+    const body = reportHost();
     const session = ctx.session && ctx.session.id != null
       ? ctx.session
       : S.sessionId ? { id: S.sessionId, created_at: null, role: "" } : null;
@@ -3596,7 +3641,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function renderReportV2(report, session, date) {
-    const body = $("report-body");
+    const body = reportHost();
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
     const blockRows = blockRowsHtml(report);
     const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
@@ -3622,7 +3667,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function renderReportLegacy(report, session, date) {
-    const body = $("report-body");
+    const body = reportHost();
     const dims = (report.dimensions || []).filter((d) => d && typeof d === "object").map((d) => {
       const score = Math.max(0, Math.min(100, Math.round(numOrNull(d.score) || 0)));
       return `<div class="dim-row"><span class="nm">${escapeHtml(d.name || "")}</span>
@@ -3661,7 +3706,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function renderReportInsufficient(report, session, date) {
-    const body = $("report-body");
+    const body = reportHost();
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object" && q.anchor && q.anchor.text);
     body.innerHTML = `
       <div class="report-sheet report-insufficient">
@@ -3684,7 +3729,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function renderReportUnknown(report, session, date) {
-    const body = $("report-body");
+    const body = reportHost();
     const score = report && typeof report === "object" ? intOrNull(report.score) : null;
     body.innerHTML = `
       <div class="report-sheet report-unknown">
@@ -4176,8 +4221,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     endLocally("hangup");
   }
 
-  async function requestReport() {
+  async function requestReport(opts = {}) {
     if (S.disconnected) { toast("连接已断开，本场没有复盘"); return; }
+    if (opts.auto) {
+      if (S.reportAutoRequested) return;
+      S.reportAutoRequested = true;
+    }
     showReportLoading("正在整理这场面试…");
     if (S.ws && S.ws.readyState === 1) {
       S.ws.send(JSON.stringify({ type: "request_report" }));
@@ -4211,7 +4260,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     try {
       const data = await (await fetch("/api/bank?limit=200")).json();
       $("bank-total").textContent = data.total;
-      $("bank-count").textContent = data.total;
+      if ($("bank-count")) $("bank-count").textContent = data.total;
       list.innerHTML = "";
       if (!data.items.length) { list.innerHTML = "<li>暂无题目</li>"; return; }
       data.items.forEach((q) => {
@@ -4304,7 +4353,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     document.querySelectorAll("#answer-feedback .fb-tag").forEach((btn) => {
       btn.onclick = () => toggleQuestionFeedback(btn.dataset.tag);
     });
-    $("btn-report").onclick = requestReport;
     $("btn-again").onclick = () => {
       resetForNewSession();
       hideError();
@@ -4518,7 +4566,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     } else if (location.hash === "#preview-report") {
       screen("ended");
       $("ended-meta").textContent = "通话时长 14:02";
-      renderReport(DEMO_REPORT);
+      renderReport(DEMO_REPORT, { drawer: true });
       openDrawer("drawer-report");
     }
   }
@@ -4609,7 +4657,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     refreshAsrReadiness(0).catch(() => {});
     try {
       const data = await fetchJSON("/api/bank?limit=1");
-      $("bank-count").textContent = data.total || 0;
+      if ($("bank-count")) $("bank-count").textContent = data.total || 0;
     } catch (e) { /* ignore */ }
     // Optional chip count, fire-and-forget: never blocks startup or a start click.
     refreshHistoryCount();

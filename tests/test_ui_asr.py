@@ -491,7 +491,22 @@ FAKE_JS = r"""
       }, sc.gapMs == null ? 60 : sc.gapMs);
     }, sc.startDelayMs == null ? 10 : sc.startDelayMs);
   };
-  F.onInterviewSend = () => {};
+  F.reportRequests = 0;
+  F.onInterviewSend = (ws, msg) => {
+    if (msg && msg.type === "hangup") {
+      setTimeout(() => { if (!ws.closed) ws.emit({ type: "ended", reason: "hangup" }); }, 20);
+      return;
+    }
+    if (!msg || msg.type !== "request_report") return;
+    F.reportRequests += 1;
+    const sc = F.scenario.interview || {};
+    if (!sc.report) return;
+    setTimeout(() => {
+      if (ws.closed) return;
+      ws.emit({ type: "report_progress", stage: "start", message: "正在整理这场面试…" });
+      if (sc.reportData) ws.emit({ type: "report", report: sc.reportData });
+    }, 20);
+  };
   F.emitOnInterview = (obj) => {
     const ws = F.interviews[F.interviews.length - 1];
     if (ws) ws.emit(obj);
@@ -639,6 +654,7 @@ FAKE_JS = r"""
     cancelCount: F.cancelCount,
     asrFinals: F.asrFinals,
     asrPartials: F.asrPartials,
+    reportRequests: F.reportRequests,
   });
   } catch (e) {
     window.__fakeInitError = String((e && e.stack) || e);
@@ -1616,6 +1632,51 @@ async def test_restart_after_hangup(browser: Browser) -> None:
     check("ui/restart-after-hangup-two-sockets", snap["interviews"] >= 2, f'interviews={snap["interviews"]}')
 
 
+async def test_ended_auto_report(browser: Browser) -> None:
+    await open_page(browser, scenario={"interview": {"listen": True, "report": True}}, end_silence=1000)
+    await start_and_wait(browser)
+    await browser.evaluate("document.getElementById('btn-hangup').click()")
+    await asyncio.sleep(0.6)
+    snap = await snapshot(browser)
+    view = await browser.evaluate(
+        "(() => ({ended:document.getElementById('screen-ended').classList.contains('active'),"
+        " btn:!!document.getElementById('btn-report'),"
+        " loading:!!document.querySelector('#ended-report-body .report-loading'),"
+        " cols:getComputedStyle(document.querySelector('.ended-split')).gridTemplateColumns,"
+        " status:(document.getElementById('ended-report-status')||{}).textContent}))()"
+    )
+    check(
+        "ui/ended-auto-report",
+        view.get("ended") is True
+        and view.get("btn") is False
+        and view.get("loading") is True
+        and snap["reportRequests"] >= 1
+        and len((view.get("cols") or "").split()) == 2,
+        f'{view} requests={snap["reportRequests"]}',
+    )
+
+
+async def test_ended_report_renders_in_pane(browser: Browser) -> None:
+    await open_page(
+        browser,
+        scenario={"interview": {"listen": True, "report": True, "reportData": {}}},
+        end_silence=1000,
+    )
+    await start_and_wait(browser)
+    await browser.evaluate("document.getElementById('btn-hangup').click()")
+    await asyncio.sleep(0.7)
+    view = await browser.evaluate(
+        "(() => ({pane:!!document.querySelector('#ended-report-body .report-sheet'),"
+        " drawer:!!document.querySelector('#report-body .report-sheet'),"
+        " requests:window.__fake.snapshot().reportRequests}))()"
+    )
+    check(
+        "ui/ended-report-in-pane",
+        view.get("pane") is True and view.get("drawer") is False and view.get("requests") == 1,
+        str(view),
+    )
+
+
 async def test_cleanup_on_hangup(browser: Browser) -> None:
     await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
     await start_and_wait(browser)
@@ -1804,6 +1865,8 @@ CHECKS = [
     ("barge-during-finalizing", test_barge_while_finalizing),
     ("tick-heartbeat", test_tick_and_heartbeat),
     ("restart-after-hangup", test_restart_after_hangup),
+    ("ended-auto-report", test_ended_auto_report),
+    ("ended-report-pane", test_ended_report_renders_in_pane),
     ("hangup-cleanup", test_cleanup_on_hangup),
     ("reconnect", test_reconnect_cleanup),
     ("line-unavailable", test_line_unavailable_no_browser_voice),

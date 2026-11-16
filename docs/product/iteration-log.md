@@ -1076,9 +1076,39 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 **设计**
 
 - [PRD-008](prd/PRD-008-session-memory-and-question-quality.md)：3–5 个话题线程、回答摘要、followup/switch/stress/close 动作、换话题必须有桥；题库分层为精选/候选/退役；
-- [PRD-009](prd/PRD-009-auto-report-layout.md)：ended 自动 request_report，左栏结束卡 + 右栏报告；
+- PRD-009（已合并进 PRD-008）：ended 自动 request_report，左栏结束卡 + 右栏报告；
 - 新增 [题库/出题审计](question-bank-audit.md)。
 
 **状态**
 
-- 两个 PRD 均为 Draft；本轮只设计，不动代码；等确认后按 PRD-008 先做会话记忆，再 PRD-009 布局。
+- 当时两份 PRD 均为 Draft；后续用户要求合并，见 2.31。
+
+### 2.31 合并 PRD-008/009 并实现
+
+**用户要求**
+
+两份 PRD 合并、一轮完成。
+
+**落地**
+
+- PRD-008 合并 PRD-009；PRD-009 文件删除，README 只保留一份；
+- 引擎增加轻量会话记忆：话题线程、回答摘要、事实/未闭环点、桥接句；
+- `_ask_next()` 把上一轮问答带给 LLM，fallback 也先接住上一句；
+- LLM 计划不再写入题库，题库停止随场次线性增长；
+- 计划 prompt 改为 4–6 道主问题，要求像真实面试官，不硬凑刁钻题；
+- 随机 backchannel 概率从 65% 降到 15%；
+- 结束页改成左栏结束卡 + 右栏复盘；`ended`/本地结束自动请求复盘，不再有“查看复盘”；
+- 新增 `tools/prune_question_bank.py`（默认 dry-run，带备份；本轮未执行删除）。
+
+**验证**
+
+- interview flow **145/145**（新增 memory/bank-no-growth）；
+- ASR UI **73/73**（新增 ended-auto-report/ended-report-pane）；
+- e2e **35/35**、history/report **122/122**；
+- 题库 prune 脚本只做了 dry-run；未删除真实题库。
+
+**待验证**
+
+- 真实 LLM 下的转场自然度；
+- 右栏报告在真实长报告/失败/重试下的布局；
+- 用户手测“像真人”和“结束即复盘”。
