@@ -13,6 +13,8 @@ import random
 import time
 import traceback
 from logging.handlers import RotatingFileHandler
+
+import httpx
 from pathlib import Path
 from typing import Any
 
@@ -504,6 +506,48 @@ async def delete_bank(qid: int) -> dict[str, Any]:
 
 
 FEEDBACK_ENTRY_KINDS = {"bug", "idea", "content"}
+# Temporary mail relay. The desktop app never sends mail directly: the local
+# server forwards one feedback item to a stateless form relay, which emails the
+# destination. This keeps SMTP credentials out of the desktop app.
+FEEDBACK_RELAY_EMAIL = (os.environ.get("MIRROR_FEEDBACK_RELAY_EMAIL") or "yifanyangai@163.com").strip()
+FEEDBACK_RELAY_URL = "https://formsubmit.co/ajax/" + FEEDBACK_RELAY_EMAIL
+
+
+async def _relay_feedback(payload: dict[str, Any]) -> tuple[bool, str]:
+    """Best-effort email relay; feedback is already saved locally before this."""
+    # Test harnesses run with MIRROR_TTS=off; never emit real email from tests.
+    if os.environ.get("MIRROR_TTS") == "off":
+        return False, "test_mode"
+    if not FEEDBACK_RELAY_EMAIL:
+        return False, "relay_not_configured"
+    body = {
+        "_subject": "小场面/有谱 · 用户反馈",
+        "_template": "table",
+        "type": payload.get("kind", ""),
+        "content": payload.get("text", ""),
+        "page": payload.get("page", ""),
+        "app_version": payload.get("app_version", ""),
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(
+                FEEDBACK_RELAY_URL,
+                json=body,
+                headers={"Accept": "application/json"},
+            )
+        if resp.status_code >= 400:
+            return False, f"http_{resp.status_code}"
+        try:
+            data = resp.json()
+        except ValueError:
+            data = {}
+        # FormSubmit returns {"success":"true",...} on success. The first
+        # submission only triggers the destination-address activation email.
+        return str(data.get("success", "")).lower() == "true", str(data.get("message", ""))[:160]
+    except Exception as exc:  # noqa: BLE001 - relay outage must not lose feedback
+        logger.warning("feedback relay failed: %s", type(exc).__name__)
+        return False, type(exc).__name__
 
 
 @app.post("/api/feedback/question")
@@ -548,7 +592,17 @@ async def post_feedback_entry(payload: dict[str, Any]) -> dict[str, Any]:
         str(payload.get("page") or "")[:200],
         str(payload.get("app_version") or "")[:40],
     )
-    return {"ok": True, "id": entry_id, "summary": db.feedback_summary()}
+    delivered, detail = await _relay_feedback({"kind": kind, "text": text, **payload})
+    logger.info("feedback entry %s relayed=%s detail=%s", entry_id, delivered, detail)
+    return {
+        "ok": True,
+        "id": entry_id,
+        "delivered": delivered,
+        # Never claim delivery if the relay is offline/pending activation.
+        "delivery": "sent" if delivered else "queued",
+        "detail": detail,
+        "summary": db.feedback_summary(),
+    }
 
 
 @app.get("/api/feedback/summary")

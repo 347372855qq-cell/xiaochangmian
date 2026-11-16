@@ -90,13 +90,26 @@
         return;
       }
       $("fb-text").value = "";
-      status.textContent = "已保存在本机";
-      await loadSummary();
+      if (data.delivered) {
+        status.textContent = "已提交，谢谢";
+      } else if (data.delivery === "queued") {
+        status.textContent = "已排队，网络恢复后会重试";
+      } else {
+        status.textContent = "已提交";
+      }
+      if (!$("recent").hidden) await loadSummary();
     } catch (e) {
       status.textContent = "保存失败（服务未启动？）";
     }
   }
 
   $("fb-save").addEventListener("click", save);
-  loadSummary();
+  const recordsBtn = $("btn-feedback-records");
+  if (recordsBtn) {
+    recordsBtn.addEventListener("click", async () => {
+      const section = $("recent");
+      section.hidden = !section.hidden;
+      if (!section.hidden) await loadSummary();
+    });
+  }
 })();

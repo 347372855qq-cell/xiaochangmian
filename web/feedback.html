@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>反馈 · 有谱</title>
-<meta name="description" content="有谱本机反馈：问题、建议或题目反馈只保存在本机，不会自动上传。" />
+<meta name="description" content="有谱反馈：问题、建议或题目反馈默认发送到反馈邮箱；失败时先留在本机队列。" />
 <meta name="theme-color" content="#f3efe7" />
 <link rel="icon" href="/favicon-20261112.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
@@ -22,7 +22,7 @@
   </header>
 
   <section class="brand-intro guide-intro" id="feedback">
-    <p class="lede">问题、建议、题目反馈都可以。首版只保存在本机，不会自动上传。</p>
+    <p class="lede">问题、建议、题目反馈都可以，默认发送到反馈邮箱。<br />提交即同意发送；不包含录音、逐字稿或 API Key。</p>
   </section>
 
   <section class="section" id="write">
@@ -38,17 +38,18 @@
         <textarea id="fb-text" maxlength="1000" placeholder="比如：这道题太泛 / 某个页面报错 / 希望增加什么"></textarea>
       </label>
       <div class="feedback-actions">
-        <button class="primary-btn" id="fb-save" type="button">保存到本机</button>
+        <button class="primary-btn" id="fb-save" type="button">提交反馈</button>
+        <button class="ghost-btn" id="btn-feedback-records" type="button">反馈记录</button>
         <a class="quiet-link" href="/api/feedback/export">导出反馈</a>
       </div>
       <p class="feedback-status" id="fb-status" role="status" aria-live="polite"></p>
     </div>
   </section>
 
-  <section class="section" id="recent">
+  <section class="section" id="recent" hidden>
     <div class="section-head">
-      <span class="section-index">最近</span>
-      <h2>本机反馈</h2>
+      <span class="section-index">记录</span>
+      <h2>反馈记录</h2>
     </div>
     <p class="lede" id="fb-summary">加载中…</p>
     <ul class="feedback-recent" id="fb-recent"></ul>
@@ -56,7 +57,7 @@
 
   <footer class="page-foot">
     <p class="feedback-home"><a class="quiet-link" id="fb-home" href="/">返回开始</a></p>
-    <span>有谱 YOUPU · 反馈只在本机</span>
+    <span>有谱 YOUPU · 反馈发送到反馈邮箱</span>
     <span><a href="/">回到开始页</a> · <a href="/privacy.html">隐私说明</a></span>
   </footer>
 </main>

@@ -257,7 +257,7 @@ def feedback_summary() -> dict:
             "entries": int(entry_count),
             "by_tag": by_tag,
             "tag_labels": FEEDBACK_TAGS,
-            "local_only": True,
+            "local_only": False,
         }
 
 

@@ -263,7 +263,7 @@ def static_checks() -> None:
     check("feedback/h1", "<h1>说说哪里不对</h1>" in feedback_page)
     check("feedback/back-link", 'id="fb-back"' in feedback_page and '← 返回上一级' in feedback_page)
     check("feedback/home-link", 'id="fb-home"' in feedback_page and '返回开始' in feedback_page)
-    check("feedback/local-only", "只保存在本机" in feedback_page and "export" in feedback_page)
+    check("feedback/relay", "反馈邮箱" in feedback_page and "export" in feedback_page and "btn-feedback-records" in feedback_page)
     check("feedback/form", 'id="fb-kind"' in feedback_page and 'id="fb-text"' in feedback_page and 'id="fb-save"' in feedback_page)
     check("feedback/no-external-url", "http://" not in feedback_page and "https://" not in feedback_page)
     check("feedback/js-local", 'fetch("/api/feedback/entry"' in feedback_js and "http://" not in feedback_js)

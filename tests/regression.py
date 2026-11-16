@@ -389,6 +389,7 @@ async def test_feedback_ui(mock: MockLLM) -> None:
         await browser.evaluate(
             """(() => {
               document.getElementById('fb-text').value = '题目有点重复，希望换一批。';
+              document.getElementById('btn-feedback-records').click();
               document.getElementById('fb-save').click();
             })()"""
         )
@@ -398,11 +399,12 @@ async def test_feedback_ui(mock: MockLLM) -> None:
               status: document.getElementById('fb-status').textContent,
               summary: document.getElementById('fb-summary').textContent,
               recent: document.querySelectorAll('#fb-recent li').length,
+              recordsVisible: !document.getElementById('recent').hidden,
               errs: window.__errs || [],
             }))()"""
         )
-        assert "已保存在本机" in state["status"], state
-        assert state["recent"] >= 1, state
+        assert ("已提交" in state["status"] or "已排队" in state["status"]), state
+        assert state["recordsVisible"] and state["recent"] >= 1, state
         assert not state["errs"], state
     finally:
         await browser.close()
