@@ -1000,3 +1000,32 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 **代码**
 
 - 本轮未再改本地 ASR；等用户选择 provider/key 后做 PRD-006。
+
+### 2.28 追溯：最初 ASR 不是本地模型
+
+**结论**
+
+最初转写质量好，是因为基线用的是浏览器在线语音识别，不是本地 Whisper。
+
+**历史**
+
+- `4c8a1bd` baseline：`SpeechRecognition / webkitSpeechRecognition`，`lang=zh-CN`，`continuous=true`，`interimResults=true`；浏览器把音频送到系统/浏览器厂商的在线语音服务，返回中间和最终结果；VAD 只负责判断回答结束。
+- `466bb0d` T02：新增本地 faster-whisper 后端。
+- `a9d0cfb` T06：把浏览器的 `SpeechRecognition` 整个替换成本地流式 ASR 客户端。
+- `9d1157f`：把本地 Whisper 定为强制基础能力，移除文字/云端兜底。
+
+**为什么变差**
+
+- 不是后来换了别的本地模型；是在 11/12 从“在线语音识别”切到了 `small/CPU/int8` 本地 Whisper；
+- 本地小模型在中文、远场、削波、噪声下质量和延迟明显不如在线服务；
+- 我们的本地链路又加了 VAD、PCM 分片、partial 重解码，进一步放大延迟。
+
+**取舍**
+
+- 初始方案：质量好、延迟低，但音频离开本机；
+- 本地方案：隐私强，但当前 small 模型无法接受；
+- 现在用户接受 API/在线转写，应恢复在线 ASR 作为主路径，本地只做离线兜底。
+
+**下一步**
+
+优先用 Edge 内置在线识别恢复初始体验；若不稳定，再用 OpenAI-compatible ASR API。
