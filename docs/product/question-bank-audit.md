@@ -152,3 +152,14 @@ close     → 收尾
 ## 与 PRD 的关系
 
 设计落地见 [PRD-008 会话记忆与出题重构](prd/PRD-008-session-memory-and-question-quality.md)。
+
+---
+
+## 本轮执行（2026-11-16）
+
+- 新增 `question_seed.audit_bank_question()`：拦截一次性上下文、具体项目/公司名、过度精细/刁钻题；
+- `db.add_questions()` 写库前强制审计，低质量题不再入库；
+- `tools/prune_question_bank.py --apply` 已执行，先备份：`data/backups/youpu-before-bank-prune-20261116-204725.db`；
+- 题库 **284 → 126**：seed 37、starter 7、通过审计的 llm 82；删除 158 行低质量/重复题；
+- 题库 chip 不再展示总题数；
+- 自动验证：`bank/no-growth`、`audit/generic-kept`、`audit/specific-rejected`、`audit/tricky-rejected`、`audit/db-gate`。

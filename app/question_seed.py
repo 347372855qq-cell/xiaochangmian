@@ -709,6 +709,68 @@ def validate_question(text: str, *, background: str = "", jd: str = "") -> list[
     return codes
 
 
+# ---------------------------------------------------------------------------
+# Bank quality audit
+# ---------------------------------------------------------------------------
+# The bank is for reusable, realistic questions. Plans may mention a specific
+# project/company; those are good interview follow-ups but bad bank rows.
+_AUDIT_ALLOWED_LATIN = {
+    "ai", "pm", "saas", "b2b", "b2c", "dau", "roi", "kpi", "okr", "api",
+    "sql", "ab", "a/b", "ai/pm",
+}
+_AUDIT_SPECIFIC_REFS = (
+    "你刚才", "你简历", "你那个", "这个项目里", "你的项目里", "上一家",
+    "当前项目", "你之前说的", "刚才说的",
+)
+_AUDIT_TRICKY = (
+    "每一层", "每层", "六层", "逐层", "每一个环节", "每个环节", "具体到",
+    "精确到", "边界条件", "极端情况", "为什么不是", "怎么证明", "凭什么",
+    "如果只能", "只能选", "最坏情况", "逐条",
+)
+
+
+def audit_bank_question(text: str, *, source: str = "") -> dict:
+    """Score one question for reusable-bank quality.
+
+    Returns ``{"keep": bool, "score": int, "reasons": [str]}``. This is
+    intentionally stricter than ``validate_question`` (which only checks
+    spoken form): the bank should not absorb one-off, over-specific or
+    trick-question artifacts from a generated plan.
+    """
+    raw = (text or "").strip()
+    codes = validate_question(raw)
+    reasons: list[str] = list(codes)
+    score = 100
+    if not raw:
+        return {"keep": False, "score": 0, "reasons": ["empty"]}
+
+    # One-off references to a specific prior answer / resume are useful in the
+    # live conversation but should not be reused as bank questions.
+    for token in _AUDIT_SPECIFIC_REFS:
+        if token in raw:
+            reasons.append("specific_context")
+            score -= 35
+
+    # Unknown Latin tokens usually mean a product/company/project name.
+    latin = [m.group(0).lower() for m in re.finditer(r"[A-Za-z][A-Za-z0-9_/-]*", raw)]
+    if any(token not in _AUDIT_ALLOWED_LATIN for token in latin):
+        reasons.append("specific_name")
+        score -= 35
+
+    tricky_hits = [token for token in _AUDIT_TRICKY if token in raw]
+    if tricky_hits:
+        reasons.append("over_specific")
+        score -= 20 * min(2, len(tricky_hits))
+
+    # A bank question should stand alone without a preceding answer.
+    if raw.startswith(("那", "然后", "接着", "继续")) and "你" not in raw:
+        reasons.append("context_dependent")
+        score -= 20
+
+    keep = not codes and score >= 70 and "specific_context" not in reasons and "specific_name" not in reasons
+    return {"keep": keep, "score": max(0, score), "reasons": list(dict.fromkeys(reasons))}
+
+
 def validate_followup(text: str) -> list[str]:
     """Follow-ups are short by nature; only the length cap is enforced."""
     raw = (text or "").strip()

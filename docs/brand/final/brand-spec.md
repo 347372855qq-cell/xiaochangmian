@@ -57,7 +57,7 @@ surrounding text is literal. Every other slot is a fixed string.
 | `S14 SHEET_TOP` | `有谱 · 面试复盘` | Printed report sheet top in `web/app.js` |
 | `S15 DISCLAIMER` | `结果仅作参考` | Report/share/brand-page disclaimer; do not add a hiring judgment. |
 | `S16 LEGACY_POLICY` | Clean cut | No HTTP redirect, no alias route, no "（原面镜）" suffix. Old name survives only in history docs, archive, FastAPI title, and the two Lead-owned test assertions. |
-| `S17 END_CARD` | `这一场，记在谱上了。` | End-of-interview tape card headline (`#screen-ended h2`). T03 concept-card copy for 有谱; the old line was a 面 pun that no longer lands. |
+| `S17 END_CARD` | `本轮结束，面试辛苦了。` | End-of-interview tape card headline (`#screen-ended h2`). |
 | `S18 ABOUT_LINK` | `关于有谱` | Setup hero link to `/brand.html` |
 
 Strings that must **not** appear on any T08 surface: `¥`, `￥`, `价格`, `定价`, `购买`,

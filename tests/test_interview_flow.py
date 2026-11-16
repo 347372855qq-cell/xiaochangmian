@@ -619,6 +619,27 @@ async def test_session_memory() -> None:
         await cleanup(e)
 
 
+async def test_bank_quality_audit() -> None:
+    section("questions: bank quality audit")
+    generic = qs.audit_bank_question("如果资源减半，你会先砍哪块？", source="llm")
+    specific = qs.audit_bank_question("虾饺 Bot 的六层提示词，每层分别解决什么问题？", source="llm")
+    tricky = qs.audit_bank_question("如果只能保留一个指标，你怎么证明它是最坏情况下也有效的？", source="llm")
+    check("audit/generic-kept", generic["keep"] is True, str(generic))
+    check("audit/specific-rejected", specific["keep"] is False, str(specific))
+    check("audit/tricky-rejected", tricky["keep"] is False, str(tricky))
+
+    before = db.bank_count("audit-test-role")
+    db.add_questions(
+        [
+            {"text": "讲一次你和同事意见不一致的经历。"},
+            {"text": "虾饺 Bot 的六层提示词，每层分别解决什么问题？"},
+        ],
+        "audit-test-role",
+    )
+    after = db.bank_count("audit-test-role")
+    check("audit/db-gate", after == before + 1, f"{before} -> {after}")
+
+
 async def test_bank_does_not_grow_on_llm_plan() -> None:
     section("questions: generated plans do not grow the bank")
     eng.clear_plan_cache()
@@ -997,6 +1018,7 @@ TESTS = [
     ("question-gate", test_question_gate),
     ("session-memory", test_session_memory),
     ("bank-no-growth", test_bank_does_not_grow_on_llm_plan),
+    ("bank-audit", test_bank_quality_audit),
     ("seed-no-llm", test_seed_plan_no_llm),
     ("followups", test_followup_two_layers),
     ("closing", test_closing_flow),

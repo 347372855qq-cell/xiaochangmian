@@ -76,7 +76,7 @@ SHARE_KICKER = "YOUPU · 面试复盘"
 REPORT_HEADER = "# 有谱复盘"
 SHEET_TOP = "有谱 · 面试复盘"
 FOOTER_LOCKUP = "有谱 YOUPU"
-END_CARD = "这一场，记在谱上了。"
+END_CARD = "本轮结束，面试辛苦了。"
 ABOUT_LINK = "关于有谱"
 DISCLAIMER = "结果仅作参考"
 

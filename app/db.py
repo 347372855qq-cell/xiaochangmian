@@ -310,11 +310,18 @@ def feedback_export_markdown() -> str:
 
 
 def add_questions(items: list[dict], role: str) -> None:
+    # Audit before writing: the bank must not absorb one-off, over-specific or
+    # trick-question artifacts from generated plans.
+    from . import question_seed
+
     now = time.time()
     with connect() as c:
         for q in items:
             text = (q.get("text") or "").strip()
             if not text:
+                continue
+            audit = question_seed.audit_bank_question(text, source=str(q.get("source") or ""))
+            if not audit["keep"]:
                 continue
             try:
                 c.execute(
