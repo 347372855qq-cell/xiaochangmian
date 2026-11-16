@@ -1,4 +1,4 @@
-# Copy inventory — old brand → 有谱 YOUPU
+# Copy inventory — old brand → 小场面
 
 > **2026-11-12 update:** S4 is now the user-supplied 3D loop logo
 > (`/assets/brand/logo-96.webp`), not the `谱` glyph. `.brand-mark` spans were replaced by
@@ -16,30 +16,30 @@ canonical and are asserted by `tests/test_ui_brand.py`.
 
 | # | File | Location / selector | Old | New | Slot |
 |---|---|---|---|---|---|
-| 1 | `web/index.html` | `<title>` | `面镜 · 语音模拟面试` | `有谱·语音面试` | `S6` |
+| 1 | `web/index.html` | `<title>` | `面镜 · 语音模拟面试` | `小场面·AI 语音面试` | `S6` |
 | 2 | `web/index.html` | `.brand-mark` (setup) | `面` | `谱` | `S4` |
-| 3 | `web/index.html` | `.brand-text b` (setup) | `面镜` | `有谱` | `S1` |
+| 3 | `web/index.html` | `.brand-text b` (setup) | `面镜` | `小场面` | `S1` |
 | 4 | `web/index.html` | `.brand-mark` (`#screen-history`) | `面` | `谱` | `S4` |
-| 5 | `web/index.html` | `.brand-text b` (`#screen-history`) | `面镜` | `有谱` | `S1` |
-| 6 | `web/index.html` | setup `.mast-kicker` | `MIRROR INTERVIEW · 语音模拟面试` | `YOUPU · 语音面试` | `S7` |
-| 7 | `web/index.html` | setup `<h1>` | `语音模拟面试` | `有谱·语音面试` | descriptor |
-| 8 | `web/index.html` | setup hero, new `.mast-dek` | — (absent) | `心里有谱，上场不慌。` | `S3` |
-| 9 | `web/index.html` | setup hero, new `.brand-about` link | — (absent) | `关于有谱` → `/brand.html` | `S18` |
-| 10 | `web/index.html` | history `.mast-kicker` | `MIRROR INTERVIEW · 面试记录` | `YOUPU · 面试记录` | `S7b` |
+| 5 | `web/index.html` | `.brand-text b` (`#screen-history`) | `面镜` | `小场面` | `S1` |
+| 6 | `web/index.html` | setup `.mast-kicker` | `MIRROR INTERVIEW · 语音模拟面试` | `小场面 · 语音面试` | `S7` |
+| 7 | `web/index.html` | setup `<h1>` | `语音模拟面试` | `小场面·AI 语音面试` | descriptor |
+| 8 | `web/index.html` | setup hero, new `.mast-dek` | — (absent) | `练过了，都是小场面。` | `S3` |
+| 9 | `web/index.html` | setup hero, new `.brand-about` link | — (absent) | `关于小场面` → `/brand.html` | `S18` |
+| 10 | `web/index.html` | history `.mast-kicker` | `MIRROR INTERVIEW · 面试记录` | `小场面 · 面试记录` | `S7b` |
 | 11 | `web/index.html` | `#screen-ended h2` | `这场面完了。` | `这一场，记在谱上了。` | `S17` |
-| 12 | `web/share.html` | `<title>` | `面镜 · 面试复盘` | `有谱 · 面试复盘` | `S9` |
-| 13 | `web/share.html` | `#mast-kicker` initial text | `MIRROR INTERVIEW · 面试复盘` | `YOUPU · 面试复盘` | `S10` base |
-| 14 | `web/share.html` | `.page-foot` first span | `面镜 Mirror Interview` | `有谱 YOUPU` | `S12` |
-| 15 | `web/share.html` | `.page-foot`, new link | — (absent) | `关于有谱` → `brand.html` | `S18` |
-| 16 | `web/share.js` | `#mast-kicker` literal (was line 432) | `` `MIRROR INTERVIEW · 面试复盘 · ${dateText(...)}` `` | `` `YOUPU · 面试复盘 · ${dateText(...)}` `` | `S10` |
-| 17 | `web/share.js` | `document.title` literals (was lines 376, 439) | `` `${role} · 面试复盘` `` | `` `有谱 · ${role} · 面试复盘` `` | `S11` |
-| 18 | `web/app.js` | `reportMarkdownLegacy` header (was line 2493) | `# 面镜复盘` | `# 有谱复盘` | `S13` |
-| 19 | `web/app.js` | `reportMarkdownV2` header (was line 2518) | `# 面镜复盘` | `# 有谱复盘` | `S13` |
-| 20 | `web/app.js` | `sheetTopHtml` span (was line 2656) | `面镜 · 面试复盘` | `有谱 · 面试复盘` | `S14` |
-| 21 | `README.md` | `<h1>` + tagline | `# 面镜 Mirror Interview` | `# 有谱 YOUPU` + slogan/descriptor | `S1`, `S2`, `S3` |
-| 22 | `README.md` | usage / stop lines | `启动面镜.bat`, `停止面镜.bat` | `启动有谱.bat`, `停止有谱.bat` | filenames |
-| 23 | `启动面镜.bat` → `启动有谱.bat` | filename + new banner echo | old filename, no banner | `启动有谱.bat`, echo `有谱 YOUPU · 语音面试` | `S1`, `S2` |
-| 24 | `停止面镜.bat` → `停止有谱.bat` | filename + echo | `正在停止面镜本地服务...` | `正在停止有谱本地服务...` | `S1` |
+| 12 | `web/share.html` | `<title>` | `面镜 · 面试复盘` | `小场面 · 面试复盘` | `S9` |
+| 13 | `web/share.html` | `#mast-kicker` initial text | `MIRROR INTERVIEW · 面试复盘` | `小场面 · 面试复盘` | `S10` base |
+| 14 | `web/share.html` | `.page-foot` first span | `面镜 Mirror Interview` | `小场面` | `S12` |
+| 15 | `web/share.html` | `.page-foot`, new link | — (absent) | `关于小场面` → `brand.html` | `S18` |
+| 16 | `web/share.js` | `#mast-kicker` literal (was line 432) | `` `MIRROR INTERVIEW · 面试复盘 · ${dateText(...)}` `` | `` `小场面 · 面试复盘 · ${dateText(...)}` `` | `S10` |
+| 17 | `web/share.js` | `document.title` literals (was lines 376, 439) | `` `${role} · 面试复盘` `` | `` `小场面 · ${role} · 面试复盘` `` | `S11` |
+| 18 | `web/app.js` | `reportMarkdownLegacy` header (was line 2493) | `# 面镜复盘` | `# 小场面复盘` | `S13` |
+| 19 | `web/app.js` | `reportMarkdownV2` header (was line 2518) | `# 面镜复盘` | `# 小场面复盘` | `S13` |
+| 20 | `web/app.js` | `sheetTopHtml` span (was line 2656) | `面镜 · 面试复盘` | `小场面 · 面试复盘` | `S14` |
+| 21 | `README.md` | `<h1>` + tagline | `# 面镜 Mirror Interview` | `# 小场面` + slogan/descriptor | `S1`, `S2`, `S3` |
+| 22 | `README.md` | usage / stop lines | `启动面镜.bat`, `停止面镜.bat` | `启动小场面.bat`, `停止小场面.bat` | filenames |
+| 23 | `启动面镜.bat` → `启动小场面.bat` | filename + new banner echo | old filename, no banner | `启动小场面.bat`, echo `小场面 · 语音面试` | `S1`, `S2` |
+| 24 | `停止面镜.bat` → `停止小场面.bat` | filename + echo | `正在停止面镜本地服务...` | `正在停止小场面本地服务...` | `S1` |
 | 25 | `web/brand.html` | new page | — | `S1`–`S5`, `S8`, `S12`, `S15` | — |
 | 26 | `web/favicon.ico`, `web/icon-192.png`, `web/icon-512.png` | binaries | glyph `面` | glyph `谱` | `S4` |
 | 27 | `docs/brand/final/*` | new assets/spec | — | — | — |
@@ -62,9 +62,9 @@ by the report wording.
 
 | File | Occurrence | Owner / reason |
 |---|---|---|
-| `tests/regression.py:257` | `assert "面镜" in html, "index missing brand"` | **Lead**, per D-11. Will fail until patched to `有谱`. |
+| `tests/regression.py:257` | `assert "面镜" in html, "index missing brand"` | **Lead**, per D-11. Will fail until patched to `小场面`. |
 | `tests/e2e.py:159` | `"面镜" in setup["title"]` | **Lead**, per D-11. |
-| `tests/e2e.py:228` | `ROOT / "启动面镜.bat"` | **Lead**, patches the launcher path to `启动有谱.bat` after merge. Until then the E2E run aborts at this line (file missing). |
+| `tests/e2e.py:228` | `ROOT / "启动面镜.bat"` | **Lead**, patches the launcher path to `启动小场面.bat` after merge. Until then the E2E run aborts at this line (file missing). |
 | `app/server.py` | FastAPI title `Mirror Interview` | Internal API title, not user-visible; owned by T02/T05 per the plan. |
 | `run_server.py:3` | docstring says "Launched by 启动面镜.bat" | Not owned by T08; one-line docstring follow-up for the Lead after the rename. |
 | `run_tests.bat:4,8` | echo `Mirror Interview regression/e2e suite` | Unowned test launcher; T03 marked low priority. |

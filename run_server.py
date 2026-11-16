@@ -1,6 +1,6 @@
-"""Windowless supervisor for the 有谱 YOUPU local server.
+"""Windowless supervisor for the 小场面 local server.
 
-Launched by 启动有谱.bat via pythonw.exe (no console window). If the server
+Launched by 启动小场面.bat via the packaged server or pythonw.exe (no console window). If the server
 crashes it restarts automatically; all logs go to data/logs/server.log.
 """
 from __future__ import annotations

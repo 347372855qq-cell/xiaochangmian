@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo === 有谱 YOUPU regression suite ===
+echo === 小场面 regression suite ===
 python tests\regression.py
 if errorlevel 1 goto failed
 echo.
-echo === 有谱 YOUPU end-to-end suite ===
+echo === 小场面 end-to-end suite ===
 python tests\e2e.py
 if errorlevel 1 goto failed
 echo.

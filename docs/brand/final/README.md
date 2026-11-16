@@ -1,4 +1,4 @@
-# Brand assets — 有谱 YOUPU
+# Brand assets — 小场面
 
 Single source of truth for the supplied 3D loop logo, generated marks and app icons.
 
@@ -56,5 +56,5 @@ wrapper for the old command. Generated files are committed; the source is commit
 - Do not stretch or recolour the supplied logo; preserve its alpha and aspect ratio.
 - Do not place it on a competing saturated background; paper/ink surfaces only.
 - Use the 96 WebP for headers, 192 for hero; do not ship the 2 MB source to the page.
-- Do not claim trademark clearance; `有谱` has a pre-launch search gate (fallback `小场面`).
+- Do not claim trademark clearance; `小场面` has a pre-launch search gate (fallback `小场面`).
 - Edge caches favicons aggressively; a fresh app window may be needed after regeneration.

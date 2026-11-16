@@ -1,4 +1,4 @@
-/* 有谱 YOUPU — tiny synthesized UI sound layer.
+/* 小场面 — tiny synthesized UI sound layer.
  *
  * No audio files are downloaded: every cue is a short Web Audio envelope.
  * AudioContext is created/unlocked only after a user gesture, so autoplay

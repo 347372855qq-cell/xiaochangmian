@@ -59,25 +59,25 @@ def check(name: str, cond: bool, detail: str = "") -> bool:
 # ---------------------------------------------------------------------------
 # Canonical strings — must equal docs/brand/final/brand-spec.md §2
 # ---------------------------------------------------------------------------
-BRAND_ZH = "有谱"
-BRAND_EN = "YOUPU"
+BRAND_ZH = "小场面"
+BRAND_EN = "XIAOCHANGMIAN"
 LOGO_MARK = "/assets/brand/logo-96.webp"
-SLOGAN = "心里有谱，上场不慌。"
-DESCRIPTOR = "有谱·语音面试"
+SLOGAN = "练过了，都是小场面。"
+DESCRIPTOR = "小场面·AI 语音面试"
 META_DESC = (
-    "有谱·语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，"
+    "小场面·AI 语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，"
     "练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。"
 )
-INDEX_TITLE = "有谱·语音面试"
-INDEX_KICKER = "YOUPU · 语音面试"
-HISTORY_KICKER = "YOUPU · 面试记录"
-SHARE_TITLE = "有谱 · 面试复盘"
-SHARE_KICKER = "YOUPU · 面试复盘"
-REPORT_HEADER = "# 有谱复盘"
-SHEET_TOP = "有谱 · 面试复盘"
-FOOTER_LOCKUP = "有谱 YOUPU"
+INDEX_TITLE = "小场面·AI 语音面试"
+INDEX_KICKER = "小场面 · 语音面试"
+HISTORY_KICKER = "小场面 · 面试记录"
+SHARE_TITLE = "小场面 · 面试复盘"
+SHARE_KICKER = "小场面 · 面试复盘"
+REPORT_HEADER = "# 小场面复盘"
+SHEET_TOP = "小场面 · 面试复盘"
+FOOTER_LOCKUP = "小场面"
 END_CARD = "本轮结束，面试辛苦了。"
-ABOUT_LINK = "关于有谱"
+ABOUT_LINK = "关于小场面"
 DISCLAIMER = "结果仅作参考"
 
 # Claims that must appear verbatim on the brand page (brand-spec §6).
@@ -110,8 +110,8 @@ SPEC_SLOTS = (
     ("S7 INDEX_KICKER", INDEX_KICKER),
     ("S7b HISTORY_KICKER", HISTORY_KICKER),
     ("S9 SHARE_TITLE", SHARE_TITLE),
-    ("S10 SHARE_KICKER", "YOUPU · 面试复盘 · ${date}"),
-    ("S11 SHARE_TAB", "有谱 · ${role} · 面试复盘"),
+    ("S10 SHARE_KICKER", "小场面 · 面试复盘 · ${date}"),
+    ("S11 SHARE_TAB", "小场面 · ${role} · 面试复盘"),
     ("S12 FOOTER_LOCKUP", FOOTER_LOCKUP),
     ("S13 REPORT_HEADER", REPORT_HEADER),
     ("S14 SHEET_TOP", SHEET_TOP),
@@ -259,7 +259,7 @@ def static_checks() -> None:
     check("index/ended-feedback-link", 'id="ended-feedback-link"' in index and 'from=ended' in index)
     check("index/answer-feedback", 'id="answer-feedback"' in index and 'data-tag="generic"' in index)
     check("app/feedback-toggle", "toggleQuestionFeedback" in app_js and "renderAnswerFeedback" in app_js)
-    check("feedback/title", "<title>反馈 · 有谱</title>" in feedback_page)
+    check("feedback/title", "<title>反馈 · 小场面</title>" in feedback_page)
     check("feedback/h1", "<h1>说说哪里不对</h1>" in feedback_page)
     check("feedback/back-link", 'id="fb-back"' in feedback_page and '← 返回上一级' in feedback_page)
     check("feedback/home-link", 'id="fb-home"' in feedback_page and '返回开始' in feedback_page)
@@ -281,11 +281,11 @@ def static_checks() -> None:
     )
 
     # --- API Key guide ---
-    check("guide/title", "<title>API Key 申请 · 有谱</title>" in guide_page)
+    check("guide/title", "<title>API Key 申请 · 小场面</title>" in guide_page)
     check("guide/h1", "<h1>3 分钟拿到 API Key</h1>" in guide_page)
     check("guide/kicker", '<div class="mast-kicker">API Key 申请</div>' in guide_page)
     check("guide/no-dek", 'class="dek' not in guide_page and 'guide-intro' not in guide_page)
-    check("guide/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in guide_page)
+    check("guide/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in guide_page)
     check("guide/step-count", guide_page.count('class="guide-step"') == 6)
     check("guide/official-link", 'href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer"' in guide_page)
     check("guide/privacy-link", 'href="/privacy.html"' in guide_page)
@@ -293,7 +293,7 @@ def static_checks() -> None:
     check(
         "guide/trust-claims",
         "Key 用 Windows DPAPI 加密，只存本机" in guide_page
-        and "请求从本机直连厂商，有谱不中转" in guide_page
+        and "请求从本机直连厂商，小场面不中转" in guide_page
     )
     check(
         "guide/no-absolute-claims",
@@ -301,11 +301,11 @@ def static_checks() -> None:
     )
 
     # --- privacy page ---
-    check("privacy/title", "<title>隐私说明 · 有谱</title>" in privacy_page)
+    check("privacy/title", "<title>隐私说明 · 小场面</title>" in privacy_page)
     check("privacy/h1", "<h1>隐私，说明白</h1>" in privacy_page)
     check(
         "privacy/lead",
-        '<p class="lede">有谱没有云端服务器，我们也不收集你的信息；离开本机的内容只有下面几类，都是为了调用必要的服务。</p>'
+        '<p class="lede">小场面没有云端服务器，我们也不收集你的信息；离开本机的内容只有下面几类，都是为了调用必要的服务。</p>'
         in privacy_page,
     )
     check("privacy/dek", "记录留在本机；在线语音识别和朗读会联网，逐项说明。" in privacy_page)
@@ -313,9 +313,9 @@ def static_checks() -> None:
         "privacy/support-removed",
         'class="support"' not in privacy_page and "下面把这套边界写清楚" not in privacy_page,
     )
-    check("privacy/no-kicker", "YOUPU · 隐私说明" not in privacy_page)
-    check("privacy/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in privacy_page)
-    check("privacy/no-cloud-server", "有谱没有云端服务器" in privacy_page)
+    check("privacy/no-kicker", "小场面 · 隐私说明" not in privacy_page)
+    check("privacy/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in privacy_page)
+    check("privacy/no-cloud-server", "小场面没有云端服务器" in privacy_page)
     check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
     check(
         "privacy/remote-services",
@@ -333,8 +333,8 @@ def static_checks() -> None:
         "privacy copy must stay local-first, not absolute",
     )
     check("privacy/last-updated", "最后更新：2026-11-16" in privacy_page)
-    check("brand/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in brand)
-    check("share/back-link", '<a class="page-back" href="/">← 返回有谱</a>' in share)
+    check("brand/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in brand)
+    check("share/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in share)
 
     # --- share page ---
     check("share/title", f"<title>{SHARE_TITLE}</title>" in share)
@@ -362,12 +362,12 @@ def static_checks() -> None:
     # --- copy-only JS literals (no logic assertion beyond the untouched contract) ---
     check(
         "share.js/kicker-literal",
-        "`YOUPU · 面试复盘 · ${dateText(session.created_at)}`" in share_js,
+        "`小场面 · 面试复盘 · ${dateText(session.created_at)}`" in share_js,
         "S10 with the date suffix preserved",
     )
     check(
         "share.js/tab-title",
-        "document.title = `有谱 · ${role} · 面试复盘`;" in share_js,
+        "document.title = `小场面 · ${role} · 面试复盘`;" in share_js,
         "S11",
     )
     check("share.js/no-old-brand", "MIRROR INTERVIEW" not in share_js and "面镜 · 面试复盘`" not in share_js)
@@ -426,8 +426,8 @@ def static_checks() -> None:
     check("icons/shortcut-installer", (ROOT / "tools" / "install_desktop_shortcut.ps1").exists())
 
     # --- launchers + README naming ---
-    start = ROOT / "启动有谱.bat"
-    stop = ROOT / "停止有谱.bat"
+    start = ROOT / "启动小场面.bat"
+    stop = ROOT / "停止小场面.bat"
     check("launch/new-names", start.exists() and stop.exists())
     check("launch/old-names-gone", not (ROOT / "启动面镜.bat").exists() and not (ROOT / "停止面镜.bat").exists())
     raw = start.read_bytes()
@@ -440,7 +440,7 @@ def static_checks() -> None:
     check("readme/title", readme.startswith(f"# {BRAND_ZH} {BRAND_EN}"))
     check("readme/slogan", SLOGAN in readme)
     check("readme/descriptor", DESCRIPTOR in readme)
-    check("readme/launch-names", "启动有谱.bat" in readme and "停止有谱.bat" in readme)
+    check("readme/launch-names", "启动小场面.bat" in readme and "停止小场面.bat" in readme)
     check("readme/no-old-launcher", "启动面镜.bat" not in readme and "停止面镜.bat" not in readme)
     check("readme/no-old-name", "面镜" not in readme)
 
@@ -552,7 +552,7 @@ async def browser_checks(base: str) -> None:
               errs: window.__errs.slice(),
             }))()"""
         )
-        check("browser/privacy-title", privacy_view["title"] == "隐私说明 · 有谱", privacy_view["title"])
+        check("browser/privacy-title", privacy_view["title"] == "隐私说明 · 小场面", privacy_view["title"])
         check("browser/privacy-h1", privacy_view["h1"] == "隐私，说明白", privacy_view["h1"])
         check(
             "browser/privacy-dek",
@@ -587,7 +587,7 @@ async def browser_checks(base: str) -> None:
               errs: window.__errs.slice(),
             }))()"""
         )
-        check("browser/guide-title", guide_view["title"] == "API Key 申请 · 有谱", guide_view["title"])
+        check("browser/guide-title", guide_view["title"] == "API Key 申请 · 小场面", guide_view["title"])
         check("browser/guide-h1", guide_view["h1"] == "3 分钟拿到 API Key", guide_view["h1"])
         check("browser/guide-steps", guide_view["steps"] == 6, str(guide_view["steps"]))
         check("browser/guide-back", guide_view["back"] == "/", guide_view["back"])
@@ -609,7 +609,7 @@ async def browser_checks(base: str) -> None:
               errs: window.__errs.slice(),
             }))()"""
         )
-        check("browser/feedback-title", feedback_view["title"] == "反馈 · 有谱", feedback_view["title"])
+        check("browser/feedback-title", feedback_view["title"] == "反馈 · 小场面", feedback_view["title"])
         check("browser/feedback-h1", feedback_view["h1"] == "说说哪里不对", feedback_view["h1"])
         check("browser/feedback-form", feedback_view["hasForm"] is True)
         check("browser/feedback-export", feedback_view["exportHref"] == "/api/feedback/export", feedback_view["exportHref"])

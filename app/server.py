@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import random
+import sys
 import time
 import traceback
 from logging.handlers import RotatingFileHandler
@@ -28,7 +29,12 @@ from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_p
 from .llm import LLM, LLMError
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB_DIR = ROOT / "web"
+# PyInstaller puts bundled web assets in _MEIPASS while data stays in the
+# user's LOCALAPPDATA directory (set by the packaged launcher).
+if getattr(sys, "frozen", False):
+    WEB_DIR = Path(getattr(sys, "_MEIPASS", ROOT)) / "web"
+else:
+    WEB_DIR = ROOT / "web"
 DATA_DIR = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 SETTINGS_PATH = DATA_DIR / "settings.json"

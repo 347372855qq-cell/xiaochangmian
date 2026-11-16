@@ -2,8 +2,8 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo.
-echo   有谱 YOUPU · 语音面试
-echo   心里有谱，上场不慌。
+echo   小场面 · 语音面试
+echo   练过了，都是小场面。
 echo.
 set "PY=C:\Users\Admin\AppData\Local\Programs\Python\Python311\python.exe"
 set "PYW=C:\Users\Admin\AppData\Local\Programs\Python\Python311\pythonw.exe"

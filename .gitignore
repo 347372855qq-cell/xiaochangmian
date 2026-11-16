@@ -7,3 +7,8 @@ __pycache__/
 .venv/
 # 本地渲染/截图用的临时浏览器 profile
 .tmp-*/
+
+# packaging artifacts
+dist/
+build/
+*.spec.bak

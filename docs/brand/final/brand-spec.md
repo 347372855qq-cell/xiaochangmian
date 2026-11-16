@@ -1,4 +1,4 @@
-# 有谱 YOUPU — Final Brand Spec (locked)
+# 小场面 — Final Brand Spec (locked)
 
 **Status:** locked implementation contract. Every user-visible brand string in the product is a
 copy of a slot in this file. Do not paraphrase, re-punctuate, or "improve" any value here.
@@ -18,17 +18,17 @@ copy of a slot in this file. Do not paraphrase, re-punctuate, or "improve" any v
 
 | Field | Locked value | Note |
 |---|---|---|
-| Chinese primary name | `有谱` | Displayed in serif as the primary name. |
-| English kicker | `YOUPU` | Mono, uppercase, letterspaced. **A kicker, not a co-name**: it never replaces the Chinese name and is never translated. |
-| Slogan | `心里有谱，上场不慌。` | Full-width comma, closing `。` included. One line. |
-| Descriptor | `有谱·语音面试` | The product category, not the brand name; shown as the page h1/title/meta category. |
+| Chinese primary name | `小场面` | Displayed in serif as the primary name. |
+| English kicker | `小场面` | Mono, uppercase, letterspaced. **A kicker, not a co-name**: it never replaces the Chinese name and is never translated. |
+| Slogan | `练过了，都是小场面。` | Full-width comma, closing `。` included. One line. |
+| Descriptor | `小场面·AI 语音面试` | The product category, not the brand name; shown as the page h1/title/meta category. |
 | Lockup order | Chinese primary + small English kicker | Kicker sits in the mono metadata slot (kicker line, footer), never inline with the serif name. |
 | Packaging route | **A — functional tool** | Free local app + bring-your-own key. No payment, checkout, paywall, pricing page, trial timer, or licence check in this round. |
 | Direction class | D2 (Chinese + English kicker) from the T08 plan matrix | Mark = supplied 3D loop logo, not a glyph; title = `{BRAND_ZH} · {descriptor}`. |
 
 ### Trademark caveat (pre-launch gate, not a code gate)
 
-`有谱` has a class-42 registration and a known music/tablature app (`有谱么`). A formal
+`小场面` has a class-42 registration and a known music/tablature app (`小场面么`). A formal
 trademark search is required **before public launch**; the fallback name is `小场面`.
 This repository contains **no claim of trademark clearance** and no copy may imply one.
 Do not add "™", "®", or "已注册" anywhere.
@@ -40,25 +40,25 @@ surrounding text is literal. Every other slot is a fixed string.
 
 | Slot | Value (exact) | Where it is used |
 |---|---|---|
-| `S1 BRAND_ZH` | `有谱` | `.brand-text b` (setup + history), `<title>`s, footer, report strings, brand page `<h1>` |
-| `S2 BRAND_EN` | `YOUPU` | Mono kickers, footer lockup, icon/alt metadata |
-| `S3 SLOGAN` | `心里有谱，上场不慌。` | Setup `.mast-dek`, brand-page hero `.dek`; never inside `META_DESC` |
+| `S1 BRAND_ZH` | `小场面` | `.brand-text b` (setup + history), `<title>`s, footer, report strings, brand page `<h1>` |
+| `S2 BRAND_EN` | `XIAOCHANGMIAN` | Mono kickers, footer lockup, icon/alt metadata |
+| `S3 SLOGAN` | `练过了，都是小场面。` | Setup `.mast-dek`, brand-page hero `.dek`; never inside `META_DESC` |
 | `S4 LOGO_MARK` | `/assets/brand/logo-96.webp` | Header locks, share masthead, brand-page hero; source is `docs/brand/final/source/youpu-logo.png` |
 | `S5 POSITIONING` | `一场真实的模拟面试，加一份能改的复盘。` | Brand-page hero paragraph (route-A promise, verbatim) |
-| `S6 INDEX_TITLE` | `有谱·语音面试` | `web/index.html` `<title>` and `og:title` |
-| `S7 INDEX_KICKER` | `YOUPU · 语音面试` | Setup `.mast-kicker` |
-| `S7b HISTORY_KICKER` | `YOUPU · 面试记录` | `#screen-history` `.mast-kicker` |
-| `S8 META_DESC` | `有谱：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。` | `index.html` / `share.html` / `brand.html` meta + `og:description` |
-| `S9 SHARE_TITLE` | `有谱 · 面试复盘` | `web/share.html` `<title>` initial value |
-| `S10 SHARE_KICKER` | `YOUPU · 面试复盘 · ${date}` | `#mast-kicker` literal in `web/share.js` |
-| `S11 SHARE_TAB` | `有谱 · ${role} · 面试复盘` | `document.title` literal in `web/share.js` |
-| `S12 FOOTER_LOCKUP` | `有谱 YOUPU` | `share.html` footer, `brand.html` footer |
-| `S13 REPORT_HEADER` | `# 有谱复盘` | Copied-Markdown header in `web/app.js` (both v1 and v2 paths) |
-| `S14 SHEET_TOP` | `有谱 · 面试复盘` | Printed report sheet top in `web/app.js` |
+| `S6 INDEX_TITLE` | `小场面·AI 语音面试` | `web/index.html` `<title>` and `og:title` |
+| `S7 INDEX_KICKER` | `小场面 · 语音面试` | Setup `.mast-kicker` |
+| `S7b HISTORY_KICKER` | `小场面 · 面试记录` | `#screen-history` `.mast-kicker` |
+| `S8 META_DESC` | `小场面：跑在你自己电脑上的语音模拟面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。` | `index.html` / `share.html` / `brand.html` meta + `og:description` |
+| `S9 SHARE_TITLE` | `小场面 · 面试复盘` | `web/share.html` `<title>` initial value |
+| `S10 SHARE_KICKER` | `小场面 · 面试复盘 · ${date}` | `#mast-kicker` literal in `web/share.js` |
+| `S11 SHARE_TAB` | `小场面 · ${role} · 面试复盘` | `document.title` literal in `web/share.js` |
+| `S12 FOOTER_LOCKUP` | `小场面` | `share.html` footer, `brand.html` footer |
+| `S13 REPORT_HEADER` | `# 小场面复盘` | Copied-Markdown header in `web/app.js` (both v1 and v2 paths) |
+| `S14 SHEET_TOP` | `小场面 · 面试复盘` | Printed report sheet top in `web/app.js` |
 | `S15 DISCLAIMER` | `结果仅作参考` | Report/share/brand-page disclaimer; do not add a hiring judgment. |
 | `S16 LEGACY_POLICY` | Clean cut | No HTTP redirect, no alias route, no "（原面镜）" suffix. Old name survives only in history docs, archive, FastAPI title, and the two Lead-owned test assertions. |
 | `S17 END_CARD` | `本轮结束，面试辛苦了。` | End-of-interview tape card headline (`#screen-ended h2`). |
-| `S18 ABOUT_LINK` | `关于有谱` | Setup hero link to `/brand.html` |
+| `S18 ABOUT_LINK` | `关于小场面` | Setup hero link to `/brand.html` |
 
 Strings that must **not** appear on any T08 surface: `¥`, `￥`, `价格`, `定价`, `购买`,
 `订阅`, `支付`, `套餐`, `收费`, `付费`, `免费试用`, `保证`, `包过`, `100%`, `完全离线`,
@@ -73,7 +73,7 @@ Strings that must **not** appear on any T08 surface: `¥`, `￥`, `价格`, `定
 | 3 | Header mark + name (history) | `web/index.html` `#screen-history .brand-lockup` | `S4`, `S1` |
 | 4 | Setup masthead | `web/index.html` `.mast-kicker` + `<h1>` + `.mast-dek` | `S7`, descriptor, `S3` |
 | 5 | History masthead | `web/index.html` `#screen-history .mast-kicker` | `S7b` |
-| 6 | Setup "关于有谱" link | `web/index.html` `.setup-hero` | `S18` + `/brand.html` |
+| 6 | Setup "关于小场面" link | `web/index.html` `.setup-hero` | `S18` + `/brand.html` |
 | 7 | End-of-interview tape card | `web/index.html` `#screen-ended h2` | `S17` (disclaimer `S15` unchanged) |
 | 8 | Share head/footer | `web/share.html` | `S9`, `S8`, `S12` |
 | 9 | Share kicker (runtime) | `web/share.js` `#mast-kicker` literal | `S10` |
@@ -82,10 +82,10 @@ Strings that must **not** appear on any T08 surface: `¥`, `￥`, `价格`, `定
 | 12 | Printed report sheet top | `web/app.js` `sheetTopHtml` | `S14` |
 | 13 | Brand page | `web/brand.html` | `S1`–`S5`, `S8`, `S12`, `S15` |
 | 14 | README | `README.md` | `S1`, `S2`, `S3`, descriptor, launcher names |
-| 15 | Launchers | `启动有谱.bat`, `停止有谱.bat` | `S1`, `S2` echo |
+| 15 | Launchers | `启动小场面.bat`, `停止小场面.bat` | `S1`, `S2` echo |
 
-The launcher **filenames** are renamed by this module (`启动面镜.bat` → `启动有谱.bat`,
-`停止面镜.bat` → `停止有谱.bat`). The Lead patches the launcher path in `tests/e2e.py`
+The launcher **filenames** are renamed by this module (`启动面镜.bat` → `启动小场面.bat`,
+`停止面镜.bat` → `停止小场面.bat`). The Lead patches the launcher path in `tests/e2e.py`
 and the desktop shortcut after merge. The Edge app-window title follows the `index.html`
 `<title>`, so branding follows automatically.
 
@@ -106,7 +106,7 @@ No new token is introduced. These are the existing values from `web/style.css:2-
 | Sans | `"Inter","Segoe UI","Microsoft YaHei",sans-serif` |
 | Motion | `cubic-bezier(.2,.7,.2,1)`, 160–420 ms, no bounce, `prefers-reduced-motion` respected |
 
-Rules: the brand name is always serif; `YOUPU` is always mono/uppercase/letterspaced; the
+Rules: the brand name is always serif; `小场面` is always mono/uppercase/letterspaced; the
 mark is the user-supplied 3D loop logo, displayed at 40 px in headers and 132 px on the
 brand page; the masthead keeps kicker → name → rule → hero order.
 
@@ -144,7 +144,7 @@ page must not strengthen any line.
 | Claim (exact wording on `brand.html`) | True because |
 |---|---|
 | `语音识别使用 Edge 的在线语音服务。` | `web/app.js` uses `SpeechRecognition`; Edge sends mic audio to its online service. **Must be disclosed.** |
-| `有谱不接收、不保存、不中转录音。` | The app receives only transcript text; no Youpu server and no audio upload route. |
+| `小场面不接收、不保存、不中转录音。` | The app receives only transcript text; no Youpu server and no audio upload route. |
 | `面试记录、题库和复盘存在本机 SQLite。` | `app/db.py`, `data/` is gitignored. |
 | `Key 用 Windows DPAPI 加密，只保存在本机。` | `app/server.py` settings file, DPAPI-encrypted. |
 | `回答文字会发给你自己配置的模型服务，用来追问和评分。` | The configured OpenAI-compatible LLM receives answer text. **Must be disclosed.** |

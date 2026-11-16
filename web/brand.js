@@ -1,4 +1,4 @@
-/* 有谱 brand page — one-shot section reveal.
+/* 小场面 brand page — one-shot section reveal.
  * Content is visible by default; `.js` only enables the entrance.
  */
 (() => {

@@ -1,7 +1,7 @@
 # PRD-010：品牌切换为「小场面」
 
-状态：**Approved（2026-11-17；不做视觉调整，安装包+快捷方式一并改）**  
-级别：L2（用户可见品牌、安装入口、历史数据兼容、法律风险）  
+状态：**Implemented，待用户手测（2026-11-17；不做视觉调整，已构建安装包）**
+级别：L2（用户可见品牌、安装入口、历史数据兼容、法律风险）
 关联：[命名决策](../brand/options/decisions.md)、[命名评估](../brand/options/comparison.md)、[PRD-009](PRD-009-deepseek-voice-experiment.md)
 
 ## 1. 一句话
@@ -9,6 +9,16 @@
 把用户可见品牌从「有谱 / YOUPU」切换为「小场面」，完成页面、图标、分享、安装入口和文档的整套包装；内部数据路径与仓库目录先保持不动，避免为了改名丢历史。
 
 ## 2. 当前交付物说明
+
+已构建：
+
+- `dist/XiaoChangMian-Setup-0.1.0.exe`（约 82 MB，Inno Setup）
+- `dist/小场面-server/小场面-server.exe`（PyInstaller onedir）
+- 安装包快捷方式：`小场面.lnk`、停止脚本
+- 桌面快捷方式已更新为 `小场面.lnk`，旧 `有谱 YOUPU.lnk` 已删除
+
+尚未验证：在干净 Windows 用户环境下的静默安装、数据目录写入、卸载；本轮只在当前环境完成 package server + HTML 启动验证。
+
 
 仓库目前没有真正的 Windows 安装包构建产物；现有的是：
 

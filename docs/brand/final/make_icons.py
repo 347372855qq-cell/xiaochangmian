@@ -1,4 +1,4 @@
-"""Compatibility entry point for the 有谱 brand asset build.
+"""Compatibility entry point for the 小场面 brand asset build.
 
 Canonical builder: tools/build_brand_assets.py.
 This shim keeps the old T08 command working without duplicating geometry.

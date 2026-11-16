@@ -1,4 +1,4 @@
-"""有谱 YOUPU — regression suite.
+"""小场面 — regression suite.
 
 Runs the whole stack in isolation:
   * a temp data dir (MIRROR_DATA_DIR)
@@ -258,7 +258,7 @@ async def ws_hangup_insufficient(cfg: dict) -> dict:
 # --------------------------------------------------------------------------
 async def test_static(mock: MockLLM) -> None:
     html = http_text("/")
-    assert "有谱" in html, "index missing brand"
+    assert "小场面" in html, "index missing brand"
     assert 'id="btn-start"' in html and 'id="error-banner"' in html
     js = http_text("/app.js")
     assert "updateReady" in js and 'addEventListener("input"' in js
