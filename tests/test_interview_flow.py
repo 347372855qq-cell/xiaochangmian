@@ -598,6 +598,21 @@ async def test_question_gate() -> None:
         await cleanup(e3)
 
 
+async def test_interrupt_fragment_not_lost() -> None:
+    section("interrupt: pre-interrupt speech survives in the answer")
+    e = new_engine({"rng_seed": 7})
+    try:
+        await prep(e)
+        e._answer_fragments.append("我前面已经说了会员增长的核心做法")  # noqa: SLF001
+        e.last_ask_ts -= 20
+        await e.on_answer("后面补充转化率从 8% 提到 12%。", {"speech_ms": 3000})
+        qa = next(q for q in e.qa if q.answered)
+        check("fragment/prepended", "我前面已经说了" in qa.answer and "12%" in qa.answer, qa.answer[:160])
+        check("fragment/cleared", e._answer_fragments == [], repr(e._answer_fragments))  # noqa: SLF001
+    finally:
+        await cleanup(e)
+
+
 async def test_session_memory() -> None:
     section("memory: threads, answer digest, and a real bridge")
     e = new_engine({"rng_seed": 2})
@@ -1019,6 +1034,7 @@ TESTS = [
     ("tts-cache", test_tts_atomic_cache),
     ("seed-plan", test_seed_plan),
     ("question-gate", test_question_gate),
+    ("interrupt-fragment", test_interrupt_fragment_not_lost),
     ("session-memory", test_session_memory),
     ("bank-no-growth", test_bank_does_not_grow_on_llm_plan),
     ("bank-audit", test_bank_quality_audit),

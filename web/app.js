@@ -203,6 +203,7 @@
     saveTimer: null,
     endSilenceMs: 3500,
     finalizing: false,
+    forceInterrupting: false,
     agentEndedAt: 0,
     prosody: null,
     booted: false,
@@ -1029,6 +1030,7 @@
     S.suppressCloseError = false;
     S.prosody = null;
     S.finalizing = false;
+    S.forceInterrupting = false;
     S.reportAutoRequested = false;
     S.agentEndedAt = 0;
     S.endSilenceMs = +$("f-endsilence").value || S.endSilenceMs;
@@ -2360,7 +2362,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
       // barge-in: 320 ms of sustained candidate speech while the interviewer
       // is playing interrupts the interviewer.
-      if (speaking && S.vad.since && now - S.vad.since > 320 && (S.playing || S.queue.length) && !S.ended) {
+      if (speaking && S.vad.since && now - S.vad.since > 320 && (S.playing || S.queue.length) && !S.ended && !S.forceInterrupting) {
         bargeIn();
       }
 
@@ -2827,9 +2829,25 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     flashAsrNotice(`已答 ${seconds} 秒，可以开始收尾：先给结论，再补一个数字。`, 5000);
   }
 
+  function currentSpeechText() {
+    if (S.asr.transport === "online") return onlineTranscript();
+    return (S.asr.partialText || "").trim();
+  }
+
+  function preserveAnswerFragment(reason) {
+    if (S.ended || S.disconnected || S.finalizing || !S.awaiting) return;
+    const text = currentSpeechText();
+    if (!text) return;
+    if (S.ws && S.ws.readyState === 1) {
+      S.ws.send(JSON.stringify({ type: "answer_fragment", text, reason: reason || "interrupt" }));
+    }
+    clientLog("answer fragment preserved", `reason=${reason}; chars=${text.length}; session=${S.sessionId || "-"}`);
+  }
+
   function bargeIn() {
     if (!S.playing && !S.queue.length) return;
     clientLog("ASR barge-in", `playing=${S.playing}; queue=${S.queue.length}; finalizing=${S.finalizing}; asrReady=${S.asr.ready}`);
+    preserveAnswerFragment("barge_in");
     S.queue.length = 0;
     if (S.currentAudio) {
       try { S.currentAudio.pause(); } catch (e) { /* noop */ }
@@ -2882,6 +2900,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.playing || S.disconnected) return;
     const item = S.queue.shift();
     if (!item) {
+      S.forceInterrupting = false;
       if (S.ended) { showEnded(); return; }
       if (S.awaiting) {
         S.agentEndedAt = performance.now();
@@ -2889,6 +2908,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
       return;
     }
+    if (item.kind !== "interrupt") S.forceInterrupting = false;
     S.playing = true;
     S.listening = false;
     stopListening();
@@ -3003,6 +3023,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (S.asr.transport === "ws" && !S.asr.blocked) asrConnect();
         break;
       case "line":
+        if (msg.kind === "interrupt") {
+          // The interviewer is taking the floor. Stop capture, preserve what
+          // the candidate already said, and make the line impossible to
+          // cancel by continued speech.
+          preserveAnswerFragment("interrupt");
+          S.forceInterrupting = true;
+          S.listening = false;
+          stopListening();
+          if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ type: "interrupt_ack", stopped: true }));
+        }
         if (msg.text) {
           S.currentQuestion = {
             index: Number.isFinite(Number(msg.question_index)) ? Number(msg.question_index) : -1,

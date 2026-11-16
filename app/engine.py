@@ -385,6 +385,10 @@ class Engine:
             "facts": [],
             "open_loops": [],
         }
+        # Text spoken before a forced interruption. The client sends it as an
+        # answer fragment; it is prepended to the final answer so the report
+        # never loses the candidate's first few dozen words.
+        self._answer_fragments: list[str] = []
         # minimum signal required before a report gets a score
         self.min_report_duration = float(cfg.get("min_report_seconds", 90))
         self.min_report_answers = int(cfg.get("min_report_answers", 2))
@@ -1043,6 +1047,9 @@ class Engine:
         if asr is None and isinstance(metrics, dict) and isinstance(metrics.get("asr"), dict):
             asr = metrics.get("asr")
         asr_obj = asr if isinstance(asr, dict) else None
+        if self._answer_fragments:
+            text = "".join(self._answer_fragments) + text
+            self._answer_fragments = []
         if metrics is not None and isinstance(metrics, dict) and self.last_tone:
             metrics = {**metrics, "tone": self.last_tone}
 
@@ -1490,6 +1497,26 @@ class Engine:
         self._expect_answer(reset_clock=False)
         return [*line, {"type": "listen", "on": True, "awaiting": "answer"}]
 
+    def on_answer_fragment(self, text: str, metrics: dict | None = None) -> None:
+        """Keep candidate speech that arrived before/while being interrupted.
+
+        The client sends this when it stops capture for a forced interviewer
+        interrupt or when the candidate barge-ins over the agent. The final
+        answer is assembled from these fragments plus the resumption text.
+        """
+        clean = (text or "").strip()
+        if not clean or self.finished:
+            return
+        self._answer_fragments.append(clean)
+
+    def on_interrupt_ack(self, stopped: bool = True) -> None:
+        """Telemetry for the client side of a forced interruption.
+
+        It lets a future auto-repeat watchdog distinguish "user stopped" from
+        "user is still talking over the interruption line".
+        """
+        self._event("interrupt_ack", "stopped" if stopped else "still_speaking", source="system", phase="ask")
+
     async def on_barge_in(self) -> list[dict]:
         # Candidate interrupted the interviewer: just note it, keep listening.
         if self.finished:
@@ -1684,6 +1711,7 @@ class Engine:
         now = time.time()
         if reset_clock:
             self.last_ask_ts = now
+            self._answer_fragments = []
         self.awaiting_answer = True
         self.awaiting_repeat = False
         self.awaiting_closing = False

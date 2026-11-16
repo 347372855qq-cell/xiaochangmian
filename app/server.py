@@ -700,6 +700,15 @@ async def interview_ws(websocket: WebSocket) -> None:
                 if any(a.get("type") == "ended" for a in actions):
                     engine.start_report()
 
+            elif mtype == "answer_fragment" and engine:
+                text = (msg.get("text") or "").strip()
+                if text:
+                    metrics = msg.get("metrics") if isinstance(msg.get("metrics"), dict) else None
+                    engine.on_answer_fragment(text, metrics)
+
+            elif mtype == "interrupt_ack" and engine:
+                engine.on_interrupt_ack(bool(msg.get("stopped", True)))
+
             elif mtype == "tick" and engine:
                 try:
                     actions = await engine.on_tick(int(msg.get("elapsed_ms", 0)))
