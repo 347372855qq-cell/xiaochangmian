@@ -987,6 +987,14 @@
     if (target) target.classList.add("active");
   }
 
+  function syncEndedFeedbackLink() {
+    const link = $("ended-feedback-link");
+    if (!link) return;
+    link.href = S.sessionId
+      ? `/feedback.html?from=ended&session=${encodeURIComponent(S.sessionId)}`
+      : "/feedback.html?from=ended";
+  }
+
   function endLocally(reason) {
     if (S.ended) return;
     S.ended = true;
@@ -1005,6 +1013,7 @@
     $("ended-meta").textContent = S.disconnected
       ? "连接已断开，本场未保存"
       : `通话时长 ${fmtClock(sec)}`;
+    syncEndedFeedbackLink();
     if (!S.disconnected) ensureAutoReport();
   }
 
@@ -3115,8 +3124,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     screen("ended");
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = `通话时长 ${fmtClock(sec)}`;
-    const fbLink = $("ended-feedback-link");
-    if (fbLink) fbLink.href = S.sessionId ? `/feedback.html?from=ended&session=${encodeURIComponent(S.sessionId)}` : "/feedback.html?from=ended";
+    syncEndedFeedbackLink();
     const host = reportHost();
     if (host && !host.querySelector(".report-sheet") && !host.querySelector(".report-loading")) {
       host.innerHTML = `<div class="report-loading"><div class="spinner"></div><div id="ended-report-stage">正在整理这场面试…</div></div>`;
@@ -4604,6 +4612,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (!data || !data.ok || !data.report) throw new Error("no report");
       screen("ended");
       $("ended-meta").textContent = "历史复盘";
+      syncEndedFeedbackLink();
       renderReport(data.report, { session: data.session || { id: sid } });
       return true;
     } catch (e) {

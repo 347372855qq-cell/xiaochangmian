@@ -1161,3 +1161,32 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - Q1 计时在真实面试中断场景；
 - 题库重试/数量显示；
 - DeepSeek ASR/TTS 真实质量与单场成本 A/B。
+
+### 2.34 打断保留、反馈返回真实路径、DeepSeek ASR 实测
+
+**用户反馈**
+
+- 面试官打断后用户继续说话，打断没有效果；
+- 被打断的 Q1 转录只剩几个字，复盘也丢内容；
+- 结束页“再练一场”不醒目；
+- 反馈页“返回上一级”仍回主页；
+- 转录语气词多，想试 DeepSeek ASR；
+- 产品名倾向“小场面”，包装留到下一个 PRD。
+
+**根因/修复**
+
+- `bargeIn()` 会丢弃当前 capture；interrupt 行播放时又停止识别，文本没有保存；
+- 新增 `answer_fragment`：打断前把已识别文本发给服务端，服务端拼接到最终回答；
+- 新增 `forceInterrupting`：interrupt 行期间停采集、禁止被用户说话顶掉，并回 `interrupt_ack`；
+- 反馈返回失败的真实原因：结束有 `showEnded` 和 `endLocally` 两条路径，之前只修了前者；现在统一 `syncEndedFeedbackLink()`，并加了真实点击链回归；
+- DeepSeek ASR/TTS 最小 probe 成功：6.552s 音频 ASR 2.42s、费用约 ¥0.0007，文本干净；
+- 品牌方向记录为“小场面”，不改代码，等下一个 PRD。
+
+**测试流程反思**
+
+- 之前用直接 URL/静态检查代替“从结束页点反馈再返回”的真实链路，导致遗漏 `endLocally` 路径；
+- 以后 UI/路径修复必须先跑真实点击链，并加同一路径回归，再让用户复测。
+
+**验证**
+
+- interview flow 152/152、ASR UI 76/76、品牌 245/245、scoring 219/219、history/report 122/122、regression 32/32、e2e 35/35、ASR backend 40/40、settings 16/16。

@@ -1677,6 +1677,28 @@ async def test_ended_report_renders_in_pane(browser: Browser) -> None:
     )
 
 
+async def test_ended_feedback_back_target(browser: Browser) -> None:
+    await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
+    await start_and_wait(browser)
+    await browser.evaluate("document.getElementById('btn-hangup').click()")
+    await asyncio.sleep(0.5)
+    link = await browser.evaluate("document.getElementById('ended-feedback-link').getAttribute('href')")
+    check(
+        "ui/ended-feedback-session",
+        "from=ended" in (link or "") and "session=ui-test-session" in (link or ""),
+        str(link),
+    )
+    await browser.navigate(STATIC.base + (link or "/feedback.html?from=ended"), wait=0.8)
+    back = await browser.evaluate("document.getElementById('fb-back').getAttribute('href')")
+    check(
+        "ui/feedback-back-ended",
+        "return=ended" in (back or "") and "session=ui-test-session" in (back or ""),
+        str(back),
+    )
+    home = await browser.evaluate("document.getElementById('fb-home').getAttribute('href')")
+    check("ui/feedback-home-separate", home == "/", str(home))
+
+
 async def test_cleanup_on_hangup(browser: Browser) -> None:
     await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
     await start_and_wait(browser)
@@ -1867,6 +1889,7 @@ CHECKS = [
     ("restart-after-hangup", test_restart_after_hangup),
     ("ended-auto-report", test_ended_auto_report),
     ("ended-report-pane", test_ended_report_renders_in_pane),
+    ("ended-feedback-back", test_ended_feedback_back_target),
     ("hangup-cleanup", test_cleanup_on_hangup),
     ("reconnect", test_reconnect_cleanup),
     ("line-unavailable", test_line_unavailable_no_browser_voice),

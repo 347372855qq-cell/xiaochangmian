@@ -160,7 +160,21 @@ DeepSeek ASR 是**整段音频批处理**，不能边说话边返回字幕。
 - [API 中转站/收费 AI 服务的备案风险案例](https://cloud.tencent.com.cn/developer/article/2747238)
 - [个人/个体工商户与 ICP 许可证的问答](https://developer.huawei.com/consumer/cn/forum/topic/0208222532735527537?fid=0102104600515103427)
 
-## 6. 我的建议
+## 6. 实际 probe（2026-11-17）
+
+用本机 DeepSeek Key 跑了一次最小实测：
+
+- 输入：Edge TTS 生成的中文句子，16 kHz WAV，6.552 秒；
+- DeepSeek ASR 返回：`我负责会员增长，把转化率从8%提到12%。团队一共5个人。`
+- ASR 延迟：2.42 秒（含上传）；估算费用：**¥0.0007**；
+- DeepSeek TTS：49 个计费字符，2.61 秒，估算费用 **¥0.0073**；
+- 文本质量干净，没有当前在线识别里那些多余语气词。
+
+注意：这是 TTS 生成的干净音频，不是用户真实麦克风；真实噪声/小声场景仍需 A/B。
+
+工具：`python tools/deepseek_voice_probe.py --tts`
+
+## 7. 我的建议
 
 1. **先做 ASR 最终校准实验**，不要一次换 TTS；
 2. 用真实回答跑 3–5 场，记录成本/质量；
