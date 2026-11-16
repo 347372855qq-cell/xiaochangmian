@@ -974,3 +974,29 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 
 - 60s 断连是否完全由 uvicorn ping 超时导致；需要下一次真实 session 的 close code 验证；
 - 真实麦克风质量/设备仍待复验。
+
+### 2.27 session 39：60s 断连修了，但本地 ASR 仍不可接受
+
+**证据（tools/diagnose_asr.py --session 39）**
+
+- 72.6s，1 个有效回答，10 个字；
+- ASR final seq=1：9.24s 音频 / 10 字；seq=2：27.5s 音频 / 101 字，到会话末尾才返回；
+- clipping rms=0.279/0.342，peak 30515/32768；
+- 60s 协议层断连未再出现；正常结束时 close code=1005；
+- 本地模型仍是 small/CPU/int8。
+
+**判断**
+
+- 60s 连接问题基本修住，但 small CPU 的中文实时转写在质量/延迟上不达标；
+- 继续调本机参数（VAD/重连/分片）无法解决核心质量问题；
+- 用户接受 API 转写，应停止把本机 Whisper 当唯一主路径。
+
+**建议方案（待拍板）**
+
+1. OpenAI-compatible ASR API（Groq/OpenAI/SiliconFlow 等）作为主路径，本地 small 保底；需要用户提供 key/endpoint；
+2. 或 Edge 内置在线语音识别（无需 key，但音频离开本机，需隐私说明）；
+3. 不推荐 CPU 跑 medium/large Whisper。
+
+**代码**
+
+- 本轮未再改本地 ASR；等用户选择 provider/key 后做 PRD-006。
