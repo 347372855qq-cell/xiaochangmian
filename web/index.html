@@ -38,10 +38,10 @@
         </div>
         <div class="topbar-actions">
           <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
-          <button class="chip-btn" id="btn-bank">题库</button>
+          <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
           <button class="chip-btn" id="btn-settings">模型设置</button>
           <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
-          <a class="chip-btn" href="/feedback.html">反馈</a>
+          <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
           <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
           <span class="badge off" id="llm-badge">未配置</span>
         </div>
@@ -264,7 +264,7 @@
         <div class="ended-actions">
           <button class="ghost-btn" id="btn-again" type="button">再练一场</button>
         </div>
-        <p class="ended-feedback"><a href="/feedback.html">反馈问题或建议</a></p>
+        <p class="ended-feedback"><a id="ended-feedback-link" href="/feedback.html?from=ended">反馈问题或建议</a></p>
         <div class="tape-card-foot">结果仅作参考</div>
       </aside>
       <section class="ended-report-panel" aria-label="面试复盘">

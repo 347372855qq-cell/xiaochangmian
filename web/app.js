@@ -3085,6 +3085,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     screen("ended");
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = `通话时长 ${fmtClock(sec)}`;
+    const fbLink = $("ended-feedback-link");
+    if (fbLink) fbLink.href = S.sessionId ? `/feedback.html?from=ended&session=${encodeURIComponent(S.sessionId)}` : "/feedback.html?from=ended";
     const host = reportHost();
     if (host && !host.querySelector(".report-sheet") && !host.querySelector(".report-loading")) {
       host.innerHTML = `<div class="report-loading"><div class="spinner"></div><div id="ended-report-stage">正在整理这场面试…</div></div>`;
@@ -4258,7 +4260,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const list = $("bank-list");
     list.innerHTML = "<li>加载中…</li>";
     try {
-      const data = await (await fetch("/api/bank?limit=200")).json();
+      const resp = await fetch("/api/bank?limit=200");
+      if (!resp.ok) throw new Error("bank " + resp.status);
+      const data = await resp.json();
       $("bank-total").textContent = data.total;
       if ($("bank-count")) $("bank-count").textContent = data.total;
       list.innerHTML = "";
@@ -4273,7 +4277,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         list.appendChild(li);
       });
     } catch (e) {
-      list.innerHTML = "<li>加载失败</li>";
+      list.innerHTML = '<li class="bank-error">加载失败 <button class="chip-btn" id="bank-retry" type="button">重试</button></li>';
+      const retry = $("bank-retry");
+      if (retry) retry.onclick = () => openBank();
     }
   }
 
@@ -4555,6 +4561,29 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     disclaimer: "训练辅助，不构成录用判断。",
   };
 
+  async function restoreEndedFromQuery() {
+    const params = new URLSearchParams(location.search);
+    if (params.get("return") !== "ended") return false;
+    const sid = params.get("session");
+    if (!sid) return false;
+    S.sessionId = sid;
+    S.sessionStarted = true;
+    S.ended = true;
+    try {
+      const data = await (await fetch(`/api/sessions/${encodeURIComponent(sid)}/report`)).json();
+      if (!data || !data.ok || !data.report) throw new Error("no report");
+      screen("ended");
+      $("ended-meta").textContent = "历史复盘";
+      renderReport(data.report, { session: data.session || { id: sid } });
+      return true;
+    } catch (e) {
+      screen("ended");
+      $("ended-meta").textContent = "复盘读取失败";
+      showEndedReportError("这份复盘暂时读不到，可以返回开始页重试。");
+      return true;
+    }
+  }
+
   function demoPreview() {
     if (location.hash === "#preview-call") {
       screen("call");
@@ -4652,6 +4681,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     bind();
     bindSetup();
     await bootstrap();
+    if (await restoreEndedFromQuery()) {
+      updateReady();
+      installUiTestProbe();
+      return;
+    }
     // The setup gate requires a ready local ASR model; never enter a call
     // without voice recognition.
     refreshAsrReadiness(0).catch(() => {});

@@ -1132,3 +1132,32 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 
 - interview flow **149/149**（新增 audit 用例）；
 - 全量：scoring 219/219、ASR UI 73/73、品牌 244/244、历史/复盘 122/122、history backend 144/144、regression 32/32、e2e 35/35、ASR backend 40/40、settings 16/16。
+
+### 2.33 计时、反馈返回、题库入口与语音 API 研究
+
+**问题**
+
+- Q1 统计时长 0 秒；
+- 反馈页只有返回首页，没有“返回上一级”；
+- 题库入口加载失败、外面不显示数量；
+- 在线转录质量仍低于豆包输入法，询问 DeepSeek ASR/TTS 成本与接入。
+
+**根因**
+
+- 答题中插入 interrupt 行时，`_expect_answer()` 重置了 `last_ask_ts`；慢 TTS 恰好和用户回答同时发生，Q1 被算成 0 秒；
+- 题库失败发生在服务重启窗口，前端没有重试；此前还隐藏了题数；
+- 反馈页是独立静态页，返回链接固定 `/`。
+
+**修复**
+
+- `_expect_answer(reset_clock=False)` 用于 interrupt/resume，保留原问题计时；新增回归；
+- 反馈页：`← 返回上一级` + 独立 `返回开始`；从结束页返回时带 `?return=ended&session=...`，恢复该场复盘；
+- 题库：恢复 chip 数量显示，加载失败提供重试；当前 126 题；
+- 研究 DeepSeek ASR/TTS：官方 ASR 0.39 元/小时（5 折）、TTS 1.5 元/万计费字符（5 折）；ASR 不支持流式、最长 120s；TTS 只有两音色、不能调速；
+- 新增 [成本与资质判断](../voice-provider-economics.md) 和 [PRD-009](../prd/PRD-009-deepseek-voice-experiment.md)（Draft）。
+
+**待验证**
+
+- Q1 计时在真实面试中断场景；
+- 题库重试/数量显示；
+- DeepSeek ASR/TTS 真实质量与单场成本 A/B。

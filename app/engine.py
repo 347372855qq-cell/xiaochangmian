@@ -1487,7 +1487,7 @@ class Engine:
         )
         if self.qa:
             self.qa[-1].interrupted_pending = True
-        self._expect_answer()
+        self._expect_answer(reset_clock=False)
         return [*line, {"type": "listen", "on": True, "awaiting": "answer"}]
 
     async def on_barge_in(self) -> list[dict]:
@@ -1673,15 +1673,17 @@ class Engine:
         }
 
     # --------------------------------------------------------------- helpers
-    def _expect_answer(self) -> None:
+    def _expect_answer(self, *, reset_clock: bool = True) -> None:
         """A line that expects an answer just finished playing.
 
-        Resets the per-answer budget/interrupt state; the question clock starts
-        here (after synthesis), so a multi-turn QA does not include the previous
-        line's playback time in the next answer duration.
+        Resets per-answer budget/interrupt state. ``reset_clock`` is false for
+        an in-answer interruption/resume: the question clock must stay anchored
+        to the original question, otherwise a slow TTS line can reset it to the
+        same instant as the answer and Q1 is reported as 0 seconds.
         """
         now = time.time()
-        self.last_ask_ts = now
+        if reset_clock:
+            self.last_ask_ts = now
         self.awaiting_answer = True
         self.awaiting_repeat = False
         self.awaiting_closing = False

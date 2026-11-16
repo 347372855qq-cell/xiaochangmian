@@ -2,6 +2,28 @@
   const $ = (id) => document.getElementById(id);
   const KIND = { bug: "问题", idea: "建议", content: "题目反馈" };
 
+  // Back to the previous level, not always the product start page.
+  // `from=ended&session=N` restores the ended screen with that report.
+  (function wireBack() {
+    const params = new URLSearchParams(location.search);
+    const from = params.get("from") || "";
+    const sid = params.get("session") || "";
+    const back = $("fb-back");
+    if (!back) return;
+    if (from === "ended" && sid) {
+      back.href = `/?return=ended&session=${encodeURIComponent(sid)}`;
+      back.textContent = "← 返回上一级";
+    } else if (from === "start") {
+      back.href = "/";
+    } else if (document.referrer && document.referrer.startsWith(location.origin) && history.length > 1) {
+      back.href = "#";
+      back.addEventListener("click", (event) => {
+        event.preventDefault();
+        history.back();
+      });
+    }
+  })();
+
   function escapeHtml(text) {
     return String(text || "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",

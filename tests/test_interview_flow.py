@@ -846,6 +846,9 @@ async def test_event_budget_end_to_end() -> None:
         tick = await e.on_tick(30_000)
         interrupt_lines = [a for a in lines_of(tick) if a.get("kind") == "interrupt"]
         check("events/tick-interrupt", len(interrupt_lines) == 1, repr([a.get("kind") for a in tick]))
+        # An in-answer interrupt must not reset the question clock to the
+        # interrupt line's completion time; that race made Q1 report 0s.
+        check("events/interrupt-keeps-clock", e.last_ask_ts < time.time() - 20, f"{e.last_ask_ts}")
         ev = e.events[-1]
         check("events/interrupt-source", ev["kind"] == "interrupt" and ev["source"] == "budget", repr(ev))
         check("events/interrupt-count", e.interrupt_used_count == 1)
