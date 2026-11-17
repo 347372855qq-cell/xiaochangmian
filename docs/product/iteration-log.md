@@ -1249,3 +1249,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 要求专家只创建 `docs/product/design-expert-review.md` 和 `docs/product/prototypes/design-expert-proposal.html`；
 - 明确禁止修改现有代码/数据/文档，禁止调用用户 API Key，禁止直接实现原型；
 - 本轮未改产品代码。
+
+### 2.41 设计评审接收与 P0 切片
+
+- 已核对评审与原型：`git status` 仅新增两个文件，无现有代码/数据改动；
+- 评审指出的分享 DEMO 回退、反馈假重试、Key 清除缺失、断线“未保存”文案均在代码中核实；
+- 新增 [PRD-011](prd/PRD-011-trust-first-activation.md) Draft：只做信任修复 + 首次准备清单/麦克风 gate，不重写产品；
+- 报告中的 P1（复盘行动优先、通话状态/挂断确认）与前端架构拆分排到后续切片。
