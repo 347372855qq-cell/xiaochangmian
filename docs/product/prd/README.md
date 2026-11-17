@@ -96,5 +96,6 @@ Done（完成）
 | PRD-009 | DeepSeek 语音增强实验（ASR/TTS） | **Stage 1 Approved；TTS 未批准** |
 | PRD-010 | 品牌切换为「小场面」 | **Implemented，待用户手测（含安装包）** |
 | PRD-011 | 信任优先 + 首次成功（P0 切片） | **Implemented，待用户手测** |
+| PRD-012 | 对话式面试官（DeepSeek Chat 实验） | **Draft，待确认** |
 
 后续示例：API Key 教程、DPAPI、本地题目反馈、反馈服务器——每个都要单独 PRD，不合并成“大而全”的需求。
