@@ -403,7 +403,7 @@ async def test_feedback_ui(mock: MockLLM) -> None:
               errs: window.__errs || [],
             }))()"""
         )
-        assert ("已提交" in state["status"] or "已排队" in state["status"]), state
+        assert ("已提交" in state["status"] or "已保存在本机" in state["status"]), state
         assert state["recordsVisible"] and state["recent"] >= 1, state
         assert not state["errs"], state
     finally:

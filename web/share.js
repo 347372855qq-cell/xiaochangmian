@@ -498,23 +498,44 @@
     onScroll();
   }
 
+  function renderShareError(message) {
+    $("#mast-kicker").textContent = "小场面 · 面试复盘";
+    $("#report-title").textContent = "这份复盘不在这台电脑上";
+    $("#report-dek").textContent = message;
+    $("#content").innerHTML = `
+      <section class="share-empty">
+        <p class="share-empty-kicker">本地优先</p>
+        <h2>复盘只保存在生成它的那台电脑</h2>
+        <p>这条分享链接没有对应的本机记录，或记录已被删除。请回到小场面查看历史，或重新生成分享链接。</p>
+        <p><a class="quiet-link" href="/">← 返回小场面</a></p>
+      </section>`;
+  }
+
   async function load() {
-    const sid = new URLSearchParams(location.search).get("session");
-    let data = DEMO;
-    if (sid) {
-      try {
-        const resp = await fetch(`/api/sessions/${encodeURIComponent(sid)}/report`);
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        const body = await resp.json();
-        if (!body.report) throw new Error("no report");
-        data = { session: body.session || {}, report: body.report };
-      } catch (e) {
-        // A share page opened from a demo/offline session still renders a sample.
-        data = DEMO;
+    const params = new URLSearchParams(location.search);
+    const sid = params.get("session");
+    const demo = params.get("demo") === "1";
+    if (!sid) {
+      if (demo) {
+        render(DEMO);
+        $("#report-dek").textContent = "演示数据，不是真实面试记录。";
+        $("#mast-kicker").textContent = "小场面 · 演示复盘";
+        initMotion();
+        return;
       }
+      renderShareError("没有指定面试记录。");
+      return;
     }
-    render(data);
-    initMotion();
+    try {
+      const resp = await fetch(`/api/sessions/${encodeURIComponent(sid)}/report`);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const body = await resp.json();
+      if (!body.report) throw new Error("no report");
+      render({ session: body.session || {}, report: body.report });
+      initMotion();
+    } catch (e) {
+      renderShareError("没有找到这条本地记录，或本地服务没有启动。");
+    }
   }
 
   document.addEventListener("DOMContentLoaded", load);

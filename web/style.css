@@ -555,3 +555,13 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--ink)
 .ended-report-error{padding:44px 20px;color:var(--muted);font-family:var(--sans);font-size:13px;line-height:1.8}
 .ended-report-error .paper-btn{margin-top:12px}
 @media(max-width:980px){.ended-split{grid-template-columns:1fr}.ended-left.tape-card{position:static}.ended-report-panel{border-left:0;padding-left:0;min-height:420px}.ended-report-body{max-height:none}}
+
+/* setup readiness checklist */
+.setup-checklist{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.setup-check{display:flex;gap:9px;align-items:flex-start;padding:7px 9px;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.28);cursor:pointer;text-align:left}
+.setup-check:hover{border-color:var(--rule-2)}
+.setup-check.done{background:rgba(39,105,76,.06);border-color:rgba(39,105,76,.28)}
+.setup-check-num{font-family:var(--mono);font-size:9px;color:var(--faint);width:14px;flex:none;padding-top:2px}
+.setup-check.done .setup-check-num{color:var(--ok,#27694c)}
+.setup-check b{display:block;font-family:var(--sans);font-size:11px;font-weight:600;color:var(--ink)}
+.setup-check small{display:block;font-family:var(--sans);font-size:10px;color:var(--muted);margin-top:2px}

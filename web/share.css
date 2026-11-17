@@ -300,3 +300,9 @@ body{
 .brand-page .feedback-recent li{padding:13px 0;border-bottom:1px solid var(--rule);color:var(--muted);font-size:13.5px;line-height:1.75}
 .brand-page .feedback-recent b{color:var(--ink);font-weight:500;margin-right:8px}
 .brand-page .feedback-recent time{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.05em}
+
+/* share: honest empty state (no demo fallback) */
+.share-empty{padding:72px 24px;text-align:center;max-width:620px;margin:0 auto;font-family:var(--sans)}
+.share-empty-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase}
+.share-empty h2{font-family:var(--serif);font-size:clamp(28px,4vw,44px);line-height:1.2;margin:14px 0 12px;color:var(--ink);font-weight:500}
+.share-empty p{color:var(--muted);font-size:13px;line-height:1.8;margin:0 auto 12px}

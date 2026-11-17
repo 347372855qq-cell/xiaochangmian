@@ -93,7 +93,7 @@
       if (data.delivered) {
         status.textContent = "已提交，谢谢";
       } else if (data.delivery === "queued") {
-        status.textContent = "已排队，网络恢复后会重试";
+        status.textContent = "已保存在本机，尚未发送";
       } else {
         status.textContent = "已提交";
       }

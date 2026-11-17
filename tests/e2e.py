@@ -142,7 +142,7 @@ async def main() -> int:
             "window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message||e.error)));"
             "addEventListener('unhandledrejection',e=>window.__errs.push('promise:'+String(e.reason)));"
         )
-        await browser.navigate(server.base + "/", wait=2.4)
+        await browser.navigate(server.base + "/?skip-mic-gate=1", wait=2.4)
         setup = await browser.evaluate("""(() => {
           const s = document.getElementById('f-endsilence');
           return {

@@ -753,10 +753,16 @@ async def main() -> int:
         check("share-legacy/no-js-errors", not legacy_share.get("errs"), repr(legacy_share.get("errs")))
 
         # 12. share page without a session still shows the v2 demo
-        await goto_share(browser, f"{server.base}/share.html")
+        await goto_share(browser, f"{server.base}/share.html?demo=1")
         demo = await browser.evaluate(SHARE_STATE_JS) or {}
         check("share-demo/v2", demo.get("cards") == 3 and demo.get("blocks") == ["got_it", "said_it_clearly", "held_up"] and demo.get("score") == "63", f'cards={demo.get("cards")} score={demo.get("score")}')
         check("share-demo/no-js-errors", not demo.get("errs"), repr(demo.get("errs")))
+
+        # 12b. a missing session must not silently fall back to demo data.
+        await goto_share(browser, f"{server.base}/share.html?session=999999")
+        missing = await browser.evaluate("(() => ({text:document.body.textContent||'', cards:document.querySelectorAll('.score-big').length, errs:window.__errs||[]}))()") or {}
+        check("share-missing/no-demo", "不在这台电脑上" in missing.get("text", "") and missing.get("cards") == 0, str(missing.get("text", "")[:100]))
+        check("share-missing/no-js-errors", not missing.get("errs"), repr(missing.get("errs")))
 
         # 13. report preview fixture (the demo v2 report) stays E2E-compatible
         await browser.navigate(server.base + "/#preview-report", wait=0.6)

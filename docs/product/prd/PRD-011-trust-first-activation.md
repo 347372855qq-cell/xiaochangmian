@@ -1,7 +1,7 @@
 # PRD-011：信任优先 + 首次成功（P0 切片）
 
-状态：**Draft（2026-11-17，待确认后实现）**  
-级别：L1（页面状态、首次激活、现有文案/交互修正）  
+状态：**Implemented，待用户手测（2026-11-17）**
+级别：L1（页面状态、首次激活、现有文案/交互修正）
 关联：[设计专家评审](design-expert-review.md)、[独立原型](prototypes/design-expert-proposal.html)、[UX 流程](ux-flows.md)
 
 ## 1. 一句话

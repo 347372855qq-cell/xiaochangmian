@@ -113,6 +113,8 @@
     micLabel: "",
     micDevices: [],
     micTest: { stream: null, ctx: null, timer: null, active: false },
+    micTestPassed: false,
+    historyCount: 0,
     micWarnTimer: null,
     // Continuous energy VAD; runs from mic acquisition so barge-in still works
     // while the interviewer speaks.
@@ -318,7 +320,7 @@
     S.asr.lastError = info.code || info.message;
     setAsrStatus("本地转写失败", "error");
     const detail = [info.message, info.hint].filter(Boolean).join(" ");
-    showError("本地语音识别出错：" + detail + (info.code ? `（${info.code}）` : "") + " 可以改用文字输入继续这场面试。");
+    showError("本地语音识别出错：" + detail + (info.code ? `（${info.code}）` : "") + " 请重试，或回开始页换一个麦克风。");
     return info;
   }
 
@@ -826,7 +828,7 @@
       state.finalTimer = setTimeout(() => {
         state.finalTimer = null;
         if (state.finalResolve) {
-          asrSettleFinal(null, { code: "timeout", message: "本地转写超时", hint: "可以重新回答一次，或改用文字输入。" });
+          asrSettleFinal(null, { code: "timeout", message: "本地转写超时", hint: "可以重新回答一次。" });
         }
       }, ASR_FINAL_TIMEOUT_MS);
     });
@@ -1011,7 +1013,7 @@
     screen("ended");
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = S.disconnected
-      ? "连接已断开，本场未保存"
+      ? (S.sessionStarted ? "连接已断开；本场记录已保存，复盘未生成" : "连接已断开，本场未开始")
       : `通话时长 ${fmtClock(sec)}`;
     syncEndedFeedbackLink();
     if (!S.disconnected) ensureAutoReport();
@@ -1665,6 +1667,18 @@
   }
 
   // ------------------------------------------------------------- readiness
+  function micGateBypassed() {
+    const q = new URLSearchParams(location.search);
+    return q.has("ui-test") || q.has("skip-mic-gate");
+  }
+
+  function setCheckState(name, text, done) {
+    const row = document.querySelector(`.setup-check[data-check="${name}"]`);
+    const label = $(`chk-${name}`);
+    if (label) label.textContent = text;
+    if (row) row.classList.toggle("done", !!done);
+  }
+
   function updateReady() {
     if (!S.booted) {
       $("btn-start").disabled = true;
@@ -1677,6 +1691,11 @@
     if (f.jd.length < 10) missing.push("JD（至少 10 个字）");
     const hasKey = S.settings && S.settings.llm && S.settings.llm.has_key;
     if (!hasKey) missing.push("API Key");
+    const firstRun = !S.historyCount && !micGateBypassed();
+    const micReady = !firstRun || S.micTestPassed;
+    setCheckState("profile", missing.filter((m) => m !== "API Key").length ? "待填写" : "已填写", !missing.filter((m) => m !== "API Key").length);
+    setCheckState("key", hasKey ? "已配置" : "待配置", !!hasKey);
+    setCheckState("mic", micReady ? (S.micTestPassed ? "已测试" : "可跳过") : "待测试（3 秒）", micReady);
 
     ["v-interrupt", "v-harsh", "v-stress", "v-event"].forEach((id) => {});
     $("v-interrupt").textContent = $("p-interrupt").value + "%";
@@ -1685,13 +1704,15 @@
     $("v-event").textContent = $("p-event").value + "%";
 
     const btn = $("btn-start");
-    btn.disabled = missing.length > 0 || !S.asr.modelReady;
+    btn.disabled = missing.length > 0 || !S.asr.modelReady || !micReady;
     if (missing.length) {
       $("start-hint").textContent = "请先补全：" + missing.join("、");
     } else if (!S.asr.modelReady) {
       // The dedicated ASR readiness line already explains the gate; keep the
       // start hint for missing form fields only.
       $("start-hint").textContent = "";
+    } else if (!micReady) {
+      $("start-hint").textContent = "请先测试麦克风（约 3 秒），确认有声音再开始。";
     } else {
       $("start-hint").textContent = "";
     }
@@ -1742,6 +1763,14 @@
         updateMicHint();
       });
       $("btn-mic-test").addEventListener("click", () => { testMic().catch(() => {}); });
+  document.querySelectorAll(".setup-check").forEach((row) => {
+    row.addEventListener("click", () => {
+      const name = row.dataset.check;
+      if (name === "mic") testMic().catch(() => {});
+      else if (name === "key") { loadSettings().then(() => openDrawer("drawer-settings")).catch(() => {}); }
+      else if (name === "profile") { const role = $("f-role"); if (role) role.focus(); }
+    });
+  });
       refreshMicDevices(true).catch(() => {});
     }
     $("f-endsilence").addEventListener("input", () => {
@@ -1830,7 +1859,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     const Ctor = audioContextCtor();
     if (!Ctor) {
-      showError("这个浏览器不支持音频采集，请用最新版 Edge/Chrome 打开，或改用文字输入。");
+      showError("这个浏览器不支持音频采集，请用最新版 Edge/Chrome 打开。");
       return false;
     }
     let ctx = null;
@@ -1946,7 +1975,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (meter) { meter.classList.remove("on"); const bar = $("mic-meter-bar"); if (bar) bar.style.width = "0%"; }
   }
 
-  async function testMic() {
+  async function testMic(seconds = (S.historyCount ? 5 : 3)) {
     if (S.micTest.active) { stopMicTest(); }
     const btn = $("btn-mic-test");
     if (btn) btn.disabled = true;
@@ -1976,7 +2005,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const bar = $("mic-meter-bar");
       S.micTest = { stream, ctx, timer: null, active: true };
       if (meter) meter.classList.add("on");
-      updateMicHint("请对着麦克风连续说一句话（5 秒）…");
+      const durationMs = Math.max(3, Math.min(10, Number(seconds) || 5)) * 1000;
+      updateMicHint(`请对着麦克风连续说一句话（${Math.round(durationMs / 1000)} 秒）…`);
       let maxRms = 0;
       let maxPeak = 0;
       const started = performance.now();
@@ -1993,7 +2023,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         maxRms = Math.max(maxRms, rms);
         maxPeak = Math.max(maxPeak, peak);
         if (bar) bar.style.width = `${Math.min(100, Math.round(rms * 700))}%`;
-        if (performance.now() - started >= MIC_TEST_MS) {
+        if (performance.now() - started >= durationMs) {
           stopMicTest();
           const label = S.micLabel || "当前麦克风";
           if (maxRms < 0.004 && maxPeak < 0.02) {
@@ -2009,6 +2039,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }, 100);
     } catch (e) {
       stopMicTest();
+      S.micTestPassed = false;
+      updateReady();
       updateMicHint("无法打开麦克风，请允许权限或换一个设备。", true);
       toast("麦克风测试失败");
       if (btn) btn.disabled = false;
@@ -2026,7 +2058,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       releaseCaptureAndMic();
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showError("这个浏览器不支持麦克风采集，请用最新版 Edge/Chrome，或改用文字输入。");
+      showError("这个浏览器不支持麦克风采集，请用最新版 Edge/Chrome。");
       return false;
     }
     try {
@@ -2602,7 +2634,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     showTextFallback(false);
     setAsrStatus("本地语音识别连接中断", "error");
     $("btn-finish").disabled = true;
-    if (reason) showError(reason + " 请检查本地语音模型后重试；语音面试不会用文字输入冒充。");
+    if (reason) showError(reason + " 请检查语音识别后重试。");
   }
 
   async function retryAsr() {
@@ -2782,7 +2814,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       resetCapture();
       const failureCode = (failure && failure.code) || "internal_error";
       // Transient transport/decoder failures must not kill the interview or
-      // show the fatal "改用文字输入" banner. Re-arm listening and ask for a
+      // show the fatal ASR banner. Re-arm listening and ask for a
       // repeat; only real runtime/model failures are fatal.
       if (!ASR_HARD_FAILURES.has(failureCode)) {
         clientLog("ASR transient failure", `code=${failureCode}; session=${S.sessionId || "-"}`);
@@ -3871,11 +3903,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function setHistoryCount(total) {
-    const el = $("history-count");
-    if (!el) return;
     const n = intOrNull(total) || 0;
-    el.textContent = String(n);
-    el.hidden = n === 0;
+    S.historyCount = n;
+    const el = $("history-count");
+    if (el) {
+      el.textContent = String(n);
+      el.hidden = n === 0;
+    }
+    if (S.booted) updateReady();
   }
 
   async function refreshHistoryCount() {
