@@ -625,6 +625,17 @@ async def export_feedback() -> Response:
     )
 
 
+@app.get("/api/focus")
+async def get_focus() -> dict[str, Any]:
+    """Latest actionable focus from a saved report (no fake fallback)."""
+    try:
+        latest = db.latest_focus()
+    except Exception:  # noqa: BLE001 - focus is an optional start-page hint
+        logger.exception("focus lookup failed")
+        latest = None
+    return {"ok": True, "latest": latest}
+
+
 @app.get("/api/sessions")
 async def get_sessions(limit: int = db.HISTORY_DEFAULT_LIMIT, offset: int = 0) -> dict[str, Any]:
     """Paginated history: ``block_defs``, ``items``, ``total``, ``has_more``.

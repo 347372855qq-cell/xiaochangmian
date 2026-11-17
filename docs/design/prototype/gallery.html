@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>小场面 · 练习场 v3 · 六屏总览</title>
+<style>
+  @font-face{font-family:"NotoSC";src:local("Noto Sans SC"),local("Microsoft YaHei")}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#F4F3EE;color:#17352B;
+    font-family:"NotoSC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:46px 56px 38px;
+  }
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin-bottom:24px}
+  h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+  .sub{margin-top:8px;font-size:14px;color:#54645A;line-height:1.7;max-width:52em}
+  .meta{font-size:12.5px;color:#66756B;text-align:right;line-height:1.9;letter-spacing:.04em;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  figure{background:#fff;border:1px solid rgba(23,53,43,.08);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(23,53,43,.06)}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{display:flex;align-items:baseline;gap:12px;padding:13px 18px 14px;border-top:1px solid rgba(23,53,43,.07)}
+  .n{font-size:12px;font-weight:800;letter-spacing:.08em;color:#BE4315}
+  .t{font-size:14px;font-weight:700}
+  .d{font-size:12.5px;color:#66756B;margin-left:auto;letter-spacing:.02em}
+  footer{margin-top:24px;display:flex;justify-content:space-between;font-size:12.5px;color:#66756B;letter-spacing:.03em}
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>小场面 · 练习场 <span style="color:#BE4315">v3</span></h1>
+      <p class="sub">按产品链路重连：目标成为贯穿三屏的对象，设置降为次要动作，三套进度收成一套，逐题从六格卡片改成可扫读的行。</p>
+    </div>
+    <div class="meta">
+      1440 × 900 · 三色<br>
+      2026.11.18 · 第 3 轮
+    </div>
+  </header>
+
+  <div class="grid">
+    <figure>
+      <img src="../visuals/proto/v3-start.png" alt="开始页" />
+      <figcaption><span class="n">01</span><span class="t">开始 · 目标带着来源</span><span class="d">上一场原话 + 可换目标 + 设置摘要</span></figcaption>
+    </figure>
+    <figure>
+      <img src="../visuals/proto/v3-call-3.png" alt="追问" />
+      <figcaption><span class="n">02</span><span class="t">通话 · 追问带原问题</span><span class="d">四阶段一套进度，题号并在右侧</span></figcaption>
+    </figure>
+    <figure>
+      <img src="../visuals/proto/v3-cut.png" alt="被打断" />
+      <figcaption><span class="n">03</span><span class="t">通话 · 被打断</span><span class="d">截断标记，不惩罚，只提示回到结论</span></figcaption>
+    </figure>
+    <figure>
+      <img src="../visuals/proto/v3-review.png" alt="复盘页" />
+      <figcaption><span class="n">04</span><span class="t">复盘 · 一件事收口</span><span class="d">一件事 / 证据 / 分数 + 逐题成行</span></figcaption>
+    </figure>
+    <figure>
+      <img src="../visuals/proto/v3-setup.png" alt="设置抽屉" />
+      <figcaption><span class="n">05</span><span class="t">设置 · 收进侧栏</span><span class="d">JD 主输入，带考察点识别</span></figcaption>
+    </figure>
+    <figure>
+      <img src="../visuals/proto/v3-help.png" alt="说明对话框" />
+      <figcaption><span class="n">06</span><span class="t">说明 · 居中对话框</span><span class="d">抽屉放题目，对话框放说明与确认</span></figcaption>
+    </figure>
+  </div>
+
+  <footer>
+    <span>小场面 / docs / design / prototype</span>
+    <span>交互原型：index.html · 说明：README.md</span>
+  </footer>
+</body>
+</html>

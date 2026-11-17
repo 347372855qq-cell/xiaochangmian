@@ -130,6 +130,8 @@ PLAN_USER = """目标岗位：{role}
 岗位 JD：
 {jd}
 
+本场只练：{focus}
+
 最近问过、这次尽量避免重复的题（只用来换角度，不要照抄）：
 {recent}
 
@@ -336,6 +338,8 @@ class Engine:
         self.role = (cfg.get("role") or "通用岗位").strip()
         self.background = (cfg.get("background") or "").strip()
         self.jd = (cfg.get("jd") or "").strip()
+        focus = cfg.get("focus") if isinstance(cfg.get("focus"), dict) else {}
+        self.focus = str(focus.get("title") or "").strip()
         self.params = cfg.get("params") or {}
 
         # One configured voice per session. An invalid saved key is normalised
@@ -898,6 +902,7 @@ class Engine:
                         role=self.role,
                         background=self.background[:1800] or "（未填写）",
                         jd=self.jd[:1800] or "（未填写）",
+                        focus=self.focus or "（无指定；按候选人弱点选）",
                         recent="；".join(recent) or "（无）",
                     ),
                     temperature=0.5,

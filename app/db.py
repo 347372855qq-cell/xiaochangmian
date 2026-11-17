@@ -339,6 +339,28 @@ def add_questions(items: list[dict], role: str) -> None:
                 pass
 
 
+def latest_focus() -> dict | None:
+    """Most recent usable ``next_focus`` plus the session it came from."""
+    for row in recent_report_rows(12):
+        report = row.get("report") or {}
+        focus = report.get("next_focus")
+        if isinstance(focus, dict) and (focus.get("title") or focus.get("drill")):
+            return {
+                "focus": {
+                    "title": str(focus.get("title") or "")[:120],
+                    "why": str(focus.get("why") or "")[:300],
+                    "drill": str(focus.get("drill") or "")[:300],
+                    "evidence": list(focus.get("evidence") or [])[:4],
+                },
+                "session": {
+                    "id": row.get("id"),
+                    "created_at": row.get("created_at"),
+                    "role": row.get("role"),
+                },
+            }
+    return None
+
+
 def recent_question_texts(limit: int = 12) -> list[str]:
     """Recent asked question texts, for avoiding exact repeats in a new plan."""
     out: list[str] = []

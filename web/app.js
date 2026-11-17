@@ -107,6 +107,7 @@
     endReason: "",
     sessionId: null,
     currentQuestion: null,
+    focus: null,
     questionTags: [],
     micStream: null,
     micDeviceId: "",
@@ -1541,6 +1542,19 @@
     };
   }
 
+  function syncSetupDetails(initial = false) {
+    const details = $("setup-details");
+    const summary = $("setup-summary-text");
+    if (!details || !summary) return;
+    const f = readForm();
+    const preset = document.querySelector(".preset.on");
+    summary.textContent = [
+      f.role || "未填写岗位",
+      preset ? preset.textContent.trim() : "标准",
+    ].join(" · ");
+    if (initial) details.open = !(f.role && f.background.length >= 10 && f.jd.length >= 10);
+  }
+
   function applyProfile(p) {
     if (!p) return;
     if (p.role) $("f-role").value = p.role;
@@ -1561,6 +1575,7 @@
       applyTarget(q.target);
     }
     if (p.voice) $("f-voice").value = p.voice;
+    syncSetupDetails(true);
   }
 
   function saveProfile() {
@@ -3103,6 +3118,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             index: Number.isFinite(Number(msg.question_index)) ? Number(msg.question_index) : -1,
             text: String(msg.text),
           };
+          updateCallChrome();
           S.questionTags = [];
           renderAnswerFeedback();
           loadQuestionFeedback();
@@ -3555,6 +3571,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       ${focus.why ? `<p>${escapeHtml(focus.why)}</p>` : ""}
       ${focus.drill ? `<p class="next-drill">${escapeHtml(focus.drill)}</p>` : ""}
       ${evidence.length ? `<div class="next-evidence">${evidence.map((e) => `<span>${escapeHtml(e)}</span>`).join("")}</div>` : ""}
+      <div class="next-action-foot"><button class="paper-btn" id="btn-practice-focus" type="button">就练这一句</button></div>
     </div>`;
   }
 
@@ -3749,10 +3766,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub(report, session))}</div></div>
           ${reportActionsHtml()}
         </div>
-        ${scoreRowHtml(report)}
-        <div class="sheet-rule"></div>
-        ${blockRows || '<p class="fine">这场没有可显示的分块分数。</p>'}
         ${nextActionHtml(report)}
+        <div class="sheet-rule"></div>
+        ${scoreRowHtml(report)}
+        ${blockRows || '<p class="fine">这场没有可显示的分块分数。</p>'}
         ${questions.length ? `<div class="sheet-section diag-section"><h4>逐题诊断</h4>${questions.map((q, i) => questionHtml(q, i, report)).join("")}</div>` : ""}
         ${factSectionHtml(report)}
         ${evidenceSectionsHtml(report)}
@@ -3761,6 +3778,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       </div>`;
     animateScore($("report-score"));
     bindReportActions(report);
+    refreshFocus().catch(() => {});
+    refreshStartTrend().catch(() => {});
   }
 
   function renderReportLegacy(report, session, date) {
@@ -3944,6 +3963,86 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       setHistoryCount(page.total);
     } catch (e) {
       // The chip count is optional; the entry itself must still work.
+    }
+  }
+
+  function renderFocus() {
+    const box = $("focus-card");
+    if (!box) return;
+    const latest = S.focus && S.focus.focus ? S.focus.focus : null;
+    const session = S.focus && S.focus.session ? S.focus.session : null;
+    const title = latest && latest.title ? latest.title : "先把一件经历说清楚";
+    const why = latest && (latest.why || latest.drill)
+      ? (latest.why || latest.drill)
+      : "回答时先给结论，再展开过程；这一场先建立基线。";
+    $("focus-title").textContent = title;
+    $("focus-why").textContent = why;
+    const source = latest && session && session.created_at
+      ? `来自上一场 · ${fmtDate(session.created_at)}`
+      : "还没有上一场记录，这一场先建立基线";
+    $("focus-source").textContent = source;
+    const callFocus = $("call-focus");
+    const callText = $("call-focus-text");
+    if (callFocus && callText) {
+      const value = latest && latest.title ? latest.title : "";
+      callFocus.hidden = !value;
+      callText.textContent = value;
+    }
+  }
+
+  async function refreshFocus() {
+    try {
+      const data = await fetchJSON("/api/focus");
+      S.focus = data && data.latest ? data.latest : null;
+    } catch (e) {
+      S.focus = S.focus || null;
+    }
+    renderFocus();
+  }
+
+  async function refreshStartTrend() {
+    const box = $("start-trend");
+    const bars = $("start-trend-bars");
+    if (!box || !bars) return;
+    try {
+      const page = await fetchJSON("/api/sessions?limit=6");
+      const rows = (Array.isArray(page.items) ? page.items : []).filter((r) => r && r.score != null);
+      if (!rows.length) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      bars.innerHTML = "";
+      rows.slice().reverse().forEach((row) => {
+        const score = Math.max(0, Math.min(100, Math.round(Number(row.score) || 0)));
+        const bar = document.createElement("div");
+        bar.className = "start-trend-bar";
+        bar.title = `${row.role || "一场练习"} · ${score}`;
+        bar.innerHTML = `<i style="height:${score}%"></i><span>${score}</span>`;
+        bars.appendChild(bar);
+      });
+    } catch (e) {
+      box.hidden = true;
+    }
+  }
+
+  function updateCallChrome() {
+    const q = S.currentQuestion || {};
+    const index = Number.isFinite(Number(q.index)) ? Number(q.index) : -1;
+    const stage = index < 0 ? 0 : Math.min(3, Math.max(1, Math.floor((index + 2) / 3)));
+    document.querySelectorAll("#call-progress .cp").forEach((el) => {
+      el.classList.toggle("on", Number(el.dataset.cp) === stage);
+    });
+    const qnum = $("call-qnum");
+    if (qnum) qnum.textContent = index < 0 ? "开场" : `第 ${index + 1} 题`;
+    const question = $("call-question");
+    if (question) question.textContent = q.text || "";
+    const focus = S.focus && S.focus.focus ? S.focus.focus : null;
+    const bar = $("call-focus");
+    const text = $("call-focus-text");
+    if (bar && text) {
+      bar.hidden = !(focus && focus.title);
+      text.textContent = focus && focus.title ? focus.title : "";
     }
   }
 
@@ -4305,6 +4404,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       $("call-state").textContent = "正在接通";
       $("call-sub").textContent = "";
       screen("call");
+      updateCallChrome();
       if (S.asr.warming) setAsrStatus("本地语音模型加载中…", "warming");
       connectWS(collectConfig());
       updateReady();
@@ -4409,6 +4509,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     };
     $("btn-bank").onclick = openBank;
     $("btn-history").onclick = openHistory;
+  const trendAll = $("btn-trend-all");
+  if (trendAll) trendAll.onclick = () => openHistory();
+  const focusRefresh = $("btn-focus-refresh");
+  if (focusRefresh) focusRefresh.onclick = () => refreshFocus().catch(() => {});
     $("btn-history-back").onclick = () => screen("setup");
     $("btn-history-retry").onclick = () => loadHistory(true);
     $("btn-history-more").onclick = loadMoreHistory;
@@ -4686,6 +4790,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function demoPreview() {
     if (location.hash === "#preview-call") {
       screen("call");
+      S.currentQuestion = { index: 1, text: "你刚才说这个项目是你主导的。那如果资源砍半，你会先砍哪块？" };
+      updateCallChrome();
       $("call-state").textContent = "通话中";
       $("call-timer").textContent = "06:12";
       $("call-sub").textContent = "说完后停顿 3.5 秒自动提交，或点「说完了」";
@@ -4792,8 +4898,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const data = await fetchJSON("/api/bank?limit=1");
       if ($("bank-count")) $("bank-count").textContent = data.total || 0;
     } catch (e) { /* ignore */ }
-    // Optional chip count, fire-and-forget: never blocks startup or a start click.
+    // Optional start-page context, fire-and-forget: never blocks startup.
     refreshHistoryCount();
+    refreshFocus().catch(() => {});
+    refreshStartTrend().catch(() => {});
     installUiTestProbe();
     demoPreview();
   }

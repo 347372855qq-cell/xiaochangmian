@@ -16,6 +16,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261112" />
 <link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
 <link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/practice.css" />
 </head>
 <body data-screen="setup">
 <div class="error-banner" id="error-banner">
@@ -56,8 +57,20 @@
           <p class="brand-about"><a href="/brand.html">关于小场面</a></p>
         </div>
 
+        <section class="focus-card" id="focus-card" aria-label="今天只练一件事">
+          <div class="focus-label">今天只练一件事</div>
+          <h2 id="focus-title">先把一件经历说清楚</h2>
+          <p id="focus-why">回答时先给结论，再展开过程。</p>
+          <div class="focus-foot">
+            <span id="focus-source">还没有上一场记录，这一场先建立基线</span>
+            <button class="text-btn" id="btn-focus-refresh" type="button">刷新目标</button>
+          </div>
+        </section>
+
         <div class="setup-layout">
-          <div class="setup-col">
+          <details class="setup-details" id="setup-details" open>
+            <summary class="setup-summary"><span>面试资料与设置</span><small id="setup-summary-text">岗位 · 背景 · JD · 声音 · 压力</small></summary>
+            <div class="setup-col">
             <section class="panel">
               <div class="panel-head">
                 <h2>面试信息</h2>
@@ -144,19 +157,24 @@
                 </div>
               </label>
             </section>
-          </div>
+            </div>
+          </details>
 
           <aside class="start-card">
-            <div class="setup-checklist" id="setup-checklist" aria-label="开始前准备">
-              <div class="setup-check" data-check="profile"><span class="setup-check-num">1</span><div><b>面试资料</b><small id="chk-profile">待填写</small></div></div>
-              <div class="setup-check" data-check="key"><span class="setup-check-num">2</span><div><b>模型 Key</b><small id="chk-key">待配置</small></div></div>
-              <div class="setup-check" data-check="mic"><span class="setup-check-num">3</span><div><b>麦克风</b><small id="chk-mic">待测试</small></div></div>
-            </div>
-            <button class="start-btn" id="btn-start" disabled type="button">开始面试<small>约 6–15 分钟</small></button>
+            <button class="start-btn" id="btn-start" disabled type="button">开始练习<small>约 6–15 分钟</small></button>
             <div class="start-hint" id="start-hint"></div>
             <div class="asr-ready checking" id="asr-ready" role="status" aria-live="polite">
               <span class="asr-ready-dot" aria-hidden="true"></span>
               <span id="asr-ready-text">正在检查语音识别…</span>
+            </div>
+            <div class="start-trend" id="start-trend" hidden>
+              <div class="start-trend-head"><span>近 6 场</span><button class="text-btn" id="btn-trend-all" type="button">看全部</button></div>
+              <div class="start-trend-bars" id="start-trend-bars"></div>
+            </div>
+            <div class="setup-checklist" id="setup-checklist" aria-label="开始前准备">
+              <div class="setup-check" data-check="profile"><span class="setup-check-num">1</span><div><b>面试资料</b><small id="chk-profile">待填写</small></div></div>
+              <div class="setup-check" data-check="key"><span class="setup-check-num">2</span><div><b>模型 Key</b><small id="chk-key">待配置</small></div></div>
+              <div class="setup-check" data-check="mic"><span class="setup-check-num">3</span><div><b>麦克风</b><small id="chk-mic">待测试</small></div></div>
             </div>
             <div class="mic-config">
               <label class="mic-config-label" for="f-mic">麦克风</label>
@@ -224,6 +242,14 @@
         </div>
       </header>
 
+      <div class="call-progress" id="call-progress" aria-label="面试进度">
+        <span class="cp on" data-cp="0">开场</span>
+        <span class="cp" data-cp="1">项目</span>
+        <span class="cp" data-cp="2">追问</span>
+        <span class="cp" data-cp="3">收尾</span>
+        <span class="call-qnum" id="call-qnum">第 1 题</span>
+      </div>
+
       <div class="call-stage">
         <main class="call-main">
           <div class="avatar-wrap">
@@ -232,6 +258,7 @@
           </div>
           <div class="call-name">面试官</div>
           <div class="call-sub" id="call-sub"></div>
+          <div class="call-question" id="call-question" aria-live="polite"></div>
           <div class="asr-state" id="asr-status" role="status" aria-live="polite" hidden>
             <span class="asr-dot" aria-hidden="true"></span>
             <span id="asr-status-text"></span>
@@ -249,6 +276,8 @@
         <button class="fb-tag" type="button" data-tag="duplicate">重复</button>
         <button class="fb-tag" type="button" data-tag="hard">太难</button>
       </div>
+
+      <div class="call-focus" id="call-focus" hidden><span>本场只练</span><b id="call-focus-text"></b></div>
 
       <div class="call-bar">
         <button class="pad-btn primary" id="btn-finish" type="button" disabled>说完了</button>
