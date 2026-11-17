@@ -339,6 +339,30 @@ def add_questions(items: list[dict], role: str) -> None:
                 pass
 
 
+def recent_question_texts(limit: int = 12) -> list[str]:
+    """Recent asked question texts, for avoiding exact repeats in a new plan."""
+    out: list[str] = []
+    seen: set[str] = set()
+    try:
+        with connect() as c:
+            rows = c.execute("SELECT report FROM sessions WHERE report IS NOT NULL ORDER BY id DESC LIMIT 12").fetchall()
+        for row in rows:
+            try:
+                report = json.loads(row["report"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            for qa in report.get("per_question") or []:
+                text = str((qa or {}).get("question") or "").strip()
+                if text and text not in seen:
+                    seen.add(text)
+                    out.append(text)
+                    if len(out) >= limit:
+                        return out
+    except Exception:  # noqa: BLE001 - planning must not fail because history is unreadable
+        pass
+    return out
+
+
 def bank_count(role: str | None = None) -> int:
     with connect() as c:
         if role:

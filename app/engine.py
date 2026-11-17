@@ -118,7 +118,8 @@ PLAN_SYSTEM = """你是一位资深面试官。请根据候选人的背景和目
 6. 可选字段：type（project/scenario/collaboration/stress/trap/motivation）、
    ask_points（2-4 个短句）、followups（1-2 个追问）、difficulty（1-3）、time_budget_s（60-90）。
 7. 不要生成「你还有什么想问我的」这类反问：收尾反问是固定的，由系统单独提出。
-8. 只输出 JSON，格式：
+8. 如果背景里有某个最突出的项目，不要每场都只问它；至少换一个不同角度或另一段经历。避免和「最近问过」的题面重复。
+9. 只输出 JSON，格式：
 {"questions":[{"text":"...","competency":"...","kind":"normal","type":"project","ask_points":["...","..."],"followups":["..."],"difficulty":2,"time_budget_s":75}]}
 kind 只能是 normal 或 stress，最多 1 道 stress（如「如果这次没过你觉得原因是什么」）。"""
 
@@ -128,6 +129,9 @@ PLAN_USER = """目标岗位：{role}
 
 岗位 JD：
 {jd}
+
+最近问过、这次尽量避免重复的题（只用来换角度，不要照抄）：
+{recent}
 
 请生成问题计划。"""
 
@@ -149,10 +153,10 @@ LINE_USER = """人设：{persona}
 
 TASK_HINTS = {
     "ask_first": "这是开场：先简短问候，再提出第一个问题。",
-    "ask": "先用一句自然的话接住候选人上一段回答（引用他刚说的具体内容），再问出主问题；不要只说“好的，下一题”。",
+    "ask": "如果新问题和上一段属于同一话题，可以自然承接；如果换了话题，直接问，不要强行复述上一段，也不要用“明白/你提到”硬接。",
     "probe": "针对候选人刚才的回答追问一个更具体的点，不要换话题。",
     "interrupt": "打断候选人，要求他先把结论说清楚（你正在打断他）。",
-    "stress": "问一个带压力的追问或质疑（不是人身攻击）。",
+    "stress": "问一个带压力的追问或质疑（不是人身攻击）。不要强行复述上一段；直接问，必要时用中性的“换个角度”。",
     "ack_resume": "表示知道了，并把话题拉回原来的问题。",
     "closing_question": "询问候选人有没有想问你的问题，然后结束。",
     "closing_ack": "对候选人的反问表示感谢，简短收尾。",
@@ -198,6 +202,7 @@ async def prewarm_plan(role: str, background: str, jd: str, llm: LLM | None) -> 
     if not llm or not llm.enabled:
         return False
     probe = Engine(-1, {"role": role, "background": background, "jd": jd}, llm)
+    probe.is_prewarm = True
     try:
         await probe._make_plan()  # noqa: SLF001 - intentional warm-up
         return True
@@ -396,6 +401,7 @@ class Engine:
 
         self.plan: list[Question] = []
         self.plan_source = "seed"
+        self.is_prewarm = False
         self.plan_rejected: list[dict] = []
         self.plan_start_index = 0
         self.qi = -1
@@ -844,16 +850,22 @@ class Engine:
         if cached:
             plan, source = cached
             self.plan_source = source
+            # Consume the pre-warmed plan once: a second session must not get
+            # the exact same plan just because the profile is unchanged.
+            _PLAN_CACHE.pop(key, None)
             return plan
         # 1) try LLM generation
         if self.llm and self.llm.enabled:
             try:
+                recent = db.recent_question_texts(12)
+                recent_norm = {question_seed.normalize_question_text(t) for t in recent if t}
                 data = await self.llm.chat_json(
                     PLAN_SYSTEM,
                     PLAN_USER.format(
                         role=self.role,
                         background=self.background[:1800] or "（未填写）",
                         jd=self.jd[:1800] or "（未填写）",
+                        recent="；".join(recent) or "（无）",
                     ),
                     temperature=0.5,
                     max_tokens=2000,
@@ -867,13 +879,16 @@ class Engine:
                             it, background=self.background, jd=self.jd
                         )
                         if row:
+                            if question_seed.normalize_question_text(row.get("text", "")) in recent_norm:
+                                continue
                             plan.append(Question(**row))
                         elif codes:
                             raw_text = str(it.get("text") or "")[:60] if isinstance(it, dict) else ""
                             rejected.append({"text": raw_text, "codes": codes})
                 if len(plan) >= 4:
                     self.plan_source = "llm"
-                    _plan_cache_put(key, plan, "llm")
+                    if self.is_prewarm:
+                        _plan_cache_put(key, plan, "llm")
                     # Do not append every generated plan to the bank. The bank
                     # is for curated/reviewed questions; generated plans are
                     # session-local unless a later review promotes them.
@@ -884,7 +899,8 @@ class Engine:
                 self.plan_source = "seed"
                 self.plan_rejected = rejected
                 seed_plan = self._seed_plan()
-                _plan_cache_put(key, seed_plan, "seed")
+                if self.is_prewarm:
+                    _plan_cache_put(key, seed_plan, "seed")
                 self._persist_seed_rows()
                 return seed_plan
             except LLMError as exc:
@@ -895,7 +911,8 @@ class Engine:
         # 2) no LLM: seeded structured plan (same contract as the fallback path)
         self.plan_source = "seed"
         plan = self._seed_plan()
-        _plan_cache_put(key, plan, "seed")
+        if self.is_prewarm:
+            _plan_cache_put(key, plan, "seed")
         self._persist_seed_rows()
         return plan
 
@@ -949,6 +966,10 @@ class Engine:
             text = text.strip().strip("「」\"'")
             if not text:
                 return None
+            # A pressure question must not fake continuity. If the model starts
+            # with a forced "明白/你提到" bridge, fall back to the bare question.
+            if (task == "stress" or "换话题" in context) and text.startswith(("明白", "你刚才", "你提到", "你说")):
+                return None
             if question_seed.count_chars(text) > MAX_SPOKEN_LINE_CHARS:
                 return None
             codes = question_seed.validate_question(text, background=self.background, jd=self.jd)
@@ -965,7 +986,16 @@ class Engine:
             return q if h >= 4 else f"好，那我们开始。{q}"
         if task == "ask":
             q = question or "我们继续。"
-            bridge = self._bridge_sentence()
+            current = self.plan[self.qi] if 0 <= self.qi < len(self.plan) else None
+            recent = self.memory.get("recent") or []
+            same_thread = bool(current and recent and (recent[-1].get("thread") == self._thread_title(self.qi) or recent[-1].get("thread") == "综合判断"))
+            bridge = self._bridge_sentence() if same_thread else ""
+            if not bridge:
+                if h <= 2:
+                    return f"我们换个方向。{q}"
+                if h == 3:
+                    return f"换个问题：{q}"
+                return f"下一个问题。{q}"
             if h <= 2:
                 return f"{bridge}我们接着看下一个问题：{q}"
             if h == 3:
@@ -1196,21 +1226,27 @@ class Engine:
             self._event("silence", f"{pause}ms", source="system", phase="ask")
         thread = self._thread_title(self.qi)
         recent = self.memory.get("recent") or []
+        stress_q = q.type in ("stress", "trap")
+        same_thread = bool(recent and (recent[-1].get("thread") == thread or recent[-1].get("thread") == "综合判断"))
         ctx = f"当前话题：{thread}。这是第 {self.qi + 1} 个问题。"
         if recent:
             prev = recent[-1]
-            ctx += (
-                f"\n上一轮问题：{prev.get('question', '')}"
-                f"\n候选人回答：{prev.get('answer', '')[:360]}"
-                "\n先用一句自然的话接住上一段回答（引用他刚说的具体内容），再问出主问题；不要只说“好的，下一题”。"
-            )
+            ctx += f"\n上一轮问题：{prev.get('question', '')}\n候选人回答：{prev.get('answer', '')[:360]}"
+            if stress_q:
+                ctx += "\n这是压力题：直接问，不要强行复述上一段；不要用“明白/你提到”硬接。"
+            elif same_thread:
+                ctx += "\n可以自然承接上一段回答；不要只说“好的，下一题”。"
+            else:
+                ctx += "\n这是换话题：直接问，不要强行引用上一段；必要时用中性的“我们换个方向”。"
+        task = "stress" if stress_q else "ask"
+        fallback = q.text if stress_q else self._template_line("ask", q.text)
         line = await self._say(
-            "ask",
+            task,
             question=q.text,
-            fallback=self._template_line("ask", q.text),
+            fallback=fallback,
             context=ctx,
             extra_meta={"thread": thread},
-            kind="ask",
+            kind=task,
         )
         line[0]["pause_before_ms"] = pause
         self._expect_answer()

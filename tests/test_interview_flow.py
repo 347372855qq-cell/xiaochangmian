@@ -1006,6 +1006,49 @@ async def test_asr_retained() -> None:
         await cleanup(e)
 
 
+async def test_prompt_language_and_no_plan_reuse() -> None:
+    section("prompt: no forced bridge, no same-plan reuse")
+    stress = eng.Question("如果这次面试没过，你觉得主要原因会是什么？", type="stress")
+    normal = eng.Question("你刚才提到的项目，最难的部分是什么？", type="project")
+    e = new_engine({"rng_seed": 71})
+    try:
+        e.plan = [stress, normal]
+        e.qi = 0
+        e.memory["recent"] = [{"question": "你负责什么？", "answer": "我负责权限和审计。", "thread": "项目深挖"}]
+        stress_line = e._template_line("stress", stress.text)  # noqa: SLF001
+        check("prompt/stress-no-fake-bridge", "明白" not in stress_line and "你刚才" not in stress_line, stress_line)
+        e.qi = 1
+        normal_line = e._template_line("ask", normal.text)  # noqa: SLF001
+        check("prompt/topic-switch-no-forced-quote", not normal_line.startswith("你刚才") and "换个" in normal_line, normal_line)
+
+        class PlanLLM:
+            model = "mock"
+            enabled = True
+            def __init__(self) -> None:
+                self.calls = 0
+            async def chat_json(self, system, user, **kwargs):
+                self.calls += 1
+                return {"questions": [
+                    {"text": "请介绍一个你做过的项目。", "competency": "项目", "type": "project", "ask_points": ["背景", "动作"], "followups": ["结果呢"], "difficulty": 2, "time_budget_s": 75},
+                    {"text": "你如何验证需求？", "competency": "需求", "type": "product", "ask_points": ["方法", "验证"], "followups": ["反例"], "difficulty": 2, "time_budget_s": 75},
+                    {"text": "讲一次跨团队冲突。", "competency": "协作", "type": "behavior", "ask_points": ["冲突", "处理"], "followups": ["复盘"], "difficulty": 2, "time_budget_s": 75},
+                    {"text": "你如何看权限设计？", "competency": "合规", "type": "product", "ask_points": ["边界", "风险"], "followups": ["演练"], "difficulty": 2, "time_budget_s": 75},
+                ]}
+        llm = PlanLLM()
+        eng.clear_plan_cache()
+        a = new_engine(llm=llm)
+        b = new_engine(llm=llm)
+        try:
+            await a._make_plan()  # noqa: SLF001
+            await b._make_plan()  # noqa: SLF001
+            check("prompt/plan-cache-not-reused-across-sessions", llm.calls == 2, f"calls={llm.calls}")
+        finally:
+            await cleanup(a)
+            await cleanup(b)
+    finally:
+        await cleanup(e)
+
+
 async def test_voice_normalisation() -> None:
     section("voice: requested vs configured")
     fake = FakeSpeak()
@@ -1047,6 +1090,7 @@ TESTS = [
     ("event-budget", test_event_budget_end_to_end),
     ("event-pending", test_pending_and_end_deferral),
     ("rng", test_rng_determinism),
+    ("prompt-language", test_prompt_language_and_no_plan_reuse),
     ("report", test_report_contract),
     ("asr", test_asr_retained),
     ("voice-normalisation", test_voice_normalisation),

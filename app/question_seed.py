@@ -899,6 +899,11 @@ def metadata_defaults(qtype: str) -> dict:
     }
 
 
+def normalize_question_text(text: str) -> str:
+    """Stable comparison key for exact-question deduplication."""
+    return re.sub(r"\s+", "", (text or "")).lower()
+
+
 def normalize_llm_question(item: dict, *, background: str = "", jd: str = "") -> tuple[dict | None, list[str]]:
     """Validate one LLM question and fill metadata.
 
