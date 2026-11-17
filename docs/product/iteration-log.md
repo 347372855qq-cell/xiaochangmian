@@ -1242,3 +1242,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - PRD-010 已实现（品牌/安装包/快捷方式），待干净环境安装手测；
 - 反馈 V2 提交优先已实现，邮件实际发送受 FormSubmit 超时阻塞，需要 SMTP/API 凭证；
 - 今日不铺新模块；先清 DeepSeek ASR 接入范围与反馈发送凭证。
+
+### 2.40 前端/产品设计专家提示词
+
+- 新增 [design-expert-prompt.md](design-expert-prompt.md)：包含项目路径、架构、目标、评审要求与边界；
+- 要求专家只创建 `docs/product/design-expert-review.md` 和 `docs/product/prototypes/design-expert-proposal.html`；
+- 明确禁止修改现有代码/数据/文档，禁止调用用户 API Key，禁止直接实现原型；
+- 本轮未改产品代码。
