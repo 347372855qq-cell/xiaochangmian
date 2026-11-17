@@ -206,6 +206,10 @@
     endSilenceMs: 3500,
     finalizing: false,
     forceInterrupting: false,
+    // Barge-in stays off until the opening question has finished. Otherwise
+    // speaker echo or a cough at second 1 can delete the queued self-intro
+    // question and leave the call "listening" with no question asked.
+    canBargeIn: false,
     agentEndedAt: 0,
     prosody: null,
     booted: false,
@@ -1042,6 +1046,7 @@
     S.prosody = null;
     S.finalizing = false;
     S.forceInterrupting = false;
+    S.canBargeIn = false;
     S.reportAutoRequested = false;
     S.agentEndedAt = 0;
     S.endSilenceMs = +$("f-endsilence").value || S.endSilenceMs;
@@ -2403,7 +2408,15 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
       // barge-in: 320 ms of sustained candidate speech while the interviewer
       // is playing interrupts the interviewer.
-      if (speaking && S.vad.since && now - S.vad.since > 320 && (S.playing || S.queue.length) && !S.ended && !S.forceInterrupting) {
+      if (
+        S.canBargeIn
+        && speaking
+        && S.vad.since
+        && now - S.vad.since > 320
+        && (S.playing || S.queue.length)
+        && !S.ended
+        && !S.forceInterrupting
+      ) {
         bargeIn();
       }
 
@@ -3099,6 +3112,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (msg.on) {
           // "closing" is a normal answer turn: same capture, same auto-submit.
           S.awaiting = msg.awaiting || "answer";
+          S.canBargeIn = true;
           if (!S.playing && !S.queue.length) {
             S.agentEndedAt = performance.now();
             startListening(true);

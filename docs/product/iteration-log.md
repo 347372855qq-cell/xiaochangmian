@@ -1358,3 +1358,27 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 单句 TTS 已约 4.5s，Chat + TTS 很可能超过 5s；
 - 先测量真实回合等待；不行再加短 backchannel；
 - ASR 校准不应阻塞下一题，避免再叠加 2.4s。
+
+### 2.47 首题被 barge-in 截断；TTS 仍是 Edge
+
+**用户反馈**
+
+- 面试官说完第一句就停，没有问自我介绍，直接开始转录；
+- DeepSeek TTS 没有体感，仍像普通朗读。
+
+**证据**
+
+- 最新 session 47：`voice=yunxi`，报告 `voice.usage.provider=edge`、`tts_calls=0`，说明用户没有选中 DeepSeek 音色；
+- 同一 session 在 1.4s 出现 `barge_in`，客户端清空播放队列，把已排队的开场问题一起丢掉。
+
+**修复**
+
+- 新增 `S.canBargeIn`：开场问题结束前禁止 barge-in；首次 `listen` 后才允许；
+- 保留 barge-in 作为有意抢话，不再让环境声/回声在开场删掉自我介绍题；
+- 现有 barge-in 回归仍通过。
+
+**未完成**
+
+- 用户需要重新选择 `Stella` / `Tide` 才能产生 DeepSeek TTS 账单；
+- 真实 DeepSeek TTS 单场账单待测；
+- 首句/开场 TTS 延迟优化待测。
