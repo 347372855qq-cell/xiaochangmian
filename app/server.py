@@ -746,7 +746,14 @@ async def interview_ws(websocket: WebSocket) -> None:
                 # quick backchannel to mask LLM/TTS latency (and feel human)
                 # Keep latency masking rare: a standalone random “好的” before
                 # a new question is exactly the artificial tic users notice.
-                if engine.backchannels and random.random() < 0.15:
+                # Keep the DeepSeek TTS experiment clean: don't mix an Edge
+                # filler into a paid DeepSeek voice until a same-voice filler
+                # is generated and accounted for.
+                if (
+                    engine.backchannels
+                    and tts.provider_of(engine.voice) != "deepseek"
+                    and random.random() < 0.15
+                ):
                     choices = [k for k in engine.backchannels if k != last_filler] or list(engine.backchannels)
                     filler = random.choice(choices)
                     last_filler = filler
