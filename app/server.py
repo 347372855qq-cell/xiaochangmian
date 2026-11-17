@@ -441,10 +441,6 @@ async def post_profile(payload: dict[str, Any]) -> dict[str, Any]:
 
 async def warm_fixed_audio(voice: str, harshness: int = 3) -> None:
     """Pre-synthesize the fixed greeting/opening for one harshness style."""
-    # Paid DeepSeek voices must be accounted inside a session; warming them
-    # before the session would create untracked spend and hide the first line.
-    if tts.provider_of(voice) == "deepseek":
-        return
     h = max(1, min(5, int(harshness)))
     rate = 1.0 + (h - 3) * 0.045
     pitch = (3 - h) * 2.0

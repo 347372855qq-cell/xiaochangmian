@@ -46,7 +46,9 @@ DEEPSEEK_VOICES = {
     "ds-stella": {"id": "stella", "label": "Stella · 女声（DeepSeek 实验）"},
     "ds-tide": {"id": "tide", "label": "Tide · 男声（DeepSeek 实验）"},
 }
-VOICES.update(DEEPSEEK_VOICES)
+# DeepSeek TTS experiment is canceled for now; keep the implementation dormant
+# but do not expose the paid voices in settings.
+# VOICES.update(DEEPSEEK_VOICES)
 DEFAULT_VOICE = "yunyang"
 DEEPSEEK_TTS_URL = "https://api.deepseek.com/v1/tools/tts"
 DEEPSEEK_TTS_CNY_PER_10K_BILLING = 1.5  # limited-time 50% price

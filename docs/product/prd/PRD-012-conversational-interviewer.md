@@ -1,6 +1,6 @@
 # PRD-012：对话式面试官（DeepSeek Chat 实验）
 
-状态：**Draft，暂缓（2026-11-17；用户确认生硬主要是 TTS 音色，先做 PRD-009 Stage 2 TTS，不先改台词）**  
+状态：**Canceled（2026-11-18；用户决定取消 Chat/对话改造，只保留 ASR）**  
 级别：L1（现有 LLM 行为、提示词、数据记录；不新增厂商）  
 关联：[PRD-009 DeepSeek 语音](PRD-009-deepseek-voice-experiment.md)、[设计评审](../design-expert-review.md)
 

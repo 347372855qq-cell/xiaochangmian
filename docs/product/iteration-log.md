@@ -1382,3 +1382,49 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 用户需要重新选择 `Stella` / `Tide` 才能产生 DeepSeek TTS 账单；
 - 真实 DeepSeek TTS 单场账单待测；
 - 首句/开场 TTS 延迟优化待测。
+
+### 2.48 Chat/TTS 取消，保留 ASR；开始端到端收口
+
+**用户决定**
+
+- Chat 太慢，取消对话改造；TTS 实验也取消；
+- 只保留提高转录质量的 DeepSeek ASR Stage 1；
+- 最近手测小问题多，要求做一次端到端测试。
+
+**落地**
+
+- 设置里不再暴露 DeepSeek Stella/Tide 音色，默认/可用音色回到 Edge；
+- TTS 实验代码留档但不启用，避免再引入 4–5 秒等待和队列卡住；
+- PRD-012 Canceled；PRD-009 只保留 Stage 1 ASR；
+- 下一步：端到端回归 + 真实路径手测。
+
+**待处理**
+
+- 最近一场 DeepSeek TTS 会话出现 line timeout / 回退，且用户无法点“说完了”；取消 TTS 后先确认 Edge 路径不再复现；
+- 端到端测试后给出可复现的失败清单，不把绿测当完成。
+
+### 2.49 端到端回归与播放卡死兜底
+
+**用户决定**
+
+- 取消 Chat/TTS 实验，只保留 ASR；
+- 最近手测小问题多，要求端到端测试。
+
+**证据**
+
+- 最近一场 DeepSeek TTS 会话：1 条 line timeout、2 次回退，用户无法点“说完了”；
+- 原播放队列没有 media 卡死兜底，可能长期停在 playing，从而禁用 finish。
+
+**落地**
+
+- DeepSeek TTS 音色不再出现在设置，恢复 Edge；
+- 播放器增加 20 秒 watchdog：音频卡死时保留字幕、继续队列，不再永久禁用“说完了”；
+- 已跑完整回归，全部通过（见下）。
+
+**验证**
+
+- interview flow 155/155、scoring 219/219、ASR UI 76/76、brand 245/245、history 124/124、backend 144/144、regression 32/32、e2e 35/35、ASR backend 40/40、settings 16/16。
+
+**边界**
+
+- 自动化 E2E 用假模型/假 TTS，不等于真实麦克风；用户仍需真实手测开场、说完了、反馈返回。

@@ -2988,8 +2988,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
     const audio = new Audio(url);
     S.currentAudio = audio;
+    let watchdog = null;
+    const clearWatchdog = () => {
+      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    };
     const done = () => {
       if (S.currentAudio !== audio) return;
+      clearWatchdog();
       S.currentAudio = null;
       S.playing = false;
       $("wave").classList.remove("on");
@@ -2997,6 +3002,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     };
     const failed = () => {
       if (S.currentAudio !== audio) return;
+      clearWatchdog();
       S.currentAudio = null;
       S.playing = false;
       $("wave").classList.remove("on");
@@ -3005,6 +3011,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       toast("这一句面试官语音没播放成功，字幕已保留。");
       playQueue();
     };
+    // A stalled media element must not leave the call in "interviewer is
+    // speaking" forever (which also disables the finish button). 20s is longer
+    // than any normal interviewer line; after that the caption remains and the
+    // queue continues.
+    watchdog = setTimeout(failed, 20000);
     audio.onended = done;
     audio.onerror = failed;
     try {
