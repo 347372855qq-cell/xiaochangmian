@@ -13,4 +13,5 @@ dist/
 build/
 *.spec.bak
 
-# expert prototype scratch.cowork-temp/
+# expert prototype scratch
+.cowork-temp/
