@@ -90,7 +90,7 @@ Done（完成）
 | PRD-002 | 顶部栏一致性、返回导航、模型设置重构、隐私文案 | **Done** |
 | PRD-003 | API Key 教程与首次使用路径 | **Done** |
 | PRD-004 | 用 Windows DPAPI 加密本机 API Key | **Implemented，待用户手测** |
-| PRD-005 | 反馈闭环（V2 上传优先改版） | **V2 Draft，待确认** |
+| PRD-005 | 反馈闭环（V2 提交优先） | **Implemented（本机队列）；邮件通道阻塞** |
 | PRD-007 | 在线语音识别（恢复最初体验） | **Implemented，待用户手测** |
 | PRD-008 | 一场有记忆的面试 + 结束即复盘（合并 008/009） | **Implemented（P0 + 题库精简），待用户手测** |
 | PRD-009 | DeepSeek 语音增强实验（ASR/TTS） | **Stage 0 已验证，待接入** |
