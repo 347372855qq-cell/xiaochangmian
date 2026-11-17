@@ -25,6 +25,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,11 +40,21 @@ VOICES = {
     "xiaoxiao": {"id": "zh-CN-XiaoxiaoNeural", "label": "晓晓 · 女声（温和）"},
     "xiaoyi": {"id": "zh-CN-XiaoyiNeural", "label": "晓伊 · 女声（干练）"},
 }
+# Experimental paid DeepSeek TTS. Billing usage is recorded per successful API
+# call and included in the session report; cache hits are not billed again.
+DEEPSEEK_VOICES = {
+    "ds-stella": {"id": "stella", "label": "Stella · 女声（DeepSeek 实验）"},
+    "ds-tide": {"id": "tide", "label": "Tide · 男声（DeepSeek 实验）"},
+}
+VOICES.update(DEEPSEEK_VOICES)
 DEFAULT_VOICE = "yunyang"
+DEEPSEEK_TTS_URL = "https://api.deepseek.com/v1/tools/tts"
+DEEPSEEK_TTS_CNY_PER_10K_BILLING = 1.5  # limited-time 50% price
+DEEPSEEK_TTS_FORMAT = "wav"
 
 # Version salt: legacy (v1) cache files may be truncated partial writes and are
 # ignored instead of trusted. Old files are not deleted (safe rollback).
-TTS_CACHE_VERSION = 2
+TTS_CACHE_VERSION = 3
 MIN_AUDIO_BYTES = 256
 
 # Backchannels / common interviewer lines, synthesized once per voice and reused.
@@ -79,6 +90,9 @@ class SpeechResult:
     attempts: int = 0
     cache: str = "miss"
     requested_voice: str | None = None
+    provider: str = "edge"
+    billing_chars: int = 0
+    est_cost_cny: float = 0.0
 
     @property
     def ok(self) -> bool:
@@ -96,7 +110,7 @@ class SpeechResult:
 
     def to_dict(self) -> dict:
         return {
-            "provider": "edge",
+            "provider": self.provider,
             "voice": self.voice,
             "voice_id": self.voice_id,
             "rate": self.rate,
@@ -107,6 +121,8 @@ class SpeechResult:
             "elapsed_ms": self.elapsed_ms,
             "attempts": self.attempts,
             "cache": self.cache,
+            "billing_chars": self.billing_chars,
+            "est_cost_cny": round(self.est_cost_cny, 6),
         }
 
 
@@ -131,6 +147,30 @@ def _clamp_pitch(pitch: float) -> str:
     return f"{hz:+d}Hz"
 
 
+def provider_of(voice: str | None) -> str:
+    return "deepseek" if (voice or "").startswith("ds-") else "edge"
+
+
+def billing_chars(text: str) -> int:
+    """DeepSeek TTS billing units: CJK chars count 2, others 1."""
+    return sum(2 if "\u4e00" <= ch <= "\u9fff" else 1 for ch in text)
+
+
+def _deepseek_key() -> str:
+    try:
+        from app.server import load_settings  # lazy: server imports tts at startup
+
+        settings = load_settings()
+        llm = settings.get("llm") or {}
+        key = str(llm.get("api_key") or "").strip()
+        base = str(llm.get("base_url") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+    if "deepseek" not in base.lower():
+        return ""
+    return key
+
+
 def resolve_voice(voice: str | None) -> tuple[str, str]:
     """Return ``(configured_key, voice_id)``; unknown keys resolve to the default.
 
@@ -143,10 +183,11 @@ def resolve_voice(voice: str | None) -> tuple[str, str]:
     return DEFAULT_VOICE, VOICES[DEFAULT_VOICE]["id"]
 
 
-def _cache_path(text: str, voice_id: str, rate: float, pitch: float) -> Path:
-    raw = f"v{TTS_CACHE_VERSION}|{voice_id}|{rate:.2f}|{pitch:.1f}|{text}"
+def _cache_path(text: str, voice_id: str, rate: float, pitch: float, *, suffix: str = ".mp3") -> Path:
+    provider = "deepseek" if voice_id in {"stella", "tide"} else "edge"
+    raw = f"v{TTS_CACHE_VERSION}|{provider}|{voice_id}|{rate:.2f}|{pitch:.1f}|{text}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:20]
-    return AUDIO_DIR / f"{key}.mp3"
+    return AUDIO_DIR / f"{key}{suffix}"
 
 
 def _valid_audio(path: Path) -> bool:
@@ -210,6 +251,28 @@ async def _synth_once(text: str, voice_id: str, rate: float, pitch: float, dest:
         raise TTSError("empty_audio", "语音服务返回了空音频", retryable=True)
 
 
+async def _synth_deepseek(text: str, voice_id: str, dest: Path) -> None:
+    key = _deepseek_key()
+    if not key:
+        raise TTSError("deepseek_key_missing", "未配置 DeepSeek Key，不能使用 DeepSeek 音色", retryable=False)
+    payload = {"text": text, "voice_id": voice_id, "format": DEEPSEEK_TTS_FORMAT}
+    async with httpx.AsyncClient(timeout=60) as client:
+        resp = await client.post(
+            DEEPSEEK_TTS_URL,
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json=payload,
+        )
+    if resp.status_code >= 400:
+        code = "auth" if resp.status_code in (401, 403) else "http_" + str(resp.status_code)
+        raise TTSError(code, f"DeepSeek TTS HTTP {resp.status_code}", retryable=resp.status_code >= 500)
+    data = resp.content
+    if not data or len(data) < MIN_AUDIO_BYTES:
+        raise TTSError("empty_audio", "DeepSeek TTS 返回了空音频", retryable=True)
+    dest.write_bytes(data)
+    if not _valid_audio(dest):
+        raise TTSError("empty_audio", "DeepSeek TTS 返回了空音频", retryable=True)
+
+
 async def speak(
     text: str,
     voice: str = DEFAULT_VOICE,
@@ -222,6 +285,7 @@ async def speak(
     started = time.monotonic()
     requested = voice
     key, voice_id = resolve_voice(voice)
+    provider = provider_of(key)
     clean = _clean(text)
     if os.environ.get("MIRROR_TTS") == "off":
         return _failure(
@@ -249,7 +313,8 @@ async def speak(
             attempts=0,
             requested_voice=requested,
         )
-    path = _cache_path(clean, voice_id, rate, pitch)
+    suffix = ".wav" if provider == "deepseek" else ".mp3"
+    path = _cache_path(clean, voice_id, rate, pitch, suffix=suffix)
     if _valid_audio(path):
         return SpeechResult(
             audio_url=f"/audio/{path.name}",
@@ -262,6 +327,7 @@ async def speak(
             attempts=0,
             cache="hit",
             requested_voice=requested,
+            provider=provider,
         )
 
     deadline = started + max(0.1, float(timeout_s))
@@ -286,10 +352,14 @@ async def speak(
             break
         part = path.with_name(f"{path.name}.{uuid.uuid4().hex}.part")
         try:
-            await asyncio.wait_for(_synth_once(clean, voice_id, rate, pitch, part), timeout=remaining)
+            if provider == "deepseek":
+                await asyncio.wait_for(_synth_deepseek(clean, voice_id, part), timeout=remaining)
+            else:
+                await asyncio.wait_for(_synth_once(clean, voice_id, rate, pitch, part), timeout=remaining)
             if not _valid_audio(part):
                 raise TTSError("empty_audio", "语音服务返回了空音频", retryable=True)
             os.replace(part, path)
+            units = billing_chars(clean) if provider == "deepseek" else 0
             return SpeechResult(
                 audio_url=f"/audio/{path.name}",
                 voice=key,
@@ -301,6 +371,9 @@ async def speak(
                 attempts=attempts,
                 cache="miss",
                 requested_voice=requested,
+                provider=provider,
+                billing_chars=units,
+                est_cost_cny=(units / 10000.0 * DEEPSEEK_TTS_CNY_PER_10K_BILLING) if provider == "deepseek" else 0.0,
             )
         except asyncio.CancelledError:
             _safe_unlink(part)

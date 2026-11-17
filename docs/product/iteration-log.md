@@ -1331,3 +1331,30 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 新增 [PRD-012](prd/PRD-012-conversational-interviewer.md) Draft：重写台词规则/上下文、记录延迟、失败回退；不新增厂商、不换 TTS、不改评分；
 - 明确延迟：ASR 校准约 +2–3s；本 PRD 不承诺消灭延迟；
 - 待产品负责人确认先做 PRD-012 还是与 ASR Stage 1 同批。
+
+### 2.46 DeepSeek TTS 实验与账单
+
+**用户判断纠正**
+
+- 语气生硬主要是朗读音色，不是台词策略；先做 TTS，不先改 PRD-012。
+
+**落地**
+
+- 设置音色新增 DeepSeek `Stella` / `Tide`，未选中仍用 Edge；
+- DeepSeek TTS 使用同一 DeepSeek Key，音频 WAV 缓存；不支持 rate/pitch；
+- 失败自动回退 Edge，不中断面试；
+- 报告新增 `voice.usage`：provider、TTS 调用、缓存命中、计费字符、估算费用、合成耗时、回退次数；
+- 计费口径：1.5 元/万计费字符；中文 2、其他 1；只计实际 API 调用；
+- DeepSeek 音色不做启动 prewarm（避免未入账成本）；backchannel 仍用 Edge 免费音。
+
+**实测**
+
+- 真实 smoke：33 计费字符，TTS 4.47s，估算 ¥0.00495；
+- 现有回归：flow 155/155、settings 16/16、ASR UI 76/76、regression 32/32、e2e 35/35、history 124/124、brand 245/245；
+- 尚未跑一场真实 DeepSeek TTS 面试账单，待用户手测。
+
+**下一步提速判断**
+
+- 单句 TTS 已约 4.5s，Chat + TTS 很可能超过 5s；
+- 先测量真实回合等待；不行再加短 backchannel；
+- ASR 校准不应阻塞下一题，避免再叠加 2.4s。

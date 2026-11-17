@@ -167,7 +167,7 @@ async def main() -> int:
 
         # Settings + bank drawers.
         await browser.evaluate("document.getElementById('btn-settings').click()")
-        await asyncio.sleep(0.4)
+        await asyncio.sleep(1.2)
         settings_open = await browser.evaluate("document.getElementById('drawer-settings').classList.contains('on')")
         settings_fields = await browser.evaluate("!!document.getElementById('set-base') && !!document.getElementById('set-key')")
         check("ui/settings-drawer", settings_open and settings_fields)

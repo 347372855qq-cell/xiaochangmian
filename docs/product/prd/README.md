@@ -93,7 +93,7 @@ Done（完成）
 | PRD-005 | 反馈闭环（V2 提交优先） | **Implemented（本机队列）；邮件通道阻塞** |
 | PRD-007 | 在线语音识别（恢复最初体验） | **Implemented，待用户手测** |
 | PRD-008 | 一场有记忆的面试 + 结束即复盘（合并 008/009） | **Implemented（P0 + 题库精简），待用户手测** |
-| PRD-009 | DeepSeek 语音增强实验（ASR/TTS） | **Stage 1 Approved；TTS 未批准** |
+| PRD-009 | DeepSeek 语音增强实验（ASR/TTS） | **Stage 1 + Stage 2 TTS 实验 Approved** |
 | PRD-010 | 品牌切换为「小场面」 | **Implemented，待用户手测（含安装包）** |
 | PRD-011 | 信任优先 + 首次成功（P0 切片） | **Implemented，待用户手测** |
 | PRD-012 | 对话式面试官（DeepSeek Chat 实验） | **Draft，待确认** |

@@ -464,6 +464,15 @@ class Engine:
             "lines_total": 0,
             "lines_unavailable": 0,
         }
+        self.voice_usage = {
+            "provider": tts.provider_of(self.voice),
+            "tts_calls": 0,
+            "tts_cache_hits": 0,
+            "tts_billing_chars": 0,
+            "tts_est_cost_cny": 0.0,
+            "tts_latency_ms": 0,
+            "tts_fallback_calls": 0,
+        }
 
     # ------------------------------------------------------------------ util
     def elapsed(self) -> float:
@@ -537,6 +546,27 @@ class Engine:
             result = self._speech_failure(
                 "unknown", f"语音合成失败：{exc}", True, int((time.monotonic() - started) * 1000)
             )
+        if result.state != "ready" and tts.provider_of(self.voice) == "deepseek":
+            # Keep the interview audible if the paid provider fails. This is
+            # explicitly counted as a fallback, not as DeepSeek audio.
+            try:
+                edge = await asyncio.wait_for(
+                    tts.speak(text, tts.DEFAULT_VOICE, st["rate"], st["pitch"], timeout_s=min(3.0, budget)),
+                    timeout=min(3.25, budget + 0.25),
+                )
+                if edge.audio_url:
+                    result = edge
+                    self.voice_usage["tts_fallback_calls"] += 1
+            except (asyncio.TimeoutError, Exception):  # noqa: BLE001 - best effort
+                pass
+        if result.state == "ready" and result.provider == "deepseek":
+            if result.cache == "hit":
+                self.voice_usage["tts_cache_hits"] += 1
+            else:
+                self.voice_usage["tts_calls"] += 1
+                self.voice_usage["tts_billing_chars"] += int(result.billing_chars or 0)
+                self.voice_usage["tts_est_cost_cny"] += float(result.est_cost_cny or 0.0)
+                self.voice_usage["tts_latency_ms"] += int(result.elapsed_ms or 0)
         if result.state != "ready":
             self.voice_failures.append(
                 {
@@ -839,7 +869,10 @@ class Engine:
     async def _warm_backchannels(self) -> None:
         try:
             st = self.style()
-            self.backchannels = await tts.pregen_backchannels(self.voice, st["rate"], st["pitch"])
+            # Backchannels are free Edge fillers even when the paid DeepSeek
+            # voice is selected; they are not part of the billed session lines.
+            backchannel_voice = tts.DEFAULT_VOICE if tts.provider_of(self.voice) == "deepseek" else self.voice
+            self.backchannels = await tts.pregen_backchannels(backchannel_voice, st["rate"], st["pitch"])
         except Exception:  # noqa: BLE001
             self.backchannels = {}
 
@@ -1852,6 +1885,10 @@ class Engine:
             "lines_total": self.voice_stats["lines_total"],
             "lines_unavailable": self.voice_stats["lines_unavailable"],
             "failures": self.voice_failures[-20:],
+            "usage": {
+                **self.voice_usage,
+                "tts_est_cost_cny": round(float(self.voice_usage["tts_est_cost_cny"]), 6),
+            },
         }
 
     def _scoring_input(self, duration: float | None = None) -> scoring.SessionInput:
