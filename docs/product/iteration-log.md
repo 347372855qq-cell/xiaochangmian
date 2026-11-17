@@ -1316,3 +1316,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - `test_interview_flow.py` 155/155；
 - `regression.py` 32/32；
 - 无真实麦克风/LLM 手测，待验证。
+
+### 2.44 DeepSeek ASR Stage 1 批准
+
+- 用户明确批准接入 DeepSeek ASR；
+- 更新 PRD-009：只批准 Stage 1「最终文本校准 + 用量」，TTS 不在本轮；
+- 核心约束：保留实时浏览器字幕、默认关闭、显式同意音频发给 DeepSeek、失败回退、单场成本上限 3 元；
+- 下一开发切片按 PRD-009 §10 执行；尚未开始代码。
