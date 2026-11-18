@@ -372,6 +372,8 @@
     rec.onerror = (event) => {
       const code = (event && event.error) || "unknown";
       S.asr.lastError = "online_" + code;
+      if (!S.asr.onlineFailures) S.asr.onlineFailures = 0;
+      if (code === "network" || code === "aborted") S.asr.onlineFailures += 1;
       clientLog("Online ASR error", `code=${code}; session=${S.sessionId || "-"}`);
       if (code !== "no-speech" && code !== "aborted") {
         setAsrStatus("在线识别中断，正在用本地音频恢复…", "warming");
@@ -401,6 +403,7 @@
     if (reset) {
       S.asr.speech.finalText = "";
       S.asr.speech.interimText = "";
+      S.asr.onlineFailures = 0;
       clearPartial();
     }
     if (S.asr.speech.active) return true;
@@ -1072,6 +1075,7 @@
     S.finalizing = false;
     S.forceInterrupting = false;
     S.canBargeIn = false;
+    S.allowBargeIn = bargeInAllowed();
     S.reportAutoRequested = false;
     S.agentEndedAt = 0;
     S.endSilenceMs = +$("f-endsilence").value || S.endSilenceMs;
@@ -1728,6 +1732,12 @@
     return q.has("ui-test") || q.has("skip-mic-gate");
   }
 
+  function bargeInAllowed() {
+    // Real interviews: never cut the interviewer off. Keep the probe available
+    // only for automated voice tests.
+    return new URLSearchParams(location.search).has("ui-test");
+  }
+
   function setCheckState(name, text, done) {
     const label = $(`chk-${name}`);
     const dot = $(`chk-${name}-dot`);
@@ -1764,9 +1774,7 @@
     if (missing.length) {
       $("start-hint").textContent = "请先补全：" + missing.join("、");
     } else if (!S.asr.modelReady) {
-      // The dedicated ASR readiness line already explains the gate; keep the
-      // start hint for missing form fields only.
-      $("start-hint").textContent = "";
+      $("start-hint").textContent = "语音识别暂未就绪，正在重连；也可点这里重试。";
     } else if (!micReady) {
       $("start-hint").textContent = "请先测试麦克风（约 3 秒），确认有声音再开始。";
     } else {
@@ -1957,7 +1965,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   function preferredMicId(devices) {
-    if (localStorage.getItem(MIC_STORAGE_KEY)) return "";
     const usable = devices.filter((d) => d.deviceId && !isSpeakerMic(d.label));
     const usb = usable.find((d) => /USB/i.test(d.label || ""));
     const headset = usable.find((d) => /耳机|headset|microphone|麦克风/i.test(d.label || ""));
@@ -1997,7 +2004,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const saved = localStorage.getItem(MIC_STORAGE_KEY) || "";
     const valid = (id) => !!id && devices.some((d) => d.deviceId === id);
     let selected = S.micDeviceId || (valid(saved) ? saved : "");
-    if (autoPick && !valid(selected)) selected = preferredMicId(devices);
+    const selectedDevice = devices.find((d) => d.deviceId === selected);
+    if (autoPick && (!valid(selected) || isSpeakerMic(selectedDevice && selectedDevice.label))) {
+      selected = preferredMicId(devices) || selected;
+    }
     if (!valid(selected)) selected = "";
     S.micDeviceId = selected;
     select.innerHTML = '<option value="">系统默认麦克风</option>';
@@ -2438,10 +2448,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const threshold = Math.max(VAD_RMS_THRESHOLD, Math.min(0.06, S.vad.noiseFloor * 3));
       const speaking = rms > threshold;
       S.vad.peak = Math.max(S.vad.peak || 0, rms);
-      if (speaking && rms > 0.25 && !S.capture.clipWarned) {
+      if (speaking && rms > 0.6 && !isSpeakerMic(S.micLabel) && !S.capture.clipWarned) {
         S.capture.clipWarned = true;
         clientLog("ASR input clipping", `rms=${rms.toFixed(3)}; mic=${S.micLabel || "unknown"}`);
-        flashAsrNotice("麦克风音量过大，可能削波；请在系统设置里调低输入音量或换麦克风。", 7000);
+        flashAsrNotice("麦克风输入偏大；如果声音已经正常，可忽略这条提示。", 7000);
       }
       if (!speaking && !S.playing && !S.muted) {
         S.vad.noiseFloor = (S.vad.noiseFloor || 0.006) * 0.98 + rms * 0.02;
@@ -2823,9 +2833,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       // Browser SpeechRecognition can silently abort after a long session.
       // Recover the same recorded answer through the local ASR endpoint
       // instead of submitting an empty utterance.
-      if (!text && blob) {
+      if (blob && (!text || S.asr.onlineFailures > 0)) {
         try {
-          setAsrStatus("在线识别中断，正在用 DeepSeek 恢复…", "warming");
+          setAsrStatus("在线字幕中断，正在用录音确认文字…", "warming");
           text = await deepseekTranscribe(blob);
           if (text) {
             clientLog("Online ASR recovered by DeepSeek", `chars=${text.length}; session=${S.sessionId || "-"}`);
@@ -3199,7 +3209,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (msg.on) {
           // "closing" is a normal answer turn: same capture, same auto-submit.
           S.awaiting = msg.awaiting || "answer";
-          S.canBargeIn = true;
+          S.canBargeIn = S.allowBargeIn === true;
           if (!S.playing && !S.queue.length) {
             S.agentEndedAt = performance.now();
             startListening(true);
@@ -4071,13 +4081,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (city) bits.push(city);
     if (salary) bits.push(`${salary}K`);
     main.textContent = bits.join(" · ");
-    const preset = document.querySelector(".yf-preset.on");
-    const voiceOption = $("f-voice") && $("f-voice").selectedOptions && $("f-voice").selectedOptions[0];
-    sub.textContent = [
-      preset ? preset.textContent.trim() + "压力" : "标准压力",
-      `打断 ${$("p-interrupt") ? $("p-interrupt").value : 15}%`,
-      voiceOption ? `声音 ${voiceOption.textContent}` : "声音默认",
-    ].join(" · ");
+    sub.textContent = "点击展开资料 · 修改岗位、背景与 JD";
   }
 
   function renderFocus() {
@@ -5045,6 +5049,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     refreshHistoryCount();
     refreshFocus().catch(() => {});
     refreshStartTrend().catch(() => {});
+    // A long idle screen must not silently go stale: re-check local readiness
+    // and explain the disabled start button.
+    setInterval(() => {
+      if (!S.booted || S.connecting || S.sessionStarted || S.ended) return;
+      updateReady();
+      if (!S.asr.modelReady) refreshAsrReadiness(0).catch(() => {});
+    }, 15000);
     installUiTestProbe();
     demoPreview();
   }

@@ -35,13 +35,10 @@
       <div class="studio-shell yf-shell yf-topbar-in">
         <a class="yf-lockup" href="#main" aria-label="小场面练习场">
           <img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" />
-          <b>小场面</b><span>练习场</span>
+          <b>小场面</b><span>面试模拟</span>
         </a>
         <nav class="yf-nav" aria-label="主导航">
-          <button class="yf-nav-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
-          <button class="yf-nav-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
-          <a class="yf-nav-btn" href="/brand.html">关于</a>
-        <button class="yf-nav-btn" id="btn-settings" type="button">设置</button>
+          <button class="yf-nav-btn" id="btn-settings" type="button">设置与配置</button>
           <span class="yf-badge off" id="llm-badge">未配置</span>
         </nav>
       </div>
@@ -56,7 +53,7 @@
         <p class="brand-about"><a href="/brand.html">关于小场面</a></p>
       </div>
       <section class="yf-focus" id="focus-card" aria-labelledby="focus-title">
-        <p class="yf-focus-k">今天只练一件事</p>
+        <p class="yf-focus-k">当前目标</p>
         <h2 id="focus-title">先把一件经历说清楚</h2>
         <p class="yf-focus-why" id="focus-why">回答时先给结论，再展开过程；这一场先建立基线。</p>
         <div class="yf-focus-foot">
@@ -234,7 +231,7 @@
       <aside class="tape-card ended-left yf-ended-head">
         <div class="yf-ended-top">
           <div class="yf-ended-copy">
-            <div class="yf-ended-k">面试结束</div>
+            
             <h2>本轮结束，面试辛苦了。</h2>
             <p id="ended-meta"></p>
           </div>
@@ -282,10 +279,7 @@
         </div>
 
       </div>
-      <div class="yf-drawer-foot topbar-actions">
-        <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
-        <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
-        <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+      <div class="yf-drawer-foot">
         <button class="yf-primary yf-drawer-done" id="btn-drawer-done" type="button">完成</button>
       </div>
     </aside>
@@ -295,6 +289,11 @@
   <aside class="drawer" id="drawer-settings" aria-label="模型设置">
     <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body">
+      <div class="settings-nav" aria-label="更多入口">
+        <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
+        <button class="chip-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
+        <a class="chip-btn" href="/brand.html">关于小场面</a>
+      </div>
       <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
       <p class="fine" id="set-key-privacy">Key 用 Windows DPAPI 加密保存在本机设置文件，不写日志；只作为请求凭证发送给你填写的 API 厂商。</p>
       <p class="fine" id="set-key-hint"></p>
@@ -321,6 +320,11 @@
       </label>
       <p class="fine">测试成功后会尝试获取当前厂商的模型列表；获取不到时使用预设模型，可手动选择「自定义模型名」。</p>
       <p class="fine">Key 只保存在本机。DeepSeek 申请：platform.deepseek.com → API Keys。测试连接使用当前填写内容（不必先保存）。</p>
+      <div class="settings-utility topbar-actions">
+        <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
+        <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
+        <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+      </div>
     </div>
   </aside>
 

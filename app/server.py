@@ -902,7 +902,7 @@ async def no_store_assets(request, call_next):
     """Local app: never let the browser serve a stale page/JS after an update."""
     response = await call_next(request)
     path = request.url.path
-    if path == "/" or path.endswith((".html", ".js", ".css", ".ico")):
+    if path == "/" or path.endswith((".html", ".js", ".css", ".ico", ".png", ".webp")):
         response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 
