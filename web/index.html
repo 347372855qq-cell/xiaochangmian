@@ -30,167 +30,122 @@
 
 <div id="app">
   <!-- ================= SETUP ================= -->
-  <section id="screen-setup" class="screen active">
-    <div class="studio-shell">
-      <header class="studio-top">
-        <div class="brand-lockup">
-          <img class="brand-logo" src="/assets/brand/logo-96.webp" srcset="/assets/brand/logo-40.webp 40w, /assets/brand/logo-96.webp 96w" sizes="40px" width="40" height="40" alt="小场面" />
-          <div class="brand-text"><b>小场面</b></div>
-        </div>
-        <div class="topbar-actions">
-          <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
-          <button class="chip-btn" id="btn-bank">题库 <span id="bank-count">0</span></button>
-          <button class="chip-btn" id="btn-settings">模型设置</button>
-          <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
-          <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
-          <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
-          <span class="badge off" id="llm-badge">未配置</span>
-        </div>
-      </header>
+  <section id="screen-setup" class="screen active yf-setup">
+    <header class="yf-topbar">
+      <div class="studio-shell yf-shell yf-topbar-in">
+        <a class="yf-lockup" href="#main" aria-label="小场面练习场">
+          <img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" />
+          <b>小场面</b><span>练习场</span>
+        </a>
+        <nav class="yf-nav" aria-label="主导航">
+          <button class="yf-nav-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
+          <button class="yf-nav-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
+          <button class="yf-nav-btn" id="btn-settings" type="button">设置</button>
+          <span class="yf-badge off" id="llm-badge">未配置</span>
+        </nav>
+      </div>
+    </header>
 
-      <main class="setup-main">
-        <div class="setup-hero">
-          <div class="mast-kicker">小场面 · 语音面试</div>
-          <h1>小场面·AI 语音面试</h1>
-          <p class="mast-dek">练过了，都是小场面。</p>
-          <div class="mast-rule" aria-hidden="true"></div>
-          <p class="brand-about"><a href="/brand.html">关于小场面</a></p>
+    <main id="main" class="studio-shell yf-shell yf-page">
+      <div class="yf-legacy-brand" hidden>
+        <div class="brand-lockup"><img class="brand-logo" src="/assets/brand/logo-96.webp" srcset="/assets/brand/logo-40.webp 40w, /assets/brand/logo-96.webp 96w" sizes="40px" width="40" height="40" alt="小场面" /><div class="brand-text"><b>小场面</b></div></div>
+        <div class="mast-kicker">小场面 · 语音面试</div>
+        <h1>小场面·AI 语音面试</h1>
+        <p class="mast-dek">练过了，都是小场面。</p>
+        <p class="brand-about"><a href="/brand.html">关于小场面</a></p>
+      </div>
+      <section class="yf-focus" id="focus-card" aria-labelledby="focus-title">
+        <p class="yf-focus-k">今天只练一件事</p>
+        <h2 id="focus-title">先把一件经历说清楚</h2>
+        <p class="yf-focus-why" id="focus-why">回答时先给结论，再展开过程；这一场先建立基线。</p>
+        <div class="yf-focus-foot">
+          <span id="focus-source">还没有上一场记录</span>
+          <button class="yf-btn yf-btn-ghost" id="btn-focus-refresh" type="button">刷新目标</button>
         </div>
+      </section>
 
-        <section class="focus-card" id="focus-card" aria-label="今天只练一件事">
-          <div class="focus-label">今天只练一件事</div>
-          <h2 id="focus-title">先把一件经历说清楚</h2>
-          <p id="focus-why">回答时先给结论，再展开过程。</p>
-          <div class="focus-foot">
-            <span id="focus-source">还没有上一场记录，这一场先建立基线</span>
-            <button class="text-btn" id="btn-focus-refresh" type="button">刷新目标</button>
+      <section class="yf-brief" aria-label="本场资料">
+        <div class="yf-brief-main" id="brief-main">面试资料待填写</div>
+        <div class="yf-brief-sub" id="brief-sub">标准压力 · 声音默认</div>
+        <button class="yf-btn yf-btn-ghost" id="btn-setup" type="button">改设置</button>
+      </section>
+
+      <section class="yf-trend" id="start-trend" aria-labelledby="trend-h">
+        <div class="yf-trend-head">
+          <h2 id="trend-h">近 6 场</h2>
+          <span id="trend-sub"></span>
+          <button class="yf-link" id="btn-trend-all" type="button">看全部</button>
+        </div>
+        <div class="yf-trend-bars" id="start-trend-bars"></div>
+        <p class="yf-trend-empty" id="start-trend-empty" hidden></p>
+      </section>
+    </main>
+
+    <footer class="yf-actionbar">
+      <div class="studio-shell yf-shell yf-actionbar-in">
+        <div class="yf-status">
+          <span class="yf-status-item" id="asr-ready"><i class="yf-dot"></i><span id="asr-ready-text">正在检查语音识别…</span></span>
+          <span class="yf-status-item"><i class="yf-dot" id="chk-profile-dot"></i><span id="chk-profile">面试资料</span></span>
+          <span class="yf-status-item"><i class="yf-dot" id="chk-key-dot"></i><span id="chk-key">模型 Key</span></span>
+          <span class="yf-status-item"><i class="yf-dot" id="chk-mic-dot"></i><span id="chk-mic">麦克风</span></span>
+        </div>
+        <div class="yf-cta">
+          <span class="yf-hint" id="start-hint"></span>
+          <span class="yf-cta-note">约 6–15 分钟</span>
+          <button class="yf-primary" id="btn-start" disabled type="button">开始练习</button>
+        </div>
+      </div>
+    </footer>
+
+    <aside class="drawer yf-drawer" id="drawer-profile" role="dialog" aria-modal="true" aria-labelledby="drawer-profile-title">
+      <div class="yf-drawer-head">
+        <h2 id="drawer-profile-title">面试资料与设置</h2>
+        <button class="yf-icon-btn" id="btn-drawer-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="yf-drawer-body">
+        <div class="yf-group">
+          <h3>面试信息</h3>
+          <label class="yf-field"><span class="yf-field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span><input class="yf-input" id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" /></label>
+          <label class="yf-field"><span class="yf-field-label"><b>个人背景</b><em>*</em><small>至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea></label>
+          <label class="yf-field"><span class="yf-field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-jd" rows="4" placeholder="负责商业化产品规划与落地；主导定价与打包策略。"></textarea></label>
+          <div class="yf-field"><span class="yf-field-label"><b>目标基线</b><small>选填</small></span>
+            <div class="yf-grid-3">
+              <label class="yf-field"><span class="yf-field-label"><small>城市</small></span><input class="yf-input" id="f-city" type="text" placeholder="杭州" autocomplete="off" /></label>
+              <label class="yf-field"><span class="yf-field-label"><small>工作年限</small></span><input class="yf-input" id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" /></label>
+              <label class="yf-field"><span class="yf-field-label"><small>期望月薪（K）</small></span><input class="yf-input" id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
+            </div>
           </div>
-        </section>
-
-        <div class="setup-layout">
-          <details class="setup-details" id="setup-details" open>
-            <summary class="setup-summary"><span>面试资料与设置</span><small id="setup-summary-text">岗位 · 背景 · JD · 声音 · 压力</small></summary>
-            <div class="setup-col">
-            <section class="panel">
-              <div class="panel-head">
-                <h2>面试信息</h2>
-              </div>
-              <label class="field">
-                <span class="field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span>
-                <input id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" />
-              </label>
-              <label class="field">
-                <span class="field-label"><b>个人背景</b><em>*</em><small>教育、工作、项目、技能，至少 10 个字</small></span>
-                <textarea id="f-background" rows="4" placeholder="例如：3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目，DAU 2 万→8 万。"></textarea>
-              </label>
-              <label class="field">
-                <span class="field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span>
-                <textarea id="f-jd" rows="5" placeholder="例如：负责商业化产品规划与落地；主导定价与打包策略；推动跨部门协作。"></textarea>
-              </label>
-
-              <div class="field target-fields">
-                <span class="field-label"><b>目标基线</b><small>选填，用来校准题目难度；留空按「未填写」处理</small></span>
-                <div class="target-grid">
-                  <label class="target-field">
-                    <span>城市</span>
-                    <input id="f-city" type="text" placeholder="例如：杭州" autocomplete="off" />
-                  </label>
-                  <label class="target-field">
-                    <span>工作年限</span>
-                    <input id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" />
-                  </label>
-                  <label class="target-field">
-                    <span>期望月薪（K/月）</span>
-                    <input id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" />
-                  </label>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel">
-              <div class="panel-head">
-                <h2>面试设置</h2>
-              </div>
-
-              <label class="field">
-                <span class="field-label"><b>面试官声音</b></span>
-                <span class="inline">
-                  <select id="f-voice"></select>
-                  <button class="chip-btn" id="btn-preview" type="button">试听</button>
-                </span>
-              </label>
-
-              <div class="setting-block">
-                <div class="setting-head"><b>压力强度</b></div>
-                <div class="preset-row" role="group" aria-label="压力预设">
-                  <button class="preset" id="preset-gentle" type="button" data-preset="gentle">温和</button>
-                  <button class="preset on" id="preset-standard" type="button" data-preset="standard">标准</button>
-                  <button class="preset" id="preset-pressure" type="button" data-preset="pressure">压力面</button>
-                </div>
-              </div>
-
-              <div class="param-grid">
-                <div class="param-field">
-                  <label>打断 <b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label>
-                  <input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" />
-                </div>
-                <div class="param-field">
-                  <label>严厉 <b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label>
-                  <input id="p-harsh" type="range" min="1" max="5" step="1" value="3" />
-                </div>
-                <div class="param-field">
-                  <label>压力测试 <b id="v-stress">15%</b><small>出压力题的概率</small></label>
-                  <input id="p-stress" type="range" min="0" max="50" step="5" value="15" />
-                </div>
-                <div class="param-field">
-                  <label>意外事件 <b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label>
-                  <input id="p-event" type="range" min="0" max="50" step="5" value="25" />
-                </div>
-              </div>
-
-              <label class="field end-silence">
-                <span class="field-label"><b>停顿时长</b><small>自动提交时长</small></span>
-                <div class="silence-control">
-                  <div class="silence-value"><b id="v-endsilence">3.5 秒</b><span>推荐 3–5 秒</span></div>
-                  <input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" />
-                  <div class="silence-scale"><span>1 秒</span><span class="recommend">推荐区间 3–5 秒</span><span>10 秒</span></div>
-                </div>
-              </label>
-            </section>
-            </div>
-          </details>
-
-          <aside class="start-card">
-            <button class="start-btn" id="btn-start" disabled type="button">开始练习<small>约 6–15 分钟</small></button>
-            <div class="start-hint" id="start-hint"></div>
-            <div class="asr-ready checking" id="asr-ready" role="status" aria-live="polite">
-              <span class="asr-ready-dot" aria-hidden="true"></span>
-              <span id="asr-ready-text">正在检查语音识别…</span>
-            </div>
-            <div class="start-trend" id="start-trend" hidden>
-              <div class="start-trend-head"><span>近 6 场</span><button class="text-btn" id="btn-trend-all" type="button">看全部</button></div>
-              <div class="start-trend-bars" id="start-trend-bars"></div>
-            </div>
-            <div class="setup-checklist" id="setup-checklist" aria-label="开始前准备">
-              <div class="setup-check" data-check="profile"><span class="setup-check-num">1</span><div><b>面试资料</b><small id="chk-profile">待填写</small></div></div>
-              <div class="setup-check" data-check="key"><span class="setup-check-num">2</span><div><b>模型 Key</b><small id="chk-key">待配置</small></div></div>
-              <div class="setup-check" data-check="mic"><span class="setup-check-num">3</span><div><b>麦克风</b><small id="chk-mic">待测试</small></div></div>
-            </div>
-            <div class="mic-config">
-              <label class="mic-config-label" for="f-mic">麦克风</label>
-              <div class="mic-config-row">
-                <select id="f-mic" aria-label="麦克风设备">
-                  <option value="">系统默认麦克风</option>
-                </select>
-                <button class="chip-btn small" id="btn-mic-test" type="button">测试</button>
-              </div>
-              <div class="mic-meter" id="mic-meter" aria-hidden="true"><span id="mic-meter-bar"></span></div>
-              <div class="mic-hint" id="mic-hint">正在读取麦克风设备…</div>
-            </div>
-          </aside>
         </div>
-      </main>
-    </div>
+
+        <div class="yf-group">
+          <h3>面试设置</h3>
+          <div class="yf-field"><span class="yf-field-label"><b>面试官声音</b></span><div class="yf-row"><select class="yf-input" id="f-voice"></select><button class="yf-btn yf-btn-ghost" id="btn-preview" type="button">试听</button></div></div>
+          <div class="yf-field"><span class="yf-field-label"><b>压力强度</b><small>预设会同时调整下面四项</small></span><div class="yf-preset-row" role="group" aria-label="压力预设">
+            <button class="yf-preset preset" id="preset-gentle" type="button" data-preset="gentle">温和</button>
+            <button class="yf-preset preset" id="preset-standard" type="button" data-preset="standard">标准</button>
+            <button class="yf-preset preset" id="preset-pressure" type="button" data-preset="pressure">压力面</button>
+          </div></div>
+          <div class="yf-range"><label for="p-interrupt"><span>打断</span><b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label><input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" /></div>
+          <div class="yf-range"><label for="p-harsh"><span>严厉</span><b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label><input id="p-harsh" type="range" min="1" max="5" step="1" value="3" /></div>
+          <div class="yf-range"><label for="p-stress"><span>压力测试</span><b id="v-stress">15%</b><small>出压力题的概率</small></label><input id="p-stress" type="range" min="0" max="50" step="5" value="15" /></div>
+          <div class="yf-range"><label for="p-event"><span>意外事件</span><b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label><input id="p-event" type="range" min="0" max="50" step="5" value="25" /></div>
+          <div class="yf-range"><label for="f-endsilence"><span>停顿时长</span><b id="v-endsilence">3.5 秒</b><small>自动提交；推荐 3–5 秒</small></label><input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" /></div>
+        </div>
+
+        <div class="yf-group">
+          <h3>麦克风</h3>
+          <div class="yf-row"><select class="yf-input" id="f-mic" aria-label="麦克风设备"><option value="">系统默认麦克风</option></select><button class="yf-btn yf-btn-ghost" id="btn-mic-test" type="button">测试</button></div>
+          <div class="yf-meter" id="mic-meter" aria-hidden="true"><span id="mic-meter-bar"></span></div>
+          <div class="yf-hint" id="mic-hint">正在读取麦克风设备…</div>
+        </div>
+      </div>
+      <div class="yf-drawer-foot topbar-actions">
+        <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
+        <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
+        <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+        <button class="yf-primary yf-drawer-done" id="btn-drawer-done" type="button">完成</button>
+      </div>
+    </aside>
   </section>
 
   <!-- ================= HISTORY ================= -->
@@ -318,7 +273,6 @@
 
   <!-- ================= DRAWERS ================= -->
   <div class="drawer-mask" id="drawer-mask"></div>
-
   <aside class="drawer" id="drawer-settings" aria-label="模型设置">
     <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body">

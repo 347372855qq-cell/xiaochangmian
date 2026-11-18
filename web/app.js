@@ -1576,6 +1576,7 @@
     }
     if (p.voice) $("f-voice").value = p.voice;
     syncSetupDetails(true);
+    renderBrief();
   }
 
   function saveProfile() {
@@ -1693,10 +1694,10 @@
   }
 
   function setCheckState(name, text, done) {
-    const row = document.querySelector(`.setup-check[data-check="${name}"]`);
     const label = $(`chk-${name}`);
+    const dot = $(`chk-${name}-dot`);
     if (label) label.textContent = text;
-    if (row) row.classList.toggle("done", !!done);
+    if (dot) dot.className = "yf-dot" + (done ? " ok" : "");
   }
 
   function updateReady() {
@@ -1736,6 +1737,7 @@
     } else {
       $("start-hint").textContent = "";
     }
+    renderBrief();
   }
 
   // ---------------------------------------------------------------- setup
@@ -1783,14 +1785,6 @@
         updateMicHint();
       });
       $("btn-mic-test").addEventListener("click", () => { testMic().catch(() => {}); });
-  document.querySelectorAll(".setup-check").forEach((row) => {
-    row.addEventListener("click", () => {
-      const name = row.dataset.check;
-      if (name === "mic") testMic().catch(() => {});
-      else if (name === "key") { loadSettings().then(() => openDrawer("drawer-settings")).catch(() => {}); }
-      else if (name === "profile") { const role = $("f-role"); if (role) role.focus(); }
-    });
-  });
       refreshMicDevices(true).catch(() => {});
     }
     $("f-endsilence").addEventListener("input", () => {
@@ -1825,9 +1819,9 @@
       for (const [key, p] of Object.entries(PRESETS)) {
         if (p.interrupt === cur.interrupt && p.harsh === cur.harsh && p.stress === cur.stress && p.event === cur.event) { name = key; break; }
       }
-      document.querySelectorAll(".preset").forEach((b) => b.classList.toggle("on", b.dataset.preset === name));
+      document.querySelectorAll(".yf-preset").forEach((b) => b.classList.toggle("on", b.dataset.preset === name));
     };
-    document.querySelectorAll(".preset").forEach((btn) => {
+    document.querySelectorAll(".yf-preset").forEach((btn) => {
       btn.addEventListener("click", () => {
         const p = PRESETS[btn.dataset.preset];
         if (!p) return;
@@ -3966,6 +3960,28 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
   }
 
+  function renderBrief() {
+    const main = $("brief-main");
+    const sub = $("brief-sub");
+    if (!main || !sub) return;
+    const f = readForm();
+    const bits = [f.role || "未填写岗位"];
+    const years = (f.params && f.params.target && f.params.target.years);
+    const city = (f.params && f.params.target && f.params.target.city);
+    const salary = (f.params && f.params.target && f.params.target.salary_k);
+    if (years) bits.push(`${years} 年`);
+    if (city) bits.push(city);
+    if (salary) bits.push(`${salary}K`);
+    main.textContent = bits.join(" · ");
+    const preset = document.querySelector(".yf-preset.on");
+    const voiceOption = $("f-voice") && $("f-voice").selectedOptions && $("f-voice").selectedOptions[0];
+    sub.textContent = [
+      preset ? preset.textContent.trim() + "压力" : "标准压力",
+      `打断 ${$("p-interrupt") ? $("p-interrupt").value : 15}%`,
+      voiceOption ? `声音 ${voiceOption.textContent}` : "声音默认",
+    ].join(" · ");
+  }
+
   function renderFocus() {
     const box = $("focus-card");
     if (!box) return;
@@ -4001,28 +4017,40 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   async function refreshStartTrend() {
-    const box = $("start-trend");
     const bars = $("start-trend-bars");
-    if (!box || !bars) return;
+    const empty = $("start-trend-empty");
+    const sub = $("trend-sub");
+    if (!bars || !empty) return;
+    bars.innerHTML = "";
+    empty.hidden = true;
+    sub.textContent = "";
     try {
       const page = await fetchJSON("/api/sessions?limit=6");
       const rows = (Array.isArray(page.items) ? page.items : []).filter((r) => r && r.score != null);
-      if (!rows.length) {
-        box.hidden = true;
+      if (rows.length < 2) {
+        bars.innerHTML = "";
+        bars.hidden = true;
+        empty.hidden = false;
+        empty.textContent = rows.length === 0
+          ? "还没有面试记录。跑完一场，这里会出现你的分数趋势。"
+          : "再练 1 场就能看到趋势。";
         return;
       }
-      box.hidden = false;
-      bars.innerHTML = "";
-      rows.slice().reverse().forEach((row) => {
-        const score = Math.max(0, Math.min(100, Math.round(Number(row.score) || 0)));
+      bars.hidden = false;
+      const ordered = rows.slice(0, 6).reverse();
+      const scores = ordered.map((r) => Math.max(0, Math.min(100, Math.round(Number(r.score) || 0))));
+      sub.textContent = `均分 ${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}`;
+      ordered.forEach((row, i) => {
+        const score = scores[i];
         const bar = document.createElement("div");
-        bar.className = "start-trend-bar";
-        bar.title = `${row.role || "一场练习"} · ${score}`;
-        bar.innerHTML = `<i style="height:${score}%"></i><span>${score}</span>`;
+        bar.className = "yf-bar" + (i === ordered.length - 1 ? " is-last" : "");
+        const date = row.created_at ? fmtDate(row.created_at) : "";
+        bar.innerHTML = `<span class="yf-bar-score">${score}</span><div class="yf-bar-track"><i class="yf-bar-fill" style="--h:${Math.max(8, score)}%"></i></div><span class="yf-bar-date">${escapeHtml(date)}</span>`;
         bars.appendChild(bar);
       });
     } catch (e) {
-      box.hidden = true;
+      empty.hidden = false;
+      empty.textContent = "趋势暂时读不到，不影响开始练习。";
     }
   }
 
@@ -4444,13 +4472,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   // ---------------------------------------------------------------- drawers
+  let lastDrawerFocus = null;
   function openDrawer(id) {
+    lastDrawerFocus = document.activeElement;
     $("drawer-mask").classList.add("on");
     $(id).classList.add("on");
+    const first = $(id).querySelector("button, input, select, textarea, a");
+    if (first) first.focus();
   }
   function closeDrawers() {
     $("drawer-mask").classList.remove("on");
     document.querySelectorAll(".drawer").forEach((d) => d.classList.remove("on"));
+    if (lastDrawerFocus && document.contains(lastDrawerFocus)) {
+      try { lastDrawerFocus.focus(); } catch (e) { /* noop */ }
+    }
+    lastDrawerFocus = null;
   }
 
   async function openBank() {
@@ -4483,11 +4519,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   // ------------------------------------------------------------------ init
   function bind() {
+    const setup = $("btn-setup");
+    if (setup) setup.onclick = () => openDrawer("drawer-profile");
+    const profileClose = $("btn-drawer-close");
+    if (profileClose) profileClose.onclick = closeDrawers;
+    const profileDone = $("btn-drawer-done");
+    if (profileDone) profileDone.onclick = closeDrawers;
     $("btn-settings").onclick = async () => {
       const ok = await loadSettings();
       openDrawer("drawer-settings");
       if (!ok) toast("读取设置失败，请稍后重试");
     };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.querySelector(".drawer.on")) closeDrawers();
+    });
     $("btn-sound").onclick = toggleSound;
     $("btn-call-sound").onclick = toggleSound;
     syncSoundButtons();
