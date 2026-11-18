@@ -6,7 +6,8 @@ Single source of truth for the supplied 3D loop logo, generated marks and app ic
 
 | File | Note |
 |---|---|
-| `source/youpu-logo.png` | User-supplied source, 1967×1870 RGBA, tracked unchanged |
+| `source/youpu-logo.png` | 上一版用户源图，保留归档 |
+| `source/xiaochangmian-logo-20261118.png` | 当前用户源图，2048×2048 RGBA，tracked unchanged |
 
 ## Generated marks
 

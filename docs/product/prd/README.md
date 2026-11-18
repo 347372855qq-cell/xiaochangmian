@@ -99,3 +99,4 @@ Done（完成）
 | PRD-012 | 对话式面试官（DeepSeek Chat 实验） | **Canceled** |
 
 后续示例：API Key 教程、DPAPI、本地题目反馈、反馈服务器——每个都要单独 PRD，不合并成“大而全”的需求。
+| PRD-013 | 公开版 v0.9 与反馈闭环 | **Approved（反馈通道待二选一）** |

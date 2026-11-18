@@ -57,7 +57,7 @@
       </div>
       <section class="yf-focus" id="focus-card" aria-labelledby="focus-title">
         <p class="yf-focus-k">今天只练一件事</p>
-        <h1 id="focus-title">先把一件经历说清楚</h1>
+        <h2 id="focus-title">先把一件经历说清楚</h2>
         <p class="yf-focus-why" id="focus-why">回答时先给结论，再展开过程；这一场先建立基线。</p>
         <div class="yf-focus-foot">
           <span id="focus-source">还没有上一场记录</span>
@@ -68,7 +68,36 @@
       <section class="yf-brief" aria-label="本场资料">
         <div class="yf-brief-main" id="brief-main">面试资料待填写</div>
         <div class="yf-brief-sub" id="brief-sub">标准压力 · 声音默认</div>
-        <button class="yf-btn yf-btn-ghost" id="btn-setup" type="button">改设置</button>
+        <button class="yf-btn yf-btn-ghost" id="btn-setup" type="button">展开面试资料</button>
+      </section>
+
+
+      <section class="yf-settings" id="yf-settings" aria-labelledby="settings-h">
+        <div class="yf-settings-head"><h2 id="settings-h">面试设置</h2><span>开场前调整，随时可改</span></div>
+        <div class="yf-settings-grid">
+          <div class="yf-settings-col">          <div class="yf-group">
+          <div class="yf-field"><span class="yf-field-label"><b>面试官声音</b></span><div class="yf-row"><select class="yf-input" id="f-voice"></select><button class="yf-btn yf-btn-ghost" id="btn-preview" type="button">试听</button></div></div>
+          <div class="yf-field"><span class="yf-field-label"><b>压力强度</b><small>预设会同时调整下面四项</small></span><div class="yf-preset-row" role="group" aria-label="压力预设">
+            <button class="yf-preset preset" id="preset-gentle" type="button" data-preset="gentle">温和</button>
+            <button class="yf-preset preset" id="preset-standard" type="button" data-preset="standard">标准</button>
+            <button class="yf-preset preset" id="preset-pressure" type="button" data-preset="pressure">压力面</button>
+          </div></div>
+          <div class="yf-range"><label for="p-interrupt"><span>打断</span><b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label><input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" /></div>
+          <div class="yf-range"><label for="p-harsh"><span>严厉</span><b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label><input id="p-harsh" type="range" min="1" max="5" step="1" value="3" /></div>
+          <div class="yf-range"><label for="p-stress"><span>压力测试</span><b id="v-stress">15%</b><small>出压力题的概率</small></label><input id="p-stress" type="range" min="0" max="50" step="5" value="15" /></div>
+          <div class="yf-range"><label for="p-event"><span>意外事件</span><b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label><input id="p-event" type="range" min="0" max="50" step="5" value="25" /></div>
+          <div class="yf-range"><label for="f-endsilence"><span>停顿时长</span><b id="v-endsilence">3.5 秒</b><small>自动提交；推荐 3–5 秒</small></label><input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" /></div>
+          </div>
+
+</div>
+          <div class="yf-settings-col">          <div class="yf-group">
+          <h3>麦克风</h3>
+          <div class="yf-row"><select class="yf-input" id="f-mic" aria-label="麦克风设备"><option value="">系统默认麦克风</option></select><button class="yf-btn yf-btn-ghost" id="btn-mic-test" type="button">测试</button></div>
+          <div class="yf-meter" id="mic-meter" aria-hidden="true"><span id="mic-meter-bar"></span></div>
+          <div class="yf-hint" id="mic-hint">正在读取麦克风设备…</div>
+          </div>
+</div>
+        </div>
       </section>
 
       <section class="yf-trend" id="start-trend" aria-labelledby="trend-h">
@@ -98,55 +127,7 @@
       </div>
     </footer>
 
-    <aside class="drawer yf-drawer" id="drawer-profile" role="dialog" aria-modal="true" aria-labelledby="drawer-profile-title">
-      <div class="yf-drawer-head">
-        <h2 id="drawer-profile-title">面试资料与设置</h2>
-        <button class="yf-icon-btn" id="btn-drawer-close" type="button" aria-label="关闭">×</button>
-      </div>
-      <div class="yf-drawer-body">
-        <div class="yf-group">
-          <h3>面试信息</h3>
-          <label class="yf-field"><span class="yf-field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span><input class="yf-input" id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" /></label>
-          <label class="yf-field"><span class="yf-field-label"><b>个人背景</b><em>*</em><small>至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea></label>
-          <label class="yf-field"><span class="yf-field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-jd" rows="4" placeholder="负责商业化产品规划与落地；主导定价与打包策略。"></textarea></label>
-          <div class="yf-field"><span class="yf-field-label"><b>目标基线</b><small>选填</small></span>
-            <div class="yf-grid-3">
-              <label class="yf-field"><span class="yf-field-label"><small>城市</small></span><input class="yf-input" id="f-city" type="text" placeholder="杭州" autocomplete="off" /></label>
-              <label class="yf-field"><span class="yf-field-label"><small>工作年限</small></span><input class="yf-input" id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" /></label>
-              <label class="yf-field"><span class="yf-field-label"><small>期望月薪（K）</small></span><input class="yf-input" id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
-            </div>
-          </div>
-        </div>
 
-        <div class="yf-group">
-          <h3>面试设置</h3>
-          <div class="yf-field"><span class="yf-field-label"><b>面试官声音</b></span><div class="yf-row"><select class="yf-input" id="f-voice"></select><button class="yf-btn yf-btn-ghost" id="btn-preview" type="button">试听</button></div></div>
-          <div class="yf-field"><span class="yf-field-label"><b>压力强度</b><small>预设会同时调整下面四项</small></span><div class="yf-preset-row" role="group" aria-label="压力预设">
-            <button class="yf-preset preset" id="preset-gentle" type="button" data-preset="gentle">温和</button>
-            <button class="yf-preset preset" id="preset-standard" type="button" data-preset="standard">标准</button>
-            <button class="yf-preset preset" id="preset-pressure" type="button" data-preset="pressure">压力面</button>
-          </div></div>
-          <div class="yf-range"><label for="p-interrupt"><span>打断</span><b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label><input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" /></div>
-          <div class="yf-range"><label for="p-harsh"><span>严厉</span><b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label><input id="p-harsh" type="range" min="1" max="5" step="1" value="3" /></div>
-          <div class="yf-range"><label for="p-stress"><span>压力测试</span><b id="v-stress">15%</b><small>出压力题的概率</small></label><input id="p-stress" type="range" min="0" max="50" step="5" value="15" /></div>
-          <div class="yf-range"><label for="p-event"><span>意外事件</span><b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label><input id="p-event" type="range" min="0" max="50" step="5" value="25" /></div>
-          <div class="yf-range"><label for="f-endsilence"><span>停顿时长</span><b id="v-endsilence">3.5 秒</b><small>自动提交；推荐 3–5 秒</small></label><input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" /></div>
-        </div>
-
-        <div class="yf-group">
-          <h3>麦克风</h3>
-          <div class="yf-row"><select class="yf-input" id="f-mic" aria-label="麦克风设备"><option value="">系统默认麦克风</option></select><button class="yf-btn yf-btn-ghost" id="btn-mic-test" type="button">测试</button></div>
-          <div class="yf-meter" id="mic-meter" aria-hidden="true"><span id="mic-meter-bar"></span></div>
-          <div class="yf-hint" id="mic-hint">正在读取麦克风设备…</div>
-        </div>
-      </div>
-      <div class="yf-drawer-foot topbar-actions">
-        <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
-        <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
-        <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
-        <button class="yf-primary yf-drawer-done" id="btn-drawer-done" type="button">完成</button>
-      </div>
-    </aside>
   </section>
 
   <!-- ================= HISTORY ================= -->
@@ -280,6 +261,36 @@
   </section>
 
   <!-- ================= DRAWERS ================= -->
+    <aside class="drawer yf-drawer" id="drawer-profile" role="dialog" aria-modal="true" aria-labelledby="drawer-profile-title">
+      <div class="yf-drawer-head">
+        <h2 id="drawer-profile-title">面试资料</h2>
+        <button class="yf-icon-btn" id="btn-drawer-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="yf-drawer-body">
+        <div class="yf-group">
+          <h3>面试信息</h3>
+          <label class="yf-field"><span class="yf-field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span><input class="yf-input" id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" /></label>
+          <label class="yf-field"><span class="yf-field-label"><b>个人背景</b><em>*</em><small>至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea></label>
+          <label class="yf-field"><span class="yf-field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-jd" rows="4" placeholder="负责商业化产品规划与落地；主导定价与打包策略。"></textarea></label>
+          <div class="yf-field"><span class="yf-field-label"><b>目标基线</b><small>选填</small></span>
+            <div class="yf-grid-3">
+              <label class="yf-field"><span class="yf-field-label"><small>城市</small></span><input class="yf-input" id="f-city" type="text" placeholder="杭州" autocomplete="off" /></label>
+              <label class="yf-field"><span class="yf-field-label"><small>工作年限</small></span><input class="yf-input" id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" /></label>
+              <label class="yf-field"><span class="yf-field-label"><small>期望月薪（K）</small></span><input class="yf-input" id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="yf-drawer-foot topbar-actions">
+        <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
+        <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
+        <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+        <button class="yf-primary yf-drawer-done" id="btn-drawer-done" type="button">完成</button>
+      </div>
+    </aside>
+
+
   <div class="drawer-mask" id="drawer-mask"></div>
   <aside class="drawer" id="drawer-settings" aria-label="模型设置">
     <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>

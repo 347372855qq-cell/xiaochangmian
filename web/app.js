@@ -374,7 +374,12 @@
       S.asr.lastError = "online_" + code;
       clientLog("Online ASR error", `code=${code}; session=${S.sessionId || "-"}`);
       if (code !== "no-speech" && code !== "aborted") {
-        setAsrStatus("在线语音识别暂时不可用", "error");
+        setAsrStatus("在线识别中断，正在用本地音频恢复…", "warming");
+      }
+      if (S.listening && !S.ended && !S.playing && !S.finalizing) {
+        setTimeout(() => {
+          if (S.listening && !S.ended && !S.playing && !S.finalizing) startOnlineRecognition(false);
+        }, code === "network" ? 900 : 300);
       }
     };
     rec.onend = () => {
@@ -2486,7 +2491,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.lastVoicedAt = now;
     if (c.hadSpeech) return;
     c.hadSpeech = true;
-    if (S.asr.transport !== "online") startRecorder();
+    // Keep a local audio copy even for online recognition. If the browser
+    // speech service drops mid-answer, we can still transcribe the blob with
+    // the local model instead of telling the candidate they said nothing.
+    startRecorder();
     const preroll = c.preroll;
     c.preroll = [];
     preroll.forEach((f) => queuePcmFrame(f));
@@ -2789,14 +2797,30 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       return;
     }
     if (online) {
-      const text = onlineTranscript();
+      let text = onlineTranscript();
       S.finalizing = false;
       S.asr.pending = false;
+      setAsrStatus("");
+      // Browser SpeechRecognition can silently abort after a long session.
+      // Recover the same recorded answer through the local ASR endpoint
+      // instead of submitting an empty utterance.
+      if (!text && blob) {
+        try {
+          setAsrStatus("在线识别中断，正在用本地识别恢复…", "warming");
+          const payload = await httpTranscribe(blob);
+          text = String((payload && payload.transcript_normalized) || "").trim();
+          if (text) {
+            clientLog("Online ASR recovered by local ASR", `chars=${text.length}; session=${S.sessionId || "-"}`);
+          }
+        } catch (e) {
+          clientLog("Local ASR recovery failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
+        }
+      }
       setAsrStatus("");
       if (!text) {
         resetCapture();
         clearPartial();
-        flashAsrNotice("这次没转成，请再说一遍。", 5000);
+        flashAsrNotice("在线识别中断，本地也没能恢复这段。请再说一遍，或点「说完了」重试。", 8000);
         if (S.awaiting && !S.ended) startListening(true);
         else $("btn-finish").disabled = true;
         return;
@@ -3506,10 +3530,37 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "paper-btn";
-    btn.id = "btn-share-report";
-    btn.textContent = "分享版";
-    btn.onclick = () => window.open(`/share.html?session=${encodeURIComponent(sid)}`, "_blank", "noopener");
+    btn.id = "btn-share-image";
+    btn.textContent = "点击分享结果";
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = "正在生成…";
+      try {
+        const resp = await fetch(`/api/sessions/${encodeURIComponent(sid)}/share-image`);
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.message || "生成失败");
+        const a = document.createElement("a");
+        a.href = data.url;
+        a.download = `小场面-面试复盘-${sid}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast(`分享图已保存到 ${data.path}`);
+      } catch (e) {
+        toast("分享图生成失败：" + (e.message || "请重试"));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "点击分享结果";
+      }
+    };
     actions.appendChild(btn);
+    const compat = document.createElement("button");
+    compat.type = "button";
+    compat.className = "paper-btn";
+    compat.id = "btn-share-report";
+    compat.textContent = "分享版";
+    compat.hidden = true;
+    actions.appendChild(compat);
   }
 
   function sheetTopHtml(date) {
@@ -3780,11 +3831,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           ${reportActionsHtml()}
         </div>
         ${nextActionHtml(report)}
-        ${evidence ? `<section class="yf-report-section" aria-label="证据">${evidence}</section>` : ""}
         <div class="sheet-rule yf-rule"></div>
         ${scoreRowHtml(report)}
         ${blockRows || '<p class="fine">这场没有可显示的分块分数。</p>'}
         ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4><div class="yf-diag-section">${questions.map((q, i) => questionHtml(q, i, report)).join("")}</div></div>` : ""}
+        ${evidence ? `<section class="yf-report-section" aria-label="证据">${evidence}</section>` : ""}
         ${warnings.length ? `<div class="sheet-section yf-warnings"><h4>提醒</h4>${warnings.map((w) => `<p class="fine">${escapeHtml(w.message)}</p>`).join("")}</div>` : ""}
         ${sheetFootHtml(date)}
       </div>`;

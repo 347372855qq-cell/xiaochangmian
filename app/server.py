@@ -23,7 +23,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import asr, db, tts
+from . import asr, db, tts, share_image
 from . import dpapi
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
@@ -856,6 +856,22 @@ async def tts_preview(voice: str = tts.DEFAULT_VOICE) -> dict[str, Any]:
         return {"ok": False, "message": str(exc)}
 
 
+@app.get("/api/sessions/{sid}/share-image")
+async def session_share_image(sid: int) -> dict[str, Any]:
+    """Render a local PNG share card. The file stays in the local data dir."""
+    detail = db.session_detail(sid)
+    if not detail or not detail.get("report"):
+        return JSONResponse({"ok": False, "message": "没有可分享的复盘"}, status_code=404)
+    out_dir = DATA_DIR / "shares"
+    out = out_dir / f"share-{sid}.png"
+    try:
+        share_image.render_share_image(detail["report"], detail.get("session") or {}, out)
+    except Exception:
+        logger.exception("share image render failed (session %s)", sid)
+        return JSONResponse({"ok": False, "message": "分享图生成失败"}, status_code=500)
+    return {"ok": True, "url": f"/shares/{out.name}", "path": str(out)}
+
+
 # ASR routes must be registered before the catch-all static mount below.
 app.include_router(asr.router)
 
@@ -872,4 +888,6 @@ async def no_store_assets(request, call_next):
 
 
 app.mount("/audio", StaticFiles(directory=str(DATA_DIR / "audio")), name="audio")
+(DATA_DIR / "shares").mkdir(parents=True, exist_ok=True)
+app.mount("/shares", StaticFiles(directory=str(DATA_DIR / "shares")), name="shares")
 app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
