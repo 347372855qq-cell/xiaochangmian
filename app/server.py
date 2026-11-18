@@ -19,11 +19,11 @@ import httpx
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import asr, db, tts, share_image
+from . import asr, db, tts, share_image, deepseek_asr
 from . import dpapi
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
@@ -870,6 +870,26 @@ async def session_share_image(sid: int) -> dict[str, Any]:
         logger.exception("share image render failed (session %s)", sid)
         return JSONResponse({"ok": False, "message": "分享图生成失败"}, status_code=500)
     return {"ok": True, "url": f"/shares/{out.name}", "path": str(out)}
+
+
+@app.post("/api/asr/deepseek")
+async def deepseek_asr_recovery(request: Request) -> dict[str, Any]:
+    """One-shot recovery ASR for a browser-recorded answer blob."""
+    settings = load_settings()
+    llm = settings.get("llm") or {}
+    api_key = str(llm.get("api_key") or "").strip()
+    base = str(llm.get("base_url") or "")
+    if not api_key or "deepseek" not in base.lower():
+        return JSONResponse({"ok": False, "message": "需要 DeepSeek Key 才能恢复这段转录"}, status_code=400)
+    data = await request.body()
+    if not data or len(data) > 8 * 1024 * 1024:
+        return JSONResponse({"ok": False, "message": "音频为空或超过 8MB"}, status_code=400)
+    try:
+        result = await deepseek_asr.transcribe(data, api_key)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("DeepSeek ASR recovery failed: %s", type(exc).__name__)
+        return JSONResponse({"ok": False, "message": "DeepSeek 转录恢复失败"}, status_code=502)
+    return {"ok": True, **result}
 
 
 # ASR routes must be registered before the catch-all static mount below.

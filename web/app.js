@@ -874,6 +874,25 @@
 
   // Raw body, not multipart: app/asr.py reads request.body() and rejects
   // multipart bodies as unsupported_media_type.
+  async function deepseekTranscribe(blob) {
+    if (!blob || !blob.size) throw { code: "audio_empty", message: "没有听到声音" };
+    const controller = new AbortController();
+    const timer = setTimeout(() => { try { controller.abort(); } catch (e) { /* noop */ } }, 45000);
+    try {
+      const resp = await fetch("/api/asr/deepseek", {
+        method: "POST",
+        headers: { "Content-Type": baseMime(blob.type || S.asr.recMime) },
+        body: blob,
+        signal: controller.signal,
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data || !data.ok) throw new Error((data && data.message) || "DeepSeek 转录失败");
+      return String(data.text || "").trim();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function httpTranscribe(blob) {
     const state = S.asr;
     if (!blob || !blob.size) throw { code: "audio_empty", message: "没有听到声音" };
@@ -2806,14 +2825,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       // instead of submitting an empty utterance.
       if (!text && blob) {
         try {
-          setAsrStatus("在线识别中断，正在用本地识别恢复…", "warming");
-          const payload = await httpTranscribe(blob);
-          text = String((payload && payload.transcript_normalized) || "").trim();
+          setAsrStatus("在线识别中断，正在用 DeepSeek 恢复…", "warming");
+          text = await deepseekTranscribe(blob);
           if (text) {
-            clientLog("Online ASR recovered by local ASR", `chars=${text.length}; session=${S.sessionId || "-"}`);
+            clientLog("Online ASR recovered by DeepSeek", `chars=${text.length}; session=${S.sessionId || "-"}`);
           }
         } catch (e) {
-          clientLog("Local ASR recovery failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
+          clientLog("DeepSeek ASR recovery failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
+        }
+        if (!text) {
+          try {
+            setAsrStatus("正在用本地识别恢复…", "warming");
+            const payload = await httpTranscribe(blob);
+            text = String((payload && payload.transcript_normalized) || "").trim();
+            if (text) clientLog("Online ASR recovered by local ASR", `chars=${text.length}; session=${S.sessionId || "-"}`);
+          } catch (e) {
+            clientLog("Local ASR recovery failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
+          }
         }
       }
       setAsrStatus("");
