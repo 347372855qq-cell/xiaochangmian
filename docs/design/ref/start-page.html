@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>练习场 · 开始页参考实现</title>
+<style>
+/* ============================================================
+   开始页参考实现 v1
+   用途：给开发照结构替换，不是产品最终代码。
+   规则：字号/圆角/间距只允许取 :root 里的 token；组件不覆盖旧 class。
+   ============================================================ */
+
+:root{
+  /* 颜色 */
+  --paper:#F4F3EE;
+  --paper-2:#FBFAF6;
+  --ink:#17352B;
+  --ink-2:#2B4438;
+  --muted:#54645A;
+  --muted-2:#5E6C62;
+  --line:rgba(23,53,43,.14);
+  --line-soft:rgba(23,53,43,.08);
+  --accent:#E4612B;
+  --accent-ink:#BE4315;
+  --ok:#2F6B4F;
+  --warn:#8A5A12;
+
+  /* 字号（只允许这 8 档） */
+  --fs-12:12px;
+  --fs-13:13px;
+  --fs-16:16px;
+  --fs-20:20px;
+  --fs-26:26px;
+  --fs-34:34px;
+  --fs-46:46px;
+  --fs-72:72px;
+
+  /* 行高 */
+  --lh-tight:1.22;
+  --lh-snug:1.45;
+  --lh-body:1.7;
+
+  /* 间距 */
+  --sp-1:4px;  --sp-2:8px;  --sp-3:12px;
+  --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --sp-7:48px; --sp-8:64px;
+
+  /* 圆角 */
+  --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:22px; --r-full:999px;
+
+  /* 尺寸 */
+  --page-max:1080px;
+  --tap:44px;
+  --btn-primary-h:58px;
+  --btn-primary-w:196px;
+  --btn-ghost-h:52px;
+
+  /* 阴影与毛玻璃 */
+  --shadow-1:0 1px 2px rgba(23,53,43,.04), 0 8px 24px rgba(23,53,43,.05);
+  --shadow-2:0 12px 40px rgba(23,53,43,.12);
+  --glass:rgba(251,250,246,.82);
+
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+
+@media (max-width: 900px){
+  :root{ --fs-46:34px; --fs-34:26px; --fs-72:54px; }
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+html,body{ margin:0; }
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Source Han Serif SC","Noto Serif SC","Songti SC",Georgia,serif;
+  font-size:var(--fs-16);
+  line-height:var(--lh-body);
+  -webkit-font-smoothing:antialiased;
+}
+/* 数字与控件用无衬线，正文用衬线：中文长文更稳 */
+.ui,button,input,select,textarea,.num{
+  font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+}
+a{ color:inherit; }
+button{ font-size:inherit; color:inherit; }
+
+.skip{
+  position:absolute; left:-9999px; top:0; z-index:100;
+  background:var(--ink); color:var(--paper); padding:var(--sp-3) var(--sp-4);
+  border-radius:0 0 var(--r-sm) 0;
+}
+.skip:focus{ left:0; }
+
+.shell{
+  width:100%; max-width:var(--page-max);
+  margin:0 auto; padding:0 var(--sp-6);
+}
+
+/* 焦点环：3px + 2px 偏移，全站统一 */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:3px solid var(--accent);
+  outline-offset:2px;
+  border-radius:var(--r-sm);
+}
+
+/* ================= 顶栏 ================= */
+.topbar{
+  position:sticky; top:0; z-index:30;
+  background:var(--glass);
+  backdrop-filter:blur(14px) saturate(1.1);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border-bottom:1px solid var(--line-soft);
+}
+.topbar-in{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--sp-4); min-height:var(--sp-8);
+}
+.lockup{ display:inline-flex; align-items:center; gap:var(--sp-2); text-decoration:none; min-height:var(--tap); }
+.lockup .mark{ width:28px; height:28px; display:block; }
+.lockup b{ font-size:var(--fs-16); letter-spacing:.06em; font-weight:600; }
+.lockup .kick{
+  font-size:var(--fs-12); color:var(--muted); letter-spacing:.12em;
+  padding-left:var(--sp-2); border-left:1px solid var(--line);
+}
+.nav{ display:flex; align-items:center; gap:var(--sp-1); }
+.nav-btn{
+  appearance:none; background:transparent; border:1px solid transparent;
+  min-height:var(--tap); padding:0 var(--sp-3);
+  font-size:var(--fs-13); color:var(--ink-2);
+  border-radius:var(--r-full); cursor:pointer;
+  transition:background .18s var(--ease), border-color .18s var(--ease);
+}
+.nav-btn:hover{ background:rgba(23,53,43,.05); }
+.nav-btn .count{
+  font-size:var(--fs-12); color:var(--muted-2);
+  margin-left:var(--sp-1); font-variant-numeric:tabular-nums;
+}
+.badge{
+  display:inline-flex; align-items:center; gap:var(--sp-1);
+  height:var(--sp-6); padding:0 var(--sp-3);
+  font-size:var(--fs-12); border-radius:var(--r-full);
+  border:1px solid var(--line); color:var(--muted);
+  background:var(--paper-2);
+}
+.badge.ok{ color:var(--ok); border-color:rgba(47,107,79,.28); background:rgba(47,107,79,.06); }
+
+/* ================= 目标卡 ================= */
+.page{ padding-bottom:calc(var(--btn-primary-h) + var(--sp-7) + var(--sp-2)); }
+.focus{
+  margin-top:var(--sp-5);
+  background:var(--paper-2);
+  border:1px solid var(--line-soft);
+  border-radius:var(--r-xl);
+  box-shadow:var(--shadow-1);
+  padding:var(--sp-5) var(--sp-6) var(--sp-5);
+}
+.focus-k{
+  margin:0 0 var(--sp-3);
+  font-size:var(--fs-12); letter-spacing:.16em; color:var(--accent-ink);
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.focus h1{
+  margin:0;
+  font-size:var(--fs-46); line-height:var(--lh-tight);
+  letter-spacing:.01em; font-weight:600;
+}
+.focus-why{
+  margin:var(--sp-3) 0 0;
+  font-size:var(--fs-16); line-height:var(--lh-body); color:var(--ink-2);
+  max-width:38em;
+}
+.quote{
+  margin:var(--sp-4) 0 0;
+  padding:var(--sp-4) var(--sp-5);
+  background:rgba(23,53,43,.035);
+  border-left:3px solid var(--accent);
+  border-radius:0 var(--r-md) var(--r-md) 0;
+}
+.quote blockquote{
+  margin:0; font-size:var(--fs-16); line-height:var(--lh-body); color:var(--ink-2);
+}
+.quote figcaption{
+  margin-top:var(--sp-2); font-size:var(--fs-12); color:var(--muted-2);
+}
+.chips{
+  display:flex; align-items:center; flex-wrap:wrap; gap:var(--sp-2);
+  margin-top:var(--sp-5);
+}
+.chips-k{ font-size:var(--fs-13); color:var(--muted); margin-right:var(--sp-1); }
+.chip{
+  appearance:none; background:transparent; cursor:pointer;
+  border:1px solid var(--line); border-radius:var(--r-full);
+  min-height:var(--tap); padding:0 var(--sp-4);
+  font-size:var(--fs-13); color:var(--ink-2);
+  transition:background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+}
+.chip:hover{ border-color:rgba(23,53,43,.28); }
+.chip[aria-pressed="true"]{
+  background:var(--ink); border-color:var(--ink); color:var(--paper);
+}
+
+/* ================= 资料摘要 ================= */
+.brief{
+  display:flex; align-items:center; gap:var(--sp-4);
+  margin-top:var(--sp-4);
+  padding:var(--sp-4) var(--sp-5);
+  border:1px solid var(--line-soft); border-radius:var(--r-lg);
+  background:var(--paper-2);
+}
+.brief-main{ font-size:var(--fs-16); color:var(--ink); }
+.brief-sub{ font-size:var(--fs-13); color:var(--muted); }
+.brief-btn{
+  margin-left:auto; flex:none;
+  appearance:none; cursor:pointer; background:transparent;
+  border:1px solid var(--line); border-radius:var(--r-full);
+  min-height:var(--tap); padding:0 var(--sp-4);
+  font-size:var(--fs-13); color:var(--ink-2);
+}
+.brief-btn:hover{ background:rgba(23,53,43,.05); }
+
+/* ================= 趋势 ================= */
+.trend{ margin-top:var(--sp-5); }
+.trend-head{
+  display:flex; align-items:baseline; gap:var(--sp-3);
+  margin-bottom:var(--sp-3);
+}
+.trend-head h2{
+  margin:0; font-size:var(--fs-20); font-weight:600; letter-spacing:.01em;
+}
+.trend-head .sub{ font-size:var(--fs-13); color:var(--muted); }
+.trend-head .more{
+  margin-left:auto; appearance:none; background:none; border:0; cursor:pointer;
+  min-height:var(--tap); padding:0 var(--sp-2);
+  font-size:var(--fs-13); color:var(--accent-ink); text-decoration:underline;
+  text-underline-offset:3px;
+}
+.trend-bars{
+  display:grid; grid-template-columns:repeat(6,1fr);
+  gap:var(--sp-3);
+  padding:var(--sp-4) var(--sp-5) var(--sp-3);
+  border:1px solid var(--line-soft); border-radius:var(--r-lg);
+  background:var(--paper-2);
+}
+.bar{ display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); min-width:0; }
+.bar-score{
+  font-size:var(--fs-13); color:var(--ink); font-variant-numeric:tabular-nums;
+}
+.bar-track{
+  width:100%; height:76px;
+  display:flex; align-items:flex-end; justify-content:center;
+  border-bottom:1px solid var(--line-soft);
+}
+.bar-fill{
+  width:100%; max-width:44px; min-height:6px;
+  height:var(--h,50%);
+  background:rgba(23,53,43,.18);
+  border-radius:var(--r-sm) var(--r-sm) 0 0;
+  transition:height .5s var(--ease);
+}
+.bar.is-last .bar-fill{ background:var(--accent); }
+.bar-date{ font-size:var(--fs-12); color:var(--muted-2); }
+.trend-empty{
+  margin:0;
+  padding:var(--sp-4) var(--sp-5);
+  border:1px dashed var(--line); border-radius:var(--r-lg);
+  font-size:var(--fs-13); color:var(--muted);
+}
+
+/* ================= 底部动作条 ================= */
+.actionbar{
+  position:fixed; inset:auto 0 0 0; z-index:30;
+  background:rgba(251,250,246,.95);
+  backdrop-filter:blur(14px) saturate(1.1);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border-top:1px solid var(--line-soft);
+}
+.actionbar-in{
+  display:flex; align-items:center; gap:var(--sp-5);
+  min-height:calc(var(--btn-primary-h) + var(--sp-6));
+}
+.status{ display:flex; flex-wrap:wrap; gap:var(--sp-2) var(--sp-5); }
+.status-item{
+  display:inline-flex; align-items:center; gap:var(--sp-2);
+  font-size:var(--fs-13); color:var(--muted);
+}
+.dot{ width:6px; height:6px; border-radius:var(--r-full); background:var(--muted); }
+.dot.ok{ background:var(--ok); }
+.dot.warn{ background:var(--warn); }
+.cta{ margin-left:auto; display:flex; align-items:center; gap:var(--sp-4); }
+.cta-note{ font-size:var(--fs-13); color:var(--muted); }
+.btn-primary{
+  appearance:none; cursor:pointer;
+  min-height:var(--btn-primary-h); min-width:var(--btn-primary-w);
+  padding:0 var(--sp-6);
+  background:var(--accent-ink); color:#fff;
+  border:1px solid var(--accent-ink); border-radius:var(--r-full);
+  font-size:var(--fs-16); font-weight:600; letter-spacing:.04em;
+  transition:transform .16s var(--ease), background .2s var(--ease);
+}
+.btn-primary:hover{ background:#A63A11; }
+.btn-primary:active{ transform:translateY(1px); }
+.btn-primary[disabled]{ background:#C9C4B8; border-color:#C9C4B8; color:#5B564C; cursor:not-allowed; }
+
+/* ================= 设置抽屉 ================= */
+.scrim{
+  position:fixed; inset:0; z-index:40;
+  background:rgba(23,53,43,.28);
+  opacity:0; pointer-events:none; transition:opacity .2s var(--ease);
+}
+.scrim.on{ opacity:1; pointer-events:auto; }
+.drawer{
+  position:fixed; top:0; right:0; bottom:0; z-index:41;
+  width:440px; max-width:100vw;
+  background:var(--paper-2);
+  border-left:1px solid var(--line);
+  box-shadow:var(--shadow-2);
+  transform:translateX(100%); transition:transform .26s var(--ease);
+  display:flex; flex-direction:column;
+}
+.drawer.on{ transform:none; }
+.drawer-head{
+  display:flex; align-items:center; gap:var(--sp-3);
+  padding:var(--sp-4) var(--sp-5);
+  border-bottom:1px solid var(--line-soft);
+}
+.drawer-head h2{ margin:0; font-size:var(--fs-20); font-weight:600; }
+.drawer-close{
+  margin-left:auto; appearance:none; background:transparent; cursor:pointer;
+  width:var(--tap); height:var(--tap); border:0; border-radius:var(--r-full);
+  font-size:var(--fs-20); line-height:1; color:var(--muted);
+}
+.drawer-close:hover{ background:rgba(23,53,43,.06); }
+.drawer-body{
+  flex:1; overflow-y:auto; overscroll-behavior:contain;
+  padding:var(--sp-5);
+  display:flex; flex-direction:column; gap:var(--sp-6);
+}
+.group{ display:flex; flex-direction:column; gap:var(--sp-4); }
+.group > h3{
+  margin:0; font-size:var(--fs-12); letter-spacing:.14em;
+  color:var(--muted); font-weight:600;
+}
+.field{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.field-label{ display:flex; align-items:baseline; gap:var(--sp-2); flex-wrap:wrap; }
+.field-label b{ font-size:var(--fs-13); font-weight:600; }
+.field-label small{ font-size:var(--fs-12); color:var(--muted); }
+.field-label em{ font-style:normal; color:var(--accent-ink); }
+.input,.area,.select{
+  width:100%; min-height:var(--tap);
+  padding:var(--sp-3);
+  font-size:var(--fs-16); color:var(--ink);
+  background:#fff; border:1px solid var(--line); border-radius:var(--r-md);
+}
+.area{ line-height:var(--lh-snug); resize:vertical; }
+.select{ padding-right:var(--sp-6); }
+.grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:var(--sp-3); }
+.row{ display:flex; align-items:center; gap:var(--sp-3); }
+.row .select{ flex:1; }
+.preset-row{ display:flex; gap:var(--sp-2); }
+.preset{
+  flex:1; appearance:none; cursor:pointer; background:#fff;
+  border:1px solid var(--line); border-radius:var(--r-md);
+  min-height:var(--tap); font-size:var(--fs-13); color:var(--ink-2);
+}
+.preset[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--paper); }
+.range-field{ display:flex; flex-direction:column; gap:var(--sp-2); }
+.range-field label{ display:flex; align-items:baseline; gap:var(--sp-2); font-size:var(--fs-13); }
+.range-field label b{ font-variant-numeric:tabular-nums; color:var(--accent-ink); }
+.range-field small{ font-size:var(--fs-12); color:var(--muted); }
+input[type="range"]{
+  width:100%; height:var(--tap); margin:0; accent-color:var(--accent-ink); background:transparent;
+}
+.drawer-foot{
+  padding:var(--sp-4) var(--sp-5);
+  border-top:1px solid var(--line-soft);
+  display:flex; align-items:center; gap:var(--sp-4);
+}
+.linkish{
+  appearance:none; background:none; border:0; cursor:pointer;
+  min-width:var(--tap); min-height:var(--tap); padding:0 var(--sp-2);
+  font-size:var(--fs-13); color:var(--muted); text-decoration:underline;
+  text-underline-offset:3px; min-height:var(--tap);
+}
+.drawer-foot .btn-primary{
+  margin-left:auto; min-height:var(--btn-ghost-h); min-width:0; padding:0 var(--sp-5);
+  font-size:var(--fs-13);
+}
+
+/* ================= 演示开关（落地时删除） ================= */
+.demo{
+  position:fixed; right:var(--sp-4); top:calc(var(--sp-8) + var(--sp-3)); z-index:35;
+  display:flex; align-items:center; gap:var(--sp-2);
+  padding:var(--sp-2); border-radius:var(--r-full);
+  background:rgba(23,53,43,.9); color:var(--paper);
+  font-size:var(--fs-12);
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.demo span{ padding:0 var(--sp-2); opacity:.7; }
+.demo button{
+  appearance:none; cursor:pointer; border:0; border-radius:var(--r-full);
+  background:transparent; color:inherit; font-size:var(--fs-12);
+  min-height:var(--tap); padding:0 var(--sp-3);
+}
+.demo button[aria-pressed="true"]{ background:rgba(255,255,255,.18); }
+
+/* ================= 窄屏 ================= */
+@media (max-width: 900px){
+  .shell{ padding:0 var(--sp-4); }
+  .page{ padding-bottom:calc(var(--btn-primary-h) + var(--sp-8) + var(--sp-6)); }
+  .topbar-in{ flex-wrap:wrap; gap:var(--sp-2); padding:var(--sp-2) 0; }
+  .nav{ width:100%; overflow-x:auto; gap:0; padding-bottom:var(--sp-1); }
+  .nav::-webkit-scrollbar{ display:none; }
+  .focus{ margin-top:var(--sp-5); padding:var(--sp-5); }
+  .brief{ flex-wrap:wrap; }
+  .brief-btn{ margin-left:0; }
+  .trend-bars{ grid-template-columns:repeat(3,1fr); }
+  .actionbar-in{ flex-wrap:wrap; gap:var(--sp-2); padding:var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom)); }
+  .status{ gap:var(--sp-2) var(--sp-4); }
+  .cta{ width:100%; }
+  .cta-note{ display:none; }
+  .btn-primary{ flex:1; }
+  .grid-3{ grid-template-columns:1fr; }
+  .demo{ display:none; }
+}
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="topbar">
+  <div class="shell topbar-in">
+    <a class="lockup" href="#main">
+      <svg class="mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="1" y="1" width="26" height="26" rx="8" fill="#17352B"/>
+        <path d="M8 17.5c2.6-1 3.6-3.4 4.2-6.2.4-1.7 1.3-2.6 2.6-2.6 1.6 0 2.3 1.1 2.3 2.7 0 2.2-1.4 3.6-3.4 3.6" stroke="#E4612B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <circle cx="19.5" cy="9.5" r="1.5" fill="#E4612B"/>
+      </svg>
+      <b>小场面</b>
+      <span class="kick">练习场</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-btn" type="button">面试记录 <span class="count">49</span></button>
+      <button class="nav-btn" type="button">题库 <span class="count">146</span></button>
+      <button class="nav-btn" id="btn-settings" type="button" aria-haspopup="dialog" aria-controls="drawer">设置</button>
+      <span class="badge ok">已配置</span>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="shell page">
+  <section class="focus" aria-labelledby="focus-title">
+    <p class="focus-k">今天只练一件事</p>
+    <h1 id="focus-title">先把一件经历说清楚</h1>
+    <p class="focus-why">回答时先给结论，再展开过程。开场不要铺垫超过 20 秒，说完一件再进下一件。</p>
+
+    <figure class="quote" id="focus-quote">
+      <blockquote id="quote-text">“我负责的那个项目，当时主要是……后来我们做了三件事。”</blockquote>
+      <figcaption id="quote-src">上一场 · 第 5 题 · 收尾没有结论</figcaption>
+    </figure>
+
+    <div class="chips" role="group" aria-label="换一个练习目标">
+      <span class="chips-k">换一个</span>
+      <button class="chip" type="button" aria-pressed="true">先给结论</button>
+      <button class="chip" type="button" aria-pressed="false">控制铺垫</button>
+      <button class="chip" type="button" aria-pressed="false">答完收口</button>
+    </div>
+  </section>
+
+  <section class="brief" aria-label="本场资料">
+    <div class="brief-main">高级产品经理 · 3.5 年 · 杭州 · 25K</div>
+    <div class="brief-sub">标准压力 · 打断 15% · 声音 云扬</div>
+    <button class="brief-btn" id="btn-setup" type="button" aria-haspopup="dialog" aria-controls="drawer">改设置</button>
+  </section>
+
+  <section class="trend" id="trend" aria-labelledby="trend-h">
+    <div class="trend-head">
+      <h2 id="trend-h">近 6 场</h2>
+      <span class="sub" id="trend-sub">均分 65 → 72</span>
+      <button class="more" type="button">看全部</button>
+    </div>
+    <div class="trend-bars" id="trend-bars"></div>
+    <p class="trend-empty" id="trend-empty" hidden></p>
+  </section>
+</main>
+
+<footer class="actionbar">
+  <div class="shell actionbar-in">
+    <div class="status">
+      <span class="status-item"><i class="dot ok" aria-hidden="true"></i>麦克风 系统默认 · 已就绪</span>
+      <span class="status-item"><i class="dot ok" aria-hidden="true"></i>模型 已配置</span>
+    </div>
+    <div class="cta">
+      <span class="cta-note">约 6–15 分钟</span>
+      <button class="btn-primary" id="btn-start" type="button">开始练习</button>
+    </div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+  <div class="drawer-head">
+    <h2 id="drawer-title">面试资料与设置</h2>
+    <button class="drawer-close" id="drawer-close" type="button" aria-label="关闭">×</button>
+  </div>
+
+  <div class="drawer-body">
+    <div class="group">
+      <h3>面试信息</h3>
+      <label class="field">
+        <span class="field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span>
+        <input class="input" id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span class="field-label"><b>个人背景</b><em>*</em><small>教育、工作、项目、技能，至少 10 个字</small></span>
+        <textarea class="area" id="f-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span>
+        <textarea class="area" id="f-jd" rows="4" placeholder="负责商业化产品规划与落地；主导定价与打包策略。"></textarea>
+      </label>
+      <div class="field">
+        <span class="field-label"><b>目标基线</b><small>选填，用来校准题目难度</small></span>
+        <div class="grid-3">
+          <label class="field"><span class="field-label"><small>城市</small></span>
+            <input class="input" id="f-city" type="text" placeholder="杭州" autocomplete="off" /></label>
+          <label class="field"><span class="field-label"><small>工作年限</small></span>
+            <input class="input" id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" /></label>
+          <label class="field"><span class="field-label"><small>期望月薪（K）</small></span>
+            <input class="input" id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>面试设置</h3>
+      <div class="field">
+        <span class="field-label"><b>面试官声音</b></span>
+        <div class="row">
+          <select class="select" id="f-voice">
+            <option>云扬 · 男声 · 沉稳</option>
+            <option>晓晓 · 女声 · 清亮</option>
+          </select>
+          <button class="chip" id="btn-preview" type="button">试听</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label"><b>压力强度</b><small>预设会同时调整下面四项</small></span>
+        <div class="preset-row" role="group" aria-label="压力预设">
+          <button class="preset" type="button" data-preset="gentle" aria-pressed="false">温和</button>
+          <button class="preset" type="button" data-preset="standard" aria-pressed="true">标准</button>
+          <button class="preset" type="button" data-preset="pressure" aria-pressed="false">压力面</button>
+        </div>
+      </div>
+
+      <div class="range-field">
+        <label for="p-interrupt"><span>打断</span><b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label>
+        <input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" />
+      </div>
+      <div class="range-field">
+        <label for="p-harsh"><span>严厉</span><b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label>
+        <input id="p-harsh" type="range" min="1" max="5" step="1" value="3" />
+      </div>
+      <div class="range-field">
+        <label for="p-stress"><span>压力测试</span><b id="v-stress">15%</b><small>出压力题的概率</small></label>
+        <input id="p-stress" type="range" min="0" max="50" step="5" value="15" />
+      </div>
+      <div class="range-field">
+        <label for="p-event"><span>意外事件</span><b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label>
+        <input id="p-event" type="range" min="0" max="50" step="5" value="25" />
+      </div>
+      <div class="range-field">
+        <label for="f-endsilence"><span>停顿时长</span><b id="v-endsilence">3.5 秒</b><small>自动提交；推荐 3–5 秒</small></label>
+        <input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" />
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>麦克风</h3>
+      <div class="row">
+        <select class="select" id="f-mic" aria-label="麦克风设备">
+          <option value="">系统默认麦克风</option>
+        </select>
+        <button class="chip" id="btn-mic-test" type="button">测试</button>
+      </div>
+      <div class="status-item"><i class="dot ok" aria-hidden="true"></i>已就绪 · 输入电平正常</div>
+    </div>
+  </div>
+
+  <div class="drawer-foot">
+    <button class="linkish" type="button">反馈</button>
+    <a class="linkish" href="#">隐私</a>
+    <button class="linkish" id="btn-sound" type="button" aria-pressed="true">音效 开</button>
+    <button class="btn-primary" id="drawer-save" type="button">完成</button>
+  </div>
+</aside>
+
+<div class="demo" role="group" aria-label="演示数据">
+  <span>演示</span>
+  <button type="button" data-state="six" aria-pressed="true">6 场</button>
+  <button type="button" data-state="one" aria-pressed="false">1 场</button>
+  <button type="button" data-state="zero" aria-pressed="false">0 场</button>
+</div>
+
+<script>
+/* ---------- 趋势：0 / 1 / 6 三种真实状态，不允许 0 高度柱子 ---------- */
+const DATA = {
+  six:  [{s:58,d:"10-02"},{s:64,d:"10-09"},{s:61,d:"10-16"},{s:70,d:"10-23"},{s:66,d:"10-30"},{s:72,d:"11-06"}],
+  one:  [{s:72,d:"11-06"}],
+  zero: []
+};
+
+function renderTrend(state){
+  const bars = document.getElementById("trend-bars");
+  const empty = document.getElementById("trend-empty");
+  const sub = document.getElementById("trend-sub");
+  const quote = document.getElementById("focus-quote");
+  const quoteText = document.getElementById("quote-text");
+  const quoteSrc = document.getElementById("quote-src");
+  const rows = DATA[state] || [];
+  bars.innerHTML = "";
+
+  /* 目标卡跟着数据走：没有上一场就不编造原话 */
+  if (rows.length === 0){
+    quote.hidden = true;
+    quoteSrc.textContent = "";
+  } else {
+    quote.hidden = false;
+    quoteText.textContent = rows.length > 1
+      ? "“我负责的那个项目，当时主要是……后来我们做了三件事。”"
+      : "“这个项目我做了三件事，第一件是……大概就是这样。”";
+    quoteSrc.textContent = rows.length > 1
+      ? "上一场 · 第 5 题 · 收尾没有结论"
+      : "上一场 · 第 3 题 · 说得太长";
+  }
+
+  if (rows.length < 2){
+    bars.hidden = true;
+    empty.hidden = false;
+    sub.textContent = rows.length ? "第 1 场 " + rows[0].s + " 分" : "还没有记录";
+    empty.textContent = rows.length
+      ? "再练 1 场就能看到趋势。第 1 场 " + rows[0].s + " 分会成为起点。"
+      : "还没有练过。第一场结束后，这里会记下分数和这一场要改的那件事。";
+    return;
+  }
+
+  bars.hidden = false;
+  empty.hidden = true;
+  const max = Math.max(...rows.map(r => r.s));
+  const min = Math.min(...rows.map(r => r.s));
+  const span = Math.max(max - min, 8);
+  sub.textContent = "均分 " + Math.round(rows.reduce((a, r) => a + r.s, 0) / rows.length) + " → " + max;
+
+  rows.forEach((r, i) => {
+    const h = 26 + ((r.s - min) / span) * 74;   /* 26%–100%，矮柱也看得见落差 */
+    const el = document.createElement("div");
+    el.className = "bar" + (i === rows.length - 1 ? " is-last" : "");
+    el.innerHTML =
+      '<div class="bar-score">' + r.s + '</div>' +
+      '<div class="bar-track"><div class="bar-fill" style="--h:' + h.toFixed(1) + '%"></div></div>' +
+      '<div class="bar-date">' + r.d + '</div>';
+    bars.appendChild(el);
+  });
+}
+
+document.querySelectorAll(".demo button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".demo button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    renderTrend(btn.dataset.state);
+  });
+});
+renderTrend("six");
+
+/* ---------- 目标 chip：单选 ---------- */
+document.querySelectorAll(".chip[aria-pressed]").forEach(chip => {
+  chip.addEventListener("click", () => {
+    const group = chip.closest(".chips");
+    if (!group) return;
+    group.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+  });
+});
+
+/* ---------- 压力预设：同步四项 ---------- */
+const PRESETS = {
+  gentle:   {interrupt:5,  harsh:2, stress:5,  event:10},
+  standard: {interrupt:15, harsh:3, stress:15, event:25},
+  pressure: {interrupt:35, harsh:5, stress:35, event:45}
+};
+document.querySelectorAll(".preset").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll(".preset").forEach(b => b.setAttribute("aria-pressed", String(b === p)));
+    const v = PRESETS[p.dataset.preset];
+    if (!v) return;
+    const set = (id, val, suffix) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      input.value = val;
+      input.dispatchEvent(new Event("input"));
+    };
+    set("p-interrupt", v.interrupt);
+    set("p-harsh", v.harsh);
+    set("p-stress", v.stress);
+    set("p-event", v.event);
+  });
+});
+
+/* ---------- 滑杆数值 ---------- */
+const RANGES = [
+  ["p-interrupt", "v-interrupt", v => v + "%"],
+  ["p-harsh", "v-harsh", v => v + " / 5"],
+  ["p-stress", "v-stress", v => v + "%"],
+  ["p-event", "v-event", v => v + "%"],
+  ["f-endsilence", "v-endsilence", v => (v / 1000).toFixed(1).replace(/\.0$/, "") + " 秒"]
+];
+RANGES.forEach(([id, out, fmt]) => {
+  const input = document.getElementById(id);
+  const label = document.getElementById(out);
+  if (!input || !label) return;
+  const sync = () => { label.textContent = fmt(Number(input.value)); };
+  input.addEventListener("input", sync);
+  sync();
+});
+
+/* ---------- 抽屉：焦点归还 + Esc ---------- */
+const drawer = document.getElementById("drawer");
+const scrim = document.getElementById("scrim");
+let lastFocus = null;
+
+function openDrawer(trigger){
+  lastFocus = trigger || document.activeElement;
+  drawer.hidden = false;
+  scrim.hidden = false;
+  requestAnimationFrame(() => {
+    drawer.classList.add("on");
+    scrim.classList.add("on");
+  });
+  document.body.style.overflow = "hidden";
+  document.getElementById("drawer-close").focus();
+}
+function closeDrawer(){
+  drawer.classList.remove("on");
+  scrim.classList.remove("on");
+  document.body.style.overflow = "";
+  setTimeout(() => { drawer.hidden = true; scrim.hidden = true; }, 260);
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+["btn-settings", "btn-setup"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => openDrawer(el));
+});
+document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+document.getElementById("drawer-save").addEventListener("click", closeDrawer);
+scrim.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && drawer.classList.contains("on")) closeDrawer();
+});
+
+/* ---------- 音效开关 ---------- */
+const sound = document.getElementById("btn-sound");
+sound.addEventListener("click", () => {
+  const on = sound.getAttribute("aria-pressed") !== "true";
+  sound.setAttribute("aria-pressed", String(on));
+  sound.textContent = on ? "音效 开" : "音效 关";
+});
+</script>
+</body>
+</html>

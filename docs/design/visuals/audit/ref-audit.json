@@ -1,0 +1,43 @@
+{
+  "url": "http://127.0.0.1:8905/start-page.html",
+  "at": "2026-11-17T22:39:41.282Z",
+  "viewports": {
+    "390": {
+      "fail": 0,
+      "warn": 0,
+      "sizes": "12px×12 13px×19 16px×6 20px×1 34px×1",
+      "textNodes": 39,
+      "docH": 1306,
+      "overflowX": false,
+      "fails": [],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\ref-390.png"
+    },
+    "1280": {
+      "fail": 0,
+      "warn": 0,
+      "sizes": "12px×16 13px×20 16px×6 20px×1 46px×1",
+      "textNodes": 44,
+      "docH": 891,
+      "overflowX": false,
+      "fails": [],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\ref-1280.png"
+    },
+    "1440": {
+      "fail": 0,
+      "warn": 0,
+      "sizes": "12px×16 13px×20 16px×6 20px×1 46px×1",
+      "textNodes": 44,
+      "docH": 900,
+      "overflowX": false,
+      "fails": [],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\ref-1440.png"
+    }
+  },
+  "summary": {
+    "fail": 0,
+    "warn": 0
+  }
+}
