@@ -1541,3 +1541,28 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 反馈通道未选（163 SMTP 或 webhook）；
 - DeepSeek ASR 最终质量校准未接；
 - 安装包未重打/干净环境安装未验证。
+
+### 2.55 公开版前最后一轮修复
+
+**新增**
+
+- `app/deepseek_asr.py` + `/api/asr/deepseek`：在线识别中断时，用刚录下的回答音频直连用户 DeepSeek Key 做一次恢复 ASR；失败再回退本地模型；
+- 在线 ASR 错误自动重连；在线模式保留 MediaRecorder 音频，不丢回答；
+- 本机分享图：`/api/sessions/{id}/share-image`，PNG 写入 `data/shares/`，按钮文案改为“点击分享结果”；
+- 新 logo：原图归档、WebP/PNG/favicon/Windows ICO 全部重生成；
+- 面试设置默认显示、面试资料收进独立抽屉；
+- 复盘按钮/反馈/免责声明移到时长下方，证据移到评分/逐题之后；
+- 历史统计居中、返回按钮 44 高、表格出血；
+- 评分提示禁止评价/建议删除填充词。
+
+**验证**
+
+- full tests green；ASR backend 40/40；
+- start audit v8：3 档 0 fail / 0 warn；
+- 安装包重建，服务 smoke health=True；
+- DeepSeek ASR 恢复端点用本机真实音频调用成功（0.000621 元/5.736 秒）。
+
+**阻塞**
+
+- 反馈通道仍未定：需要 163 SMTP 授权码或 webhook URL；没有它公开版无法形成远端反馈闭环。
+- Q3 真实长回答恢复尚未人工复测；DeepSeek ASR 仅做恢复，不是全量实时替换。
