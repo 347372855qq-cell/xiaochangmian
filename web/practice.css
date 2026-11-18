@@ -603,3 +603,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 #screen-history .history-hero h1{font-size:46px}
 @media(max-width:900px){#screen-history .history-hero h1{font-size:34px}}
 #screen-history .row-score,#screen-history .spark-val{font-size:20px}
+
+.yf-nav a.yf-nav-btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.yf-nav{gap:var(--yf-sp-1)}
