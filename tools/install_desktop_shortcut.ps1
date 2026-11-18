@@ -2,7 +2,7 @@
 # Run from anywhere: powershell -ExecutionPolicy Bypass -File tools\install_desktop_shortcut.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$launcher = Join-Path $root "启动小场面.bat"
+$launcher = Join-Path $root "启动小场面.vbs"
 $sourceIcon = Join-Path $root "web\youpu-app-icon.ico"
 if (-not (Test-Path $launcher)) { throw "找不到启动脚本：$launcher" }
 if (-not (Test-Path $sourceIcon)) { throw "找不到图标：$sourceIcon（先运行 python tools\build_brand_assets.py）" }
@@ -18,8 +18,8 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $shortcutPath = Join-Path $desktop "小场面.lnk"
 $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut($shortcutPath)
-$sc.TargetPath = "$env:SystemRoot\System32\cmd.exe"
-$sc.Arguments = '/c ""' + $launcher + '""'
+$sc.TargetPath = "$env:SystemRoot\System32\wscript.exe"
+$sc.Arguments = '"' + $launcher + '"'
 $sc.WorkingDirectory = $root
 $sc.IconLocation = "$localIcon,0"
 $sc.WindowStyle = 7
