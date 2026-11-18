@@ -1,0 +1,334 @@
+{
+  "url": "http://127.0.0.1:8765/#preview-call",
+  "at": "2026-11-18T10:06:19.124Z",
+  "viewports": {
+    "390": {
+      "fail": 12,
+      "warn": 0,
+      "sizes": "9px×2 10px×4 12px×6 13px×4 16px×3 26px×1",
+      "textNodes": 20,
+      "docH": 844,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "cp",
+          "text": "开场"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "cp on",
+          "text": "项目"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "cp",
+          "text": "追问"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "cp",
+          "text": "收尾"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "who",
+          "text": "面试官"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "who",
+          "text": "我"
+        },
+        {
+          "level": "fail",
+          "code": "HIT",
+          "msg": "可点区域小于 44×44",
+          "value": "42×38",
+          "el": "sound-toggle",
+          "text": "音效"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "开场"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "追问"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "收尾"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "3.13:1",
+          "el": "who",
+          "text": "面试官"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "2.91:1",
+          "el": "pad-btn active",
+          "text": "字幕"
+        }
+      ],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s2-before-390.png"
+    },
+    "1280": {
+      "fail": 12,
+      "warn": 0,
+      "sizes": "9px×2 11px×4 12px×6 13px×4 16px×3 38px×1",
+      "textNodes": 20,
+      "docH": 800,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp",
+          "text": "开场"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp on",
+          "text": "项目"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp",
+          "text": "追问"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp",
+          "text": "收尾"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "who",
+          "text": "面试官"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "who",
+          "text": "我"
+        },
+        {
+          "level": "fail",
+          "code": "HIT",
+          "msg": "可点区域小于 44×44",
+          "value": "42×38",
+          "el": "sound-toggle",
+          "text": "音效"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "开场"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "追问"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "收尾"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "3.13:1",
+          "el": "who",
+          "text": "面试官"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "2.91:1",
+          "el": "pad-btn active",
+          "text": "字幕"
+        }
+      ],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s2-before-1280.png"
+    },
+    "1440": {
+      "fail": 12,
+      "warn": 0,
+      "sizes": "9px×2 11px×4 12px×6 13px×4 16px×3 38px×1",
+      "textNodes": 20,
+      "docH": 900,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp",
+          "text": "开场"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp on",
+          "text": "项目"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp",
+          "text": "追问"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "cp",
+          "text": "收尾"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "who",
+          "text": "面试官"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "who",
+          "text": "我"
+        },
+        {
+          "level": "fail",
+          "code": "HIT",
+          "msg": "可点区域小于 44×44",
+          "value": "42×38",
+          "el": "sound-toggle",
+          "text": "音效"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "开场"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "追问"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "4.08:1",
+          "el": "cp",
+          "text": "收尾"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "3.13:1",
+          "el": "who",
+          "text": "面试官"
+        },
+        {
+          "level": "fail",
+          "code": "CONTRAST",
+          "msg": "对比度不足（需 4.5:1）",
+          "value": "2.91:1",
+          "el": "pad-btn active",
+          "text": "字幕"
+        }
+      ],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s2-before-1440.png"
+    }
+  },
+  "summary": {
+    "fail": 36,
+    "warn": 0
+  }
+}

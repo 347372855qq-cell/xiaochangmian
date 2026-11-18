@@ -1123,14 +1123,25 @@
     if (!S.captions) return;
     const box = $("captions");
     const el = document.createElement("div");
-    el.className = "cap" + (who === "me" ? " me" : "");
+    el.className = "cap yf-cap" + (who === "me" ? " me" : "");
     const label = document.createElement("span");
-    label.className = "who";
+    label.className = "who yf-who";
     label.textContent = who === "me" ? "我" : "面试官";
     el.appendChild(label);
     el.appendChild(document.createTextNode(text));
     box.appendChild(el);
     while (box.children.length > 4) box.removeChild(box.firstChild);
+  }
+
+  // S2: the interruption is a first-class visual state, not an ASR status line.
+  function setCutState(on, autoHideMs) {
+    const box = $("call-cut");
+    if (!box) return;
+    box.hidden = !on;
+    if (S.cutTimer) { clearTimeout(S.cutTimer); S.cutTimer = null; }
+    if (on && autoHideMs) {
+      S.cutTimer = setTimeout(() => { box.hidden = true; S.cutTimer = null; }, autoHideMs);
+    }
   }
 
   function fmtClock(sec) {
@@ -3105,6 +3116,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           S.forceInterrupting = true;
           S.listening = false;
           stopListening();
+          setCutState(true);
           if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ type: "interrupt_ack", stopped: true }));
         }
         if (msg.text) {
@@ -3113,6 +3125,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             text: String(msg.text),
           };
           updateCallChrome();
+          if (msg.kind === "interrupt") setCutState(true, 4000);
+          else setCutState(false);
           S.questionTags = [];
           renderAnswerFeedback();
           loadQuestionFeedback();
@@ -3534,23 +3548,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function scoreRowHtml(report) {
     const score = intOrNull(report.score);
     const band = report.score_band && typeof report.score_band === "object" ? report.score_band : null;
-    const stamp = band && band.label ? `<div class="band-stamp">${escapeHtml(band.label)}</div>` : "";
-    return `<div class="score-row">
-      <div class="score-big" id="report-score" data-score="${score === null ? 0 : score}">0</div>
-      <div class="score-side">${stamp}${referenceLineHtml(report)}<div class="score-note">${escapeHtml(report.disclaimer || "结果仅作参考。")}</div></div>
+    const stamp = band && band.label ? `<div class="band-stamp yf-band">${escapeHtml(band.label)}</div>` : "";
+    return `<div class="score-row yf-score">
+      <div class="score-big yf-score-big" id="report-score" data-score="${score === null ? 0 : score}">0</div>
+      <div class="score-side yf-score-side">${stamp}${referenceLineHtml(report)}<div class="score-note yf-score-note">${escapeHtml(report.disclaimer || "结果仅作参考。")}</div></div>
     </div>`;
   }
 
   function blockRowsHtml(report) {
     const blocks = (report.blocks || []).filter((b) => b && typeof b === "object");
     if (!blocks.length) return "";
-    return `<div class="dim-list block-list">${blocks.map((b) => {
+    return `<div class="dim-list block-list yf-dim-list">${blocks.map((b) => {
       const score = intOrNull(b.score);
-      return `<div class="dim-row block-row" data-block-key="${escapeHtml(b.key || "")}">
-        <span class="nm">${escapeHtml(b.name || b.key || "")}</span>
-        <div class="eq-bar"><i style="width:${score === null ? 0 : clampScore(score)}%"></i></div>
-        <span class="sc">${score === null ? "—" : score}</span>
-        ${b.one_liner ? `<div class="dim-comment">${escapeHtml(b.one_liner)}</div>` : ""}
+      return `<div class="dim-row block-row yf-dim" data-block-key="${escapeHtml(b.key || "")}">
+        <span class="nm yf-dim-name">${escapeHtml(b.name || b.key || "")}</span>
+        <div class="eq-bar yf-dim-track"><i style="width:${score === null ? 0 : clampScore(score)}%"></i></div>
+        <span class="sc yf-dim-score">${score === null ? "—" : score}</span>
+        ${b.one_liner ? `<div class="dim-comment yf-dim-note">${escapeHtml(b.one_liner)}</div>` : ""}
       </div>`;
     }).join("")}</div>`;
   }
@@ -3559,13 +3573,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const focus = report.next_focus && typeof report.next_focus === "object" ? report.next_focus : null;
     if (!focus || (!focus.title && !focus.drill)) return "";
     const evidence = Array.isArray(focus.evidence) ? focus.evidence.filter(Boolean).slice(0, 3) : [];
-    return `<div class="next-action">
-      <div class="advice-label">下一场只练一件事</div>
+    return `<div class="next-action yf-next">
+      <div class="advice-label yf-next-k">下一场只练一件事</div>
       ${focus.title ? `<h3>${escapeHtml(focus.title)}</h3>` : ""}
       ${focus.why ? `<p>${escapeHtml(focus.why)}</p>` : ""}
-      ${focus.drill ? `<p class="next-drill">${escapeHtml(focus.drill)}</p>` : ""}
-      ${evidence.length ? `<div class="next-evidence">${evidence.map((e) => `<span>${escapeHtml(e)}</span>`).join("")}</div>` : ""}
-      <div class="next-action-foot"><button class="paper-btn" id="btn-practice-focus" type="button">就练这一句</button></div>
+      ${focus.drill ? `<p class="next-drill yf-next-drill">${escapeHtml(focus.drill)}</p>` : ""}
+      ${evidence.length ? `<div class="next-evidence yf-next-ev">${evidence.map((e) => `<span>${escapeHtml(e)}</span>`).join("")}</div>` : ""}
+      <div class="next-action-foot"><button class="paper-btn yf-next-btn" id="btn-practice-focus" type="button">就练这一句</button></div>
     </div>`;
   }
 
@@ -3585,23 +3599,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const later = c.later && typeof c.later === "object" ? c.later : {};
       return `<p class="fact-row">${escapeHtml(c.topic || "说法")}：Q${first.question != null ? escapeHtml(first.question) : "?"} 说 ${escapeHtml(first.text || "—")}，Q${later.question != null ? escapeHtml(later.question) : "?"} 说 ${escapeHtml(later.text || "—")}</p>`;
     }).join("");
-    return `<div class="sheet-section fact-section"><h4>事实一致性</h4>
-      <div class="fact-head"><span class="diag-badge" data-kind="fact" data-value="${escapeHtml(fact.status)}"><b>事实</b>${escapeHtml(label)}</span></div>${rows}</div>`;
+    return `<div class="sheet-section fact-section yf-evidence yf-fact"><h4>事实一致性</h4>
+      <div class="fact-head"><span class="diag-badge yf-badge" data-kind="fact" data-value="${escapeHtml(fact.status)}"><b>事实</b>${escapeHtml(label)}</span></div>${rows}</div>`;
   }
 
   function expressionSectionHtml(report) {
     if (!report.expression) return "";
     const text = exprText(report.expression);
     if (!text) return "";
-    return `<div class="sheet-section"><h4>表达数据 · 仅参考</h4><div class="qa-item"><div class="a">${escapeHtml(text)}</div><div class="meta">声音数据仅作参考，不计分。</div></div></div>`;
+    return `<div class="sheet-section yf-evidence"><h4>表达数据 · 仅参考</h4><div class="qa-item yf-ev-item"><div class="a">${escapeHtml(text)}</div><div class="meta">声音数据仅作参考，不计分。</div></div></div>`;
   }
 
   function evidenceSectionsHtml(report) {
     const out = [];
     const events = (report.events || []).filter((e) => e && typeof e === "object").map((e) => `<p>${evLabel(e.kind)}${e.detail ? " · " + escapeHtml(e.detail) : ""}</p>`).join("");
-    if (events) out.push(`<div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${events}</div></div></div>`);
+    if (events) out.push(`<div class="sheet-section yf-evidence"><h4>事件</h4><div class="qa-item yf-ev-item"><div class="a">${events}</div></div></div>`);
     const transcript = (report.transcript || []).filter((t) => t && typeof t === "object").map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("");
-    if (transcript) out.push(`<div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${transcript}</div></div>`);
+    if (transcript) out.push(`<div class="sheet-section yf-evidence"><h4>逐字稿</h4><div class="transcript yf-transcript">${transcript}</div></div>`);
     const expression = expressionSectionHtml(report);
     if (expression) out.push(expression);
     return out.join("");
@@ -3686,27 +3700,27 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const attempts = (question.attempts || []).filter((a) => a && typeof a === "object");
     const anchor = question.anchor && typeof question.anchor === "object" ? question.anchor : null;
     const missing = Array.isArray(rel.missing) ? rel.missing.filter(Boolean) : [];
-    const ask = rel.what_asked ? `<span class="ask-k">问</span>${escapeHtml(rel.what_asked)}` : "";
-    const answered = rel.what_answered ? `<span class="ask-k">答</span>${escapeHtml(rel.what_answered)}` : "";
+    const ask = rel.what_asked ? `<span class="ask-k yf-ask-k">问</span>${escapeHtml(rel.what_asked)}` : "";
+    const answered = rel.what_answered ? `<span class="ask-k yf-ask-k">答</span>${escapeHtml(rel.what_answered)}` : "";
     const timeBits = [];
     const seconds = numOrNull(question.duration_s);
     const budget = numOrNull(question.time_budget_s);
     if (seconds !== null) timeBits.push(`作答 ${Math.round(seconds)} 秒`);
     if (budget !== null) timeBits.push(`建议 ${Math.round(budget)} 秒`);
     if (question.timed_out) timeBits.push("到 90 秒被收尾");
-    return `<div class="diag-card" data-index="${escapeHtml(index)}">
-      <div class="diag-head">
-        <span class="diag-qno">Q${escapeHtml(index)}</span>
-        <div class="diag-q">${escapeHtml(question.question || "")}</div>
-        <span class="diag-score">${score === null ? "—" : score}</span>
+    return `<div class="diag-card yf-qcard" data-index="${escapeHtml(index)}">
+      <div class="diag-head yf-qhead">
+        <span class="diag-qno yf-qno">Q${escapeHtml(index)}</span>
+        <div class="diag-q yf-qtext">${escapeHtml(question.question || "")}</div>
+        <span class="diag-score yf-qscore">${score === null ? "—" : score}</span>
       </div>
-      ${timeBits.length ? `<div class="diag-meta">${timeBits.join(" · ")}</div>` : ""}
-      ${badges.length ? `<div class="diag-badges">${badgesHtml(badges)}</div>` : ""}
-      ${ask || answered ? `<div class="diag-ask">${ask}${answered}</div>` : ""}
-      ${attempts.length ? `<div class="attempt-grid">${attempts.map(attemptHtml).join("")}</div>` : '<p class="fine">这题没有作答记录。</p>'}
-      ${anchor && anchor.text ? `<div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(anchor.text)}</p>${anchorChips(anchor)}</div>` : ""}
-      ${missing.length ? `<div class="missing-points"><b>缺：</b>${missing.map((m) => escapeHtml(m)).join("、")}</div>` : ""}
-      ${question.advice ? `<div class="diag-advice">${escapeHtml(question.advice)}</div>` : ""}
+      ${timeBits.length ? `<div class="diag-meta yf-qmeta">${timeBits.join(" · ")}</div>` : ""}
+      ${badges.length ? `<div class="diag-badges yf-qbadges">${badgesHtml(badges)}</div>` : ""}
+      ${ask || answered ? `<div class="diag-ask yf-qask">${ask}${answered}</div>` : ""}
+      ${attempts.length ? `<div class="attempt-grid yf-attempts">${attempts.map(attemptHtml).join("")}</div>` : '<p class="fine">这题没有作答记录。</p>'}
+      ${anchor && anchor.text ? `<div class="better-answer yf-better"><div class="ba-label">更好的答法</div><p>${escapeHtml(anchor.text)}</p>${anchorChips(anchor)}</div>` : ""}
+      ${missing.length ? `<div class="missing-points yf-missing"><b>缺：</b>${missing.map((m) => escapeHtml(m)).join("、")}</div>` : ""}
+      ${question.advice ? `<div class="diag-advice yf-qadvice">${escapeHtml(question.advice)}</div>` : ""}
     </div>`;
   }
 
@@ -3748,29 +3762,34 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
   }
 
+  function questionCardHtml(question, pos, report) {
+    return `<div class="yf-qwrap">${questionHtml(question, pos, report)}</div>`;
+  }
+
   function renderReportV2(report, session, date) {
     const body = reportHost();
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
     const blockRows = blockRowsHtml(report);
     const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
+    const evidence = `${factSectionHtml(report)}${evidenceSectionsHtml(report)}`;
     body.innerHTML = `
-      <div class="report-sheet report-v2">
+      <div class="report-sheet report-v2 yf-report">
         ${sheetTopHtml(date)}
-        <div class="sheet-title-row">
-          <div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub(report, session))}</div></div>
+        <div class="sheet-title-row yf-report-head">
+          <div><h2 class="sheet-title yf-report-title">面试复盘</h2><div class="sheet-sub yf-report-sub">${escapeHtml(reportSub(report, session))}</div></div>
           ${reportActionsHtml()}
         </div>
         ${nextActionHtml(report)}
-        <div class="sheet-rule"></div>
+        ${evidence ? `<section class="yf-report-section" aria-label="证据">${evidence}</section>` : ""}
+        <div class="sheet-rule yf-rule"></div>
         ${scoreRowHtml(report)}
         ${blockRows || '<p class="fine">这场没有可显示的分块分数。</p>'}
-        ${questions.length ? `<div class="sheet-section diag-section"><h4>逐题诊断</h4>${questions.map((q, i) => questionHtml(q, i, report)).join("")}</div>` : ""}
-        ${factSectionHtml(report)}
-        ${evidenceSectionsHtml(report)}
-        ${warnings.length ? `<div class="sheet-section"><h4>提醒</h4>${warnings.map((w) => `<p class="fine">${escapeHtml(w.message)}</p>`).join("")}</div>` : ""}
+        ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4><div class="yf-diag-section">${questions.map((q, i) => questionHtml(q, i, report)).join("")}</div></div>` : ""}
+        ${warnings.length ? `<div class="sheet-section yf-warnings"><h4>提醒</h4>${warnings.map((w) => `<p class="fine">${escapeHtml(w.message)}</p>`).join("")}</div>` : ""}
         ${sheetFootHtml(date)}
       </div>`;
     animateScore($("report-score"));
+    addShareButton();
     bindReportActions(report);
     refreshFocus().catch(() => {});
     refreshStartTrend().catch(() => {});

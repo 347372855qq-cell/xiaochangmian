@@ -197,7 +197,7 @@
         </div>
       </header>
 
-      <div class="call-progress" id="call-progress" aria-label="面试进度">
+      <div class="call-progress yf-progress" id="call-progress" aria-label="面试进度">
         <span class="cp on" data-cp="0">开场</span>
         <span class="cp" data-cp="1">项目</span>
         <span class="cp" data-cp="2">追问</span>
@@ -205,8 +205,8 @@
         <span class="call-qnum" id="call-qnum">第 1 题</span>
       </div>
 
-      <div class="call-stage">
-        <main class="call-main">
+      <div class="call-stage yf-call-stage">
+        <main class="call-main yf-call-main">
           <div class="avatar-wrap">
             <div class="avatar-ring" id="avatar-ring"></div>
             <div class="avatar">面</div>
@@ -214,6 +214,9 @@
           <div class="call-name">面试官</div>
           <div class="call-sub" id="call-sub"></div>
           <div class="call-question" id="call-question" aria-live="polite"></div>
+          <div class="yf-cut" id="call-cut" role="status" aria-live="assertive" hidden>
+            <b>被打断了</b><span>面试官接过了话头，先听他说完。你说过的部分已经记下。</span>
+          </div>
           <div class="asr-state" id="asr-status" role="status" aria-live="polite" hidden>
             <span class="asr-dot" aria-hidden="true"></span>
             <span id="asr-status-text"></span>
@@ -221,10 +224,10 @@
           <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </main>
 
-        <div class="captions" id="captions" aria-live="polite"></div>
+        <div class="captions yf-captions" id="captions" aria-live="polite"></div>
       </div>
 
-      <div class="answer-feedback" id="answer-feedback" hidden>
+      <div class="answer-feedback yf-feedback" id="answer-feedback" hidden>
         <span class="answer-feedback-label">这题怎么样？</span>
         <button class="fb-tag" type="button" data-tag="realistic">真实</button>
         <button class="fb-tag" type="button" data-tag="generic">太泛</button>
@@ -234,7 +237,7 @@
 
       <div class="call-focus" id="call-focus" hidden><span>本场只练</span><b id="call-focus-text"></b></div>
 
-      <div class="call-bar">
+      <div class="call-bar yf-call-bar">
         <button class="pad-btn primary" id="btn-finish" type="button" disabled>说完了</button>
         <button class="pad-btn" id="btn-mute" type="button">静音</button>
         <button class="pad-btn" id="btn-captions" type="button">字幕</button>
@@ -245,18 +248,22 @@
 
   <!-- ================= ENDED ================= -->
   <section id="screen-ended" class="screen">
-    <div class="ended-shell ended-split">
-      <aside class="tape-card ended-left">
-        <div class="tape-card-head">面试结束</div>
-        <h2>本轮结束，面试辛苦了。</h2>
-        <p id="ended-meta"></p>
-        <div class="ended-actions">
-          <button class="primary-btn" id="btn-again" type="button">再练一场</button>
+    <div class="ended-shell ended-split yf-ended">
+      <aside class="tape-card ended-left yf-ended-head">
+        <div class="yf-ended-top">
+          <div class="yf-ended-copy">
+            <div class="yf-ended-k">面试结束</div>
+            <h2>本轮结束，面试辛苦了。</h2>
+            <p id="ended-meta"></p>
+          </div>
+          <div class="yf-ended-actions">
+            <button class="primary-btn" id="btn-again" type="button">再练一场</button>
+            <a class="yf-ended-feedback" id="ended-feedback-link" href="/feedback.html?from=ended">反馈问题或建议</a>
+          </div>
         </div>
-        <p class="ended-feedback"><a id="ended-feedback-link" href="/feedback.html?from=ended">反馈问题或建议</a></p>
-        <div class="tape-card-foot">结果仅作参考</div>
+        <div class="yf-ended-foot"><div class="tape-card-foot">结果仅作参考</div></div>
       </aside>
-      <section class="ended-report-panel" aria-label="面试复盘">
+      <section class="ended-report-panel yf-report-panel" aria-label="面试复盘">
         <div class="ended-report-head">
           <span>面试复盘</span>
           <span id="ended-report-status">正在整理这场面试…</span>
@@ -310,7 +317,7 @@
     <div class="drawer-body"><ul class="bank-list" id="bank-list"></ul></div>
   </aside>
 
-  <aside class="drawer report" id="drawer-report" aria-label="面试复盘">
+  <aside class="drawer report yf-report-drawer" id="drawer-report" aria-label="面试复盘">
     <div class="drawer-head"><h3>面试复盘</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body" id="report-body"></div>
   </aside>

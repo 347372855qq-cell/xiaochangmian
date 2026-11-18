@@ -1,0 +1,1009 @@
+{
+  "url": "http://127.0.0.1:8765/#preview-report",
+  "at": "2026-11-18T10:06:35.912Z",
+  "viewports": {
+    "390": {
+      "fail": 120,
+      "warn": 10,
+      "sizes": "8.5px×29 9px×21 9.5px×1 10px×1 10.5px×17 11px×9 11.5px×19 12px×14 12.5px×5 13px×2 14px×4 16px×1 17px×4 20px×3 22px×1 23px×3 25px×1 26px×1 58px×1",
+      "textNodes": 137,
+      "docH": 844,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "SPAN",
+          "text": "小场面 · 面试复盘"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "SPAN",
+          "text": "2026/11/18"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "sheet-sub",
+          "text": "3 个问题 · 4 次回答 · 14 分钟 · 规则估算"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "advice-label",
+          "text": "下一场只练一件事"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "next-drill",
+          "text": "练 3 题：每题第一句必须是「我认为……因为……」，说完"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "SPAN",
+          "text": "Q2"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "SPAN",
+          "text": "Q3"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "band-stamp",
+          "text": "需重练"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9.5px",
+          "el": "ref-line pass-line",
+          "text": "训练线 74 · 个人中位 61 · 本场较基线 +2"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "score-note",
+          "text": "训练辅助，不构成录用判断。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "3 题里 1 题答偏、1 题漏线索。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "结论出现得偏晚，有 1 题先讲过程。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "被打断后有一次没拉回结论。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "diag-qno",
+          "text": "Q1"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "diag-meta",
+          "text": "作答 96 秒 · 建议 75 秒"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "切题答到点上"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "切题"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "第一句答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "第一句"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "时长96 秒 · 超预算"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "时长"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "事实与前面矛盾"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "事实"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "diag-ask",
+          "text": "问会员增长 / 转化率答三年 SaaS 产品，负责会员增"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ask-k",
+          "text": "问"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ask-k",
+          "text": "答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "attempt-label",
+          "text": "首答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "attempt-text",
+          "text": "我做过三年 SaaS 产品，主要负责会员增长，把转化率从"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "attempt-notes",
+          "text": "超过建议时长"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ba-label",
+          "text": "更好的答法"
+        }
+      ],
+      "warns": [
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "25px",
+          "el": "sheet-title",
+          "text": "面试复盘"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "64"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "52"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "70"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "打断"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "追问"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "压力测试"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "结束"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "a",
+          "text": "表达数据：语速 246 字/分 · 长停顿 1.8 次/"
+        },
+        {
+          "level": "warn",
+          "code": "FS_COUNT",
+          "msg": "同一屏字号种类过多",
+          "value": "19 种",
+          "el": "",
+          "text": ""
+        }
+      ],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s3-drawer-before-390.png"
+    },
+    "1280": {
+      "fail": 121,
+      "warn": 10,
+      "sizes": "8.5px×29 9px×21 9.5px×1 10px×1 10.5px×17 11px×9 11.5px×19 12px×14 12.5px×5 13px×2 14px×4 16px×1 17px×4 20px×3 22px×1 23px×3 26px×1 30px×1 72px×1",
+      "textNodes": 137,
+      "docH": 804,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "SPAN",
+          "text": "小场面 · 面试复盘"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "SPAN",
+          "text": "2026/11/18"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "sheet-sub",
+          "text": "3 个问题 · 4 次回答 · 14 分钟 · 规则估算"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "advice-label",
+          "text": "下一场只练一件事"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "next-drill",
+          "text": "练 3 题：每题第一句必须是「我认为……因为……」，说完"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "SPAN",
+          "text": "Q2"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "SPAN",
+          "text": "Q3"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "band-stamp",
+          "text": "需重练"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9.5px",
+          "el": "ref-line pass-line",
+          "text": "训练线 74 · 个人中位 61 · 本场较基线 +2"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "score-note",
+          "text": "训练辅助，不构成录用判断。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "3 题里 1 题答偏、1 题漏线索。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "结论出现得偏晚，有 1 题先讲过程。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "被打断后有一次没拉回结论。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "diag-qno",
+          "text": "Q1"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "diag-meta",
+          "text": "作答 96 秒 · 建议 75 秒"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "切题答到点上"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "切题"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "第一句答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "第一句"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "时长96 秒 · 超预算"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "时长"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "事实与前面矛盾"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "事实"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "diag-ask",
+          "text": "问会员增长 / 转化率答三年 SaaS 产品，负责会员增"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ask-k",
+          "text": "问"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ask-k",
+          "text": "答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "attempt-label",
+          "text": "首答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "attempt-text",
+          "text": "我做过三年 SaaS 产品，主要负责会员增长，把转化率从"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "attempt-notes",
+          "text": "超过建议时长"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ba-label",
+          "text": "更好的答法"
+        }
+      ],
+      "warns": [
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "30px",
+          "el": "sheet-title",
+          "text": "面试复盘"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "64"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "52"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "70"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "打断"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "追问"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "压力测试"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "结束"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "a",
+          "text": "表达数据：语速 246 字/分 · 长停顿 1.8 次/"
+        },
+        {
+          "level": "warn",
+          "code": "FS_COUNT",
+          "msg": "同一屏字号种类过多",
+          "value": "19 种",
+          "el": "",
+          "text": ""
+        }
+      ],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s3-drawer-before-1280.png"
+    },
+    "1440": {
+      "fail": 121,
+      "warn": 10,
+      "sizes": "8.5px×29 9px×21 9.5px×1 10px×1 10.5px×17 11px×9 11.5px×19 12px×14 12.5px×5 13px×2 14px×4 16px×1 17px×4 20px×3 22px×1 23px×3 26px×1 30px×1 72px×1",
+      "textNodes": 137,
+      "docH": 904,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "SPAN",
+          "text": "小场面 · 面试复盘"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "SPAN",
+          "text": "2026/11/18"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "sheet-sub",
+          "text": "3 个问题 · 4 次回答 · 14 分钟 · 规则估算"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "advice-label",
+          "text": "下一场只练一件事"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "next-drill",
+          "text": "练 3 题：每题第一句必须是「我认为……因为……」，说完"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "SPAN",
+          "text": "Q2"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9px",
+          "el": "SPAN",
+          "text": "Q3"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "band-stamp",
+          "text": "需重练"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "9.5px",
+          "el": "ref-line pass-line",
+          "text": "训练线 74 · 个人中位 61 · 本场较基线 +2"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "score-note",
+          "text": "训练辅助，不构成录用判断。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "3 题里 1 题答偏、1 题漏线索。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "结论出现得偏晚，有 1 题先讲过程。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "dim-comment",
+          "text": "被打断后有一次没拉回结论。"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "diag-qno",
+          "text": "Q1"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "diag-meta",
+          "text": "作答 96 秒 · 建议 75 秒"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "切题答到点上"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "切题"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "第一句答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "第一句"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "时长96 秒 · 超预算"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "时长"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10.5px",
+          "el": "diag-badge",
+          "text": "事实与前面矛盾"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "B",
+          "text": "事实"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "diag-ask",
+          "text": "问会员增长 / 转化率答三年 SaaS 产品，负责会员增"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ask-k",
+          "text": "问"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ask-k",
+          "text": "答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "attempt-label",
+          "text": "首答"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11.5px",
+          "el": "attempt-text",
+          "text": "我做过三年 SaaS 产品，主要负责会员增长，把转化率从"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "attempt-notes",
+          "text": "超过建议时长"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "8.5px",
+          "el": "ba-label",
+          "text": "更好的答法"
+        }
+      ],
+      "warns": [
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "30px",
+          "el": "sheet-title",
+          "text": "面试复盘"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "64"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "52"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "23px",
+          "el": "diag-score",
+          "text": "70"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "打断"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "追问"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "压力测试"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "P",
+          "text": "结束"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "12.5px",
+          "el": "a",
+          "text": "表达数据：语速 246 字/分 · 长停顿 1.8 次/"
+        },
+        {
+          "level": "warn",
+          "code": "FS_COUNT",
+          "msg": "同一屏字号种类过多",
+          "value": "19 种",
+          "el": "",
+          "text": ""
+        }
+      ],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s3-drawer-before-1440.png"
+    }
+  },
+  "summary": {
+    "fail": 362,
+    "warn": 30
+  }
+}

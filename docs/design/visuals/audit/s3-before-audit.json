@@ -1,0 +1,201 @@
+{
+  "url": "http://127.0.0.1:8765/#preview-report",
+  "at": "2026-11-18T10:06:26.583Z",
+  "viewports": {
+    "390": {
+      "fail": 4,
+      "warn": 2,
+      "sizes": "10px×1 11px×2 12px×2 13px×2 15px×1 25px×1",
+      "textNodes": 9,
+      "docH": 844,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "tape-card-head",
+          "text": "面试结束"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "A",
+          "text": "反馈问题或建议"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "tape-card-foot",
+          "text": "结果仅作参考"
+        },
+        {
+          "level": "fail",
+          "code": "HIT",
+          "msg": "可点区域小于 44×44",
+          "value": "74×12",
+          "el": "A",
+          "text": "反馈问题或建议"
+        }
+      ],
+      "warns": [
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "25px",
+          "el": "H2",
+          "text": "本轮结束，面试辛苦了。"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "15px",
+          "el": "primary-btn",
+          "text": "再练一场"
+        }
+      ],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s3-before-390.png"
+    },
+    "1280": {
+      "fail": 4,
+      "warn": 2,
+      "sizes": "10px×1 11px×2 12px×2 13px×2 15px×1 25px×1",
+      "textNodes": 9,
+      "docH": 804,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "tape-card-head",
+          "text": "面试结束"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "A",
+          "text": "反馈问题或建议"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "tape-card-foot",
+          "text": "结果仅作参考"
+        },
+        {
+          "level": "fail",
+          "code": "HIT",
+          "msg": "可点区域小于 44×44",
+          "value": "74×12",
+          "el": "A",
+          "text": "反馈问题或建议"
+        }
+      ],
+      "warns": [
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "25px",
+          "el": "H2",
+          "text": "本轮结束，面试辛苦了。"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "15px",
+          "el": "primary-btn",
+          "text": "再练一场"
+        }
+      ],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s3-before-1280.png"
+    },
+    "1440": {
+      "fail": 5,
+      "warn": 2,
+      "sizes": "10px×1 11px×2 12px×2 13px×2 15px×1 25px×1",
+      "textNodes": 9,
+      "docH": 904,
+      "overflowX": false,
+      "fails": [
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "tape-card-head",
+          "text": "面试结束"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "10px",
+          "el": "A",
+          "text": "反馈问题或建议"
+        },
+        {
+          "level": "fail",
+          "code": "FS_MIN",
+          "msg": "字号小于 12px",
+          "value": "11px",
+          "el": "tape-card-foot",
+          "text": "结果仅作参考"
+        },
+        {
+          "level": "fail",
+          "code": "HIT",
+          "msg": "可点区域小于 44×44",
+          "value": "74×12",
+          "el": "A",
+          "text": "反馈问题或建议"
+        },
+        {
+          "level": "fail",
+          "code": "EMPTY_COL",
+          "msg": "并列栏高度差过大（出现空洞）",
+          "value": "316/836",
+          "el": "ended-shell ended-split",
+          "text": "面试结束\n        本轮结束，面试辛苦了。\n   "
+        }
+      ],
+      "warns": [
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "25px",
+          "el": "H2",
+          "text": "本轮结束，面试辛苦了。"
+        },
+        {
+          "level": "warn",
+          "code": "FS_SCALE",
+          "msg": "字号不在五级表内",
+          "value": "15px",
+          "el": "primary-btn",
+          "text": "再练一场"
+        }
+      ],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\s3-before-1440.png"
+    }
+  },
+  "summary": {
+    "fail": 13,
+    "warn": 6
+  }
+}
