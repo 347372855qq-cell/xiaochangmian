@@ -31,6 +31,7 @@ Name: "default"; MessagesFile: "compiler:Default.isl"
 Source: "..\dist\小场面-server\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "scripts\启动小场面.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\启动小场面.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "scripts\start.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\停止小场面.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\web\youpu-app-icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 

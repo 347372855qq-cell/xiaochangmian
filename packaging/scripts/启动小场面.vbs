@@ -1,15 +1,14 @@
 ' 小场面 · no-console launcher
-' Runs the batch launcher in a hidden window so double-clicking the desktop
-' shortcut never flashes a black cmd window.
+' ASCII-only on purpose: Windows Script Host may mis-parse a UTF-8 script
+' containing CJK string literals. The actual Chinese launcher lives in start.bat.
 Option Explicit
-Dim fso, sh, root, batch, command
+Dim fso, sh, root, batch
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 root = fso.GetParentFolderName(WScript.ScriptFullName)
-batch = root & "\启动小场面.bat"
+batch = root & "\start.bat"
 If Not fso.FileExists(batch) Then
-  MsgBox "找不到启动脚本：" & batch, 16, "小场面"
+  MsgBox "Launcher not found: " & batch, 16, "XiaoChangMian"
   WScript.Quit 1
 End If
-command = "cmd.exe /c " & Chr(34) & batch & Chr(34)
-sh.Run command, 0, False
+sh.Run "cmd.exe /c " & Chr(34) & batch & Chr(34), 0, False
