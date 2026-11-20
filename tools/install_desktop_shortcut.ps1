@@ -2,7 +2,12 @@
 # Run from anywhere: powershell -ExecutionPolicy Bypass -File tools\install_desktop_shortcut.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$launcher = Join-Path $root "启动小场面.vbs"
+$candidates = @(
+  (Join-Path $env:LOCALAPPDATA "Programs\小场面\xiaochangmian-launcher.exe"),
+  "D:\小场面\xiaochangmian-launcher.exe"
+)
+$launcher = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $launcher) { throw "找不到小场面启动器；请重新运行最新安装包。" }
 $sourceIcon = Join-Path $root "web\youpu-app-icon.ico"
 if (-not (Test-Path $launcher)) { throw "找不到启动脚本：$launcher" }
 if (-not (Test-Path $sourceIcon)) { throw "找不到图标：$sourceIcon（先运行 python tools\build_brand_assets.py）" }
@@ -18,11 +23,11 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $shortcutPath = Join-Path $desktop "小场面.lnk"
 $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut($shortcutPath)
-$sc.TargetPath = "$env:SystemRoot\System32\wscript.exe"
-$sc.Arguments = '"' + $launcher + '"'
-$sc.WorkingDirectory = $root
+$sc.TargetPath = $launcher
+$sc.Arguments = ""
+$sc.WorkingDirectory = Split-Path -Parent $launcher
 $sc.IconLocation = "$localIcon,0"
-$sc.WindowStyle = 7
+$sc.WindowStyle = 1
 $sc.Description = "小场面 · 语音面试"
 $sc.Save()
 
