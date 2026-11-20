@@ -1623,3 +1623,35 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 **待验证**
 
 - 用户实际双击确认；干净安装后快捷方式仍使用新 VBS。
+
+### 2.58 启动链最终修复：根因是 BAT 的 LF 换行
+
+**用户反馈**
+
+- 新版快捷方式仍然双击无反应；已经连续三轮启动失败。
+
+**证据/判断**
+
+- 快捷方式已指向 VBS，`cscript` exit=0，但 `cmd /c start.bat` 实际报错：`'DATA"' is not recognized...`。
+- `start.bat` 是 **LF 换行、CRLF=0**；cmd 在这种文件上会把行解析错位，导致隐藏窗口里启动失败，用户看到“点一下闪退/无反应”。
+- 之前测试时服务已由别的进程占用，掩盖了“冷启动失败”。这是之前的验证缺陷。
+
+**落地**
+
+- 所有 BAT 统一转 CRLF，并加 `.gitattributes`（`*.bat eol=crlf`）；
+- 新增 native WinExe 启动器 `xiaochangmian-launcher.exe`：检查/启动 server、等待 health、打开 Edge app；失败弹窗给日志路径；无控制台；
+- 桌面/开始菜单快捷键直接指向 launcher，不再依赖 BAT/VBS；
+- 安装包加入 launcher，重打；当前安装目录已同步最新 server/web + launcher。
+
+**证据**
+
+- 冷启动（先杀 8765 服务）：快捷方式启动后 health=True、Edge 启动、无可见 cmd/wscript 窗口；
+- 安装态首页已返回最新资源（`面试模拟`、`当前目标`、修复后的 CSS）；
+- UI audit 3 档 0 fail / 0 warn；全量 10 套测试全绿；
+- 安装器静默安装尝试在当前宿主无 setup 进程/日志，未能验证，标为待办。
+
+**未完成**
+
+- 安装器在干净环境的下一次验证；
+- 用户实际双击确认；
+- Web3Forms 通道仍待 access key。

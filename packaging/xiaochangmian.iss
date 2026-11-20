@@ -5,7 +5,7 @@
 #define MyAppName "小场面"
 #define MyAppVersion "0.1.0"
 #define MyAppPublisher "小场面"
-#define MyAppExeName "启动小场面.vbs"
+#define MyAppExeName "xiaochangmian-launcher.exe"
 
 [Setup]
 AppId={{B2C0F3B4-7D1A-4F4E-9A4C-8A5A7A9F3A11}
@@ -34,11 +34,12 @@ Source: "scripts\启动小场面.vbs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\start.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\停止小场面.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\web\youpu-app-icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\xiaochangmian-launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\小场面"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\{#MyAppExeName}"""; WorkingDir: "{app}"; IconFilename: "{app}\youpu-app-icon.ico"
+Name: "{group}\小场面"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\youpu-app-icon.ico"
 Name: "{group}\停止小场面"; Filename: "{sys}\cmd.exe"; Parameters: "/c """"{app}\停止小场面.bat"""""; WorkingDir: "{app}"
-Name: "{autodesktop}\小场面"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\{#MyAppExeName}"""; WorkingDir: "{app}"; IconFilename: "{app}\youpu-app-icon.ico"
+Name: "{autodesktop}\小场面"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\youpu-app-icon.ico"
 
 [Run]
-Filename: "{sys}\wscript.exe"; Parameters: """{app}\{#MyAppExeName}"""; WorkingDir: "{app}"; Description: "启动小场面"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Description: "启动小场面"; Flags: nowait postinstall skipifsilent

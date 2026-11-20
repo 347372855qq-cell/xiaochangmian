@@ -1,0 +1,43 @@
+{
+  "url": "http://127.0.0.1:8765/",
+  "at": "2026-11-20T12:34:59.580Z",
+  "viewports": {
+    "390": {
+      "fail": 0,
+      "warn": 0,
+      "sizes": "12px×14 13px×23 14px×4 16px×3 17px×1 20px×2 34px×1",
+      "textNodes": 48,
+      "docH": 1706,
+      "overflowX": false,
+      "fails": [],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\release-final2-390.png"
+    },
+    "1280": {
+      "fail": 0,
+      "warn": 0,
+      "sizes": "12px×14 13px×24 14px×4 16px×3 17px×1 20px×2 46px×1",
+      "textNodes": 49,
+      "docH": 1545,
+      "overflowX": false,
+      "fails": [],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\release-final2-1280.png"
+    },
+    "1440": {
+      "fail": 0,
+      "warn": 0,
+      "sizes": "12px×14 13px×24 14px×4 16px×3 17px×1 20px×2 46px×1",
+      "textNodes": 49,
+      "docH": 1545,
+      "overflowX": false,
+      "fails": [],
+      "warns": [],
+      "screenshot": "C:\\Users\\Admin\\Documents\\deepseek-harness\\default-workspace\\mirror-interview\\docs\\design\\visuals\\audit\\release-final2-1440.png"
+    }
+  },
+  "summary": {
+    "fail": 0,
+    "warn": 0
+  }
+}
