@@ -332,7 +332,7 @@ def static_checks() -> None:
         all(phrase not in privacy_page for phrase in ("完全离线", "绝不外传", "绝对安全", "录音只在本机转写")),
         "privacy copy must stay local-first, not absolute",
     )
-    check("privacy/last-updated", "最后更新：2026-11-16" in privacy_page)
+    check("privacy/last-updated", "最后更新：2026-11-22" in privacy_page)
     check("brand/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in brand)
     check("share/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in share)
 

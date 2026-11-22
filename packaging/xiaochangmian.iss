@@ -33,6 +33,7 @@ Source: "scripts\启动小场面.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\start.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\停止小场面.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\web\youpu-app-icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\data\feedback_config.json"; DestDir: "{localappdata}\Youpu\data"; Flags: ignoreversion onlyifdoesntexist
 Source: "..\dist\xiaochangmian-launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

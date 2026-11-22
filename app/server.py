@@ -512,33 +512,50 @@ async def delete_bank(qid: int) -> dict[str, Any]:
 
 
 FEEDBACK_ENTRY_KINDS = {"bug", "idea", "content"}
-# Temporary mail relay. The desktop app never sends mail directly: the local
-# server forwards one feedback item to a stateless form relay, which emails the
-# destination. This keeps SMTP credentials out of the desktop app.
-FEEDBACK_RELAY_EMAIL = (os.environ.get("MIRROR_FEEDBACK_RELAY_EMAIL") or "yifanyangai@163.com").strip()
-FEEDBACK_RELAY_URL = "https://formsubmit.co/ajax/" + FEEDBACK_RELAY_EMAIL
+FEEDBACK_CONFIG_PATH = DATA_DIR / "feedback_config.json"
+WEB3FORMS_URL = "https://api.web3forms.com/submit"
+
+
+def _feedback_access_key() -> str:
+    """Read the public Web3Forms key from an env var or local config.
+
+    The key is public by design, but keeping it out of git/logs means it can
+    be rotated without rebuilding the source.
+    """
+    env_key = (os.environ.get("MIRROR_WEB3FORMS_KEY") or "").strip()
+    if env_key:
+        return env_key
+    try:
+        data = json.loads(FEEDBACK_CONFIG_PATH.read_text(encoding="utf-8-sig"))
+        return str(data.get("web3forms_access_key") or "").strip()
+    except (OSError, ValueError, TypeError):
+        return ""
+
+
+FEEDBACK_WEB3FORMS_KEY = _feedback_access_key()
 
 
 async def _relay_feedback(payload: dict[str, Any]) -> tuple[bool, str]:
-    """Best-effort email relay; feedback is already saved locally before this."""
+    """Best-effort Web3Forms relay; feedback is already saved locally first."""
     # Test harnesses run with MIRROR_TTS=off; never emit real email from tests.
     if os.environ.get("MIRROR_TTS") == "off":
         return False, "test_mode"
-    if not FEEDBACK_RELAY_EMAIL:
+    if not FEEDBACK_WEB3FORMS_KEY:
         return False, "relay_not_configured"
     body = {
-        "_subject": "小场面/有谱 · 用户反馈",
-        "_template": "table",
-        "type": payload.get("kind", ""),
-        "content": payload.get("text", ""),
-        "page": payload.get("page", ""),
-        "app_version": payload.get("app_version", ""),
+        "access_key": FEEDBACK_WEB3FORMS_KEY,
+        "subject": "小场面 · 用户反馈",
+        "from_name": "小场面",
+        "type": str(payload.get("kind", ""))[:20],
+        "content": str(payload.get("text", ""))[:1000],
+        "page": str(payload.get("page", ""))[:200],
+        "app_version": str(payload.get("app_version", ""))[:40],
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
-                FEEDBACK_RELAY_URL,
+                WEB3FORMS_URL,
                 json=body,
                 headers={"Accept": "application/json"},
             )
@@ -548,9 +565,8 @@ async def _relay_feedback(payload: dict[str, Any]) -> tuple[bool, str]:
             data = resp.json()
         except ValueError:
             data = {}
-        # FormSubmit returns {"success":"true",...} on success. The first
-        # submission only triggers the destination-address activation email.
-        return str(data.get("success", "")).lower() == "true", str(data.get("message", ""))[:160]
+        ok = data.get("success") is True or str(data.get("success", "")).lower() == "true"
+        return ok, str(data.get("message", ""))[:160]
     except Exception as exc:  # noqa: BLE001 - relay outage must not lose feedback
         logger.warning("feedback relay failed: %s", type(exc).__name__)
         return False, type(exc).__name__
@@ -598,16 +614,26 @@ async def post_feedback_entry(payload: dict[str, Any]) -> dict[str, Any]:
         str(payload.get("page") or "")[:200],
         str(payload.get("app_version") or "")[:40],
     )
-    delivered, detail = await _relay_feedback({"kind": kind, "text": text, **payload})
-    logger.info("feedback entry %s relayed=%s detail=%s", entry_id, delivered, detail)
+    # Web3Forms only allows browser-origin submissions for this free form.
+    # Keep the durable local entry; the feed page performs the direct send.
+    logger.info("feedback entry %s stored; client relay", entry_id)
     return {
         "ok": True,
         "id": entry_id,
-        "delivered": delivered,
-        # Never claim delivery if the relay is offline/pending activation.
-        "delivery": "sent" if delivered else "queued",
-        "detail": detail,
+        "delivered": False,
+        # Never claim delivery before the browser relay confirms it.
+        "delivery": "queued",
+        "detail": "client_relay",
         "summary": db.feedback_summary(),
+    }
+
+
+@app.get("/api/feedback/config")
+async def get_feedback_config() -> dict[str, Any]:
+    return {
+        "ok": bool(FEEDBACK_WEB3FORMS_KEY),
+        "provider": "web3forms",
+        "access_key": FEEDBACK_WEB3FORMS_KEY,
     }
 
 

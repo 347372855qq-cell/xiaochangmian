@@ -1721,3 +1721,32 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 安装器在干净环境的下一次验证；
 - 用户实际双击确认；
 - Web3Forms 通道仍待 access key。
+
+### 2.59 Web3Forms 反馈通道接通（2026-11-22）
+
+**触发**：用户完成 Web3Forms 表单并给出 public access key。
+
+**判断**
+
+- Web3Forms 禁止本机服务端代发（403：Use client side / Pro required），但允许正常浏览器 AJAX；
+- 反馈页应“本机先存、浏览器再直发”，不能假装服务端已发；
+- 不发送录音、逐字稿、JD、Key，只发用户主动填写的反馈字段。
+
+**落地**
+
+- key 存本机 `data/feedback_config.json`，不进 git、不写日志；
+- 新增 `/api/feedback/config`，反馈页直发 `https://api.web3forms.com/submit`；
+- 成功显示「已发送」；失败显示「已保存在本机，尚未发送」；
+- 隐私页改为 Web3Forms，日期更新。
+
+**证据**
+
+- 正常 Chrome 从反馈页实发：HTTP 200，`success:true`，页面显示「已发送，谢谢」；
+- 服务端代发 403 已记录，改为客户端后通过；
+- brand 245/245 复跑通过（前两次失败是隐私日期与 README 启动名 fixture，已同步更新）。
+
+**未完成**
+
+- 用户是否在邮箱收到测试反馈，待确认；
+- 干净安装时 key 文件随安装包写入，未做干净环境验证；
+- 失败后自动重试未实现，当前本机队列只保证不丢。

@@ -90,7 +90,7 @@ Done（完成）
 | PRD-002 | 顶部栏一致性、返回导航、模型设置重构、隐私文案 | **Done** |
 | PRD-003 | API Key 教程与首次使用路径 | **Done** |
 | PRD-004 | 用 Windows DPAPI 加密本机 API Key | **Implemented，待用户手测** |
-| PRD-005 | 反馈闭环（V2 提交优先） | **Implemented（本机队列）；邮件通道阻塞** |
+| PRD-005 | 反馈闭环（V2 提交优先） | **Implemented（本机队列 + Web3Forms 浏览器直发）** |
 | PRD-007 | 在线语音识别（恢复最初体验） | **Implemented，待用户手测** |
 | PRD-008 | 一场有记忆的面试 + 结束即复盘（合并 008/009） | **Implemented（P0 + 题库精简），待用户手测** |
 | PRD-009 | DeepSeek 语音增强实验（ASR/TTS） | **Stage 1 ASR Approved；Stage 2 TTS Canceled** |
@@ -99,4 +99,4 @@ Done（完成）
 | PRD-012 | 对话式面试官（DeepSeek Chat 实验） | **Canceled** |
 
 后续示例：API Key 教程、DPAPI、本地题目反馈、反馈服务器——每个都要单独 PRD，不合并成“大而全”的需求。
-| PRD-013 | 公开版 v0.9 与反馈闭环 | **Approved（反馈通道待二选一）** |
+| PRD-013 | 公开版 v0.9 与反馈闭环 | **In progress；Web3Forms 已接，待用户收件确认 + 干净安装验证** |

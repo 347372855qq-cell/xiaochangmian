@@ -65,6 +65,33 @@
     }
   }
 
+  async function relayWeb3Forms(entry) {
+    try {
+      const cfgResp = await fetch("/api/feedback/config");
+      const cfg = await cfgResp.json();
+      if (!cfgResp.ok || !cfg.ok || !cfg.access_key) return false;
+      const body = {
+        access_key: cfg.access_key,
+        subject: "小场面 · 用户反馈",
+        from_name: "小场面",
+        type: entry.kind,
+        content: entry.text,
+        page: entry.page || "feedback.html",
+        app_version: entry.app_version || "",
+        created_at: new Date().toISOString(),
+      };
+      const resp = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+      const result = await resp.json().catch(() => null);
+      return !!(resp.ok && result && (result.success === true || result.success === "true"));
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function save() {
     const text = $("fb-text").value.trim();
     const status = $("fb-status");
@@ -93,7 +120,14 @@
       if (data.delivered) {
         status.textContent = "已提交，谢谢";
       } else if (data.delivery === "queued") {
-        status.textContent = "已保存在本机，尚未发送";
+        status.textContent = "已保存在本机，正在发送…";
+        const sent = await relayWeb3Forms({
+          kind: $("fb-kind").value,
+          text,
+          page: "feedback.html",
+          app_version: "",
+        });
+        status.textContent = sent ? "已发送，谢谢" : "已保存在本机，尚未发送";
       } else {
         status.textContent = "已提交";
       }
