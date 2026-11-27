@@ -121,6 +121,7 @@
     micIntentionalStop: false,
     serviceDown: false,
     skipAnswerOnNextFinish: false,
+    ignoreRecognizedResults: false,
     // Continuous energy VAD; runs from mic acquisition so barge-in still works
     // while the interviewer speaks.
     vad: { speaking: false, since: 0, buf: null, noiseFloor: 0.006, peak: 0 },
@@ -360,6 +361,7 @@
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
+      if (S.asr.speech.ignoreRecognizedResults) return;
       let finalText = "";
       let interim = "";
       for (let i = event.resultIndex || 0; i < event.results.length; i++) {
@@ -408,6 +410,7 @@
       S.asr.speech.finalText = "";
       S.asr.speech.interimText = "";
       S.asr.onlineFailures = 0;
+      S.asr.speech.ignoreRecognizedResults = false;
       clearPartial();
     }
     if (S.asr.speech.active) return true;
@@ -2827,9 +2830,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.asr.transport === "online") stopOnlineRecognition(500);
   }
 
-  function skipAnswer() {
+  async function skipAnswer() {
+    // A late browser final can arrive while the user is clicking skip. Prefer
+    // that transcript over throwing the whole answer away.
+    await new Promise((r) => setTimeout(r, 1200));
+    const late = onlineTranscript();
+    if (late) {
+      S.skipAnswerOnNextFinish = false;
+      $("btn-finish").textContent = "说完了";
+      sendUtterance(late, null, null);
+      return;
+    }
     S.skipAnswerOnNextFinish = false;
     S.listening = false;
+    S.asr.speech.ignoreRecognizedResults = true;
     resetCapture();
     clearPartial();
     $("btn-finish").textContent = "说完了";
@@ -2881,7 +2895,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     clearCaptureTimers();
     const segmentToken = S.capture.token;
     const online = S.asr.transport === "online";
-    if (online) await stopOnlineRecognition();
+    if (online) {
+      await stopOnlineRecognition();
+      // SpeechRecognition may deliver its final result just after onend.
+      if (!onlineTranscript()) await new Promise((r) => setTimeout(r, 1200));
+    }
     const blob = await stopRecorder();
     const recoveryWav = (S.asr.transport === "online" && c && c.recoveryPcm && c.recoveryPcm.length)
       ? pcm16ToWavBlob(c.recoveryPcm) : null;
@@ -2915,7 +2933,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if ((recoveryWav || blob) && (!text || S.asr.onlineFailures > 0)) {
         try {
           setAsrStatus("在线字幕中断，正在用录音确认文字…", "warming");
-          text = await deepseekTranscribe(recoveryWav || blob);
+          const payloadBlob = recoveryWav || blob;
+          clientLog("ASR recovery payload", `type=${payloadBlob.type || "?"}; bytes=${payloadBlob.size || 0}; wav=${!!recoveryWav}; session=${S.sessionId || "-"}`);
+          text = await deepseekTranscribe(payloadBlob);
           if (text) {
             clientLog("Online ASR recovered by DeepSeek", `chars=${text.length}; session=${S.sessionId || "-"}`);
           }
@@ -2933,8 +2953,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           }
         }
       }
+      if (!text) {
+        // Give the browser recognizer one last chance before failing open.
+        await new Promise((r) => setTimeout(r, 1200));
+        text = onlineTranscript();
+      }
       setAsrStatus("");
       if (!text) {
+        S.asr.speech.ignoreRecognizedResults = true;
         resetCapture();
         clearPartial();
         flashAsrNotice("在线识别中断，录音也没能恢复。再点一次「跳过本题」继续，或再说一遍。", 8000);

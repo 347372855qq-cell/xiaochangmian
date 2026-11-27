@@ -922,6 +922,11 @@ async def deepseek_asr_recovery(request: Request) -> dict[str, Any]:
     data = await request.body()
     if not data or len(data) > 8 * 1024 * 1024:
         return JSONResponse({"ok": False, "message": "音频为空或超过 8MB"}, status_code=400)
+    logger.info(
+        "DeepSeek ASR request bytes=%s content_type=%s",
+        len(data),
+        request.headers.get("content-type", ""),
+    )
     try:
         result = await deepseek_asr.transcribe(data, api_key)
     except Exception as exc:  # noqa: BLE001
