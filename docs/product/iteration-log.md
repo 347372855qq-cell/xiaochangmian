@@ -1779,3 +1779,30 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 用户实际双击/双开手测；
 - 用户手动在浏览器开多页面仍不会拦截（超出本轮范围）；
 - 干净安装验证仍待。
+
+### 2.61 恢复用户岗位资料与历史记录（2026-11-27）
+
+**用户反馈**：之前填写的岗位信息丢失，希望恢复。
+
+**判断**
+
+- 客户端使用 `%LOCALAPPDATA%\Youpu\data`，开发服务使用仓库 `data/`；两套目录独立；
+- 仓库 `data/` 保留了 profile、settings 和 67 条历史；客户端目录只有空 DB。
+
+**落地**
+
+- 先完整备份客户端数据到 `%LOCALAPPDATA%\Youpu\data.before-restore-20261127`；
+- 恢复 `profile.json`、`settings.json`、`youpu.db`；保留反馈配置；
+- 重启客户端。
+
+**证据**
+
+- `/api/profile` 返回完整岗位/背景/JD；
+- `/api/settings` 显示 `has_key=true`、`key_decrypt_failed=false`；
+- `/api/sessions` 返回 67 条历史；
+- health=True，server 数 1。
+
+**未完成**
+
+- 用户需要刷新/重开页面确认显示；
+- 后续需要避免开发目录与客户端目录再次分叉。
