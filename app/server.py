@@ -894,20 +894,39 @@ async def tts_preview(voice: str = tts.DEFAULT_VOICE) -> dict[str, Any]:
         return {"ok": False, "message": str(exc)}
 
 
-@app.get("/api/sessions/{sid}/share-image")
-async def session_share_image(sid: int) -> dict[str, Any]:
-    """Render a local PNG share card. The file stays in the local data dir."""
+def _share_image(sid: int, options: dict[str, Any] | None = None) -> dict[str, Any]:
     detail = db.session_detail(sid)
     if not detail or not detail.get("report"):
-        return JSONResponse({"ok": False, "message": "没有可分享的复盘"}, status_code=404)
+        return {"ok": False, "message": "没有可分享的复盘"}
     out_dir = DATA_DIR / "shares"
     out = out_dir / f"share-{sid}.png"
     try:
-        share_image.render_share_image(detail["report"], detail.get("session") or {}, out)
+        share_image.render_share_image(
+            detail["report"], detail.get("session") or {}, out, options=options
+        )
     except Exception:
         logger.exception("share image render failed (session %s)", sid)
-        return JSONResponse({"ok": False, "message": "分享图生成失败"}, status_code=500)
+        return {"ok": False, "message": "分享图生成失败"}
     return {"ok": True, "url": f"/shares/{out.name}", "path": str(out)}
+
+
+@app.get("/api/sessions/{sid}/share-image")
+async def session_share_image(sid: int) -> dict[str, Any]:
+    """Default share image (backward compatible)."""
+    result = _share_image(sid)
+    if not result.get("ok"):
+        return JSONResponse(result, status_code=404 if "复盘" in str(result.get("message")) else 500)
+    return result
+
+
+@app.post("/api/sessions/{sid}/share-image")
+async def session_share_image_post(sid: int, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Render a share image with user-selected sections."""
+    options = payload if isinstance(payload, dict) else None
+    result = _share_image(sid, options)
+    if not result.get("ok"):
+        return JSONResponse(result, status_code=404 if "复盘" in str(result.get("message")) else 500)
+    return result
 
 
 @app.post("/api/asr/deepseek")

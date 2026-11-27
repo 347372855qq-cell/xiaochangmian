@@ -684,3 +684,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .settings-nav{display:flex;flex-wrap:wrap;gap:var(--yf-sp-2);padding-bottom:var(--yf-sp-4);margin-bottom:var(--yf-sp-4);border-bottom:1px solid var(--yf-line-soft)}
 .settings-nav .chip-btn{min-height:var(--yf-tap);font-family:var(--sans);font-size:var(--yf-fs-13);border-color:var(--yf-line);border-radius:var(--yf-full);padding:0 var(--yf-sp-3)}
 .settings-utility{display:flex;gap:var(--yf-sp-2);margin-top:var(--yf-sp-4);padding-top:var(--yf-sp-4);border-top:1px solid var(--yf-line-soft);flex-wrap:wrap}
+
+/* question-level feedback sits directly under the question */
+#screen-call .yf-call-main .yf-feedback{display:flex!important;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;max-width:none;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--yf-line-soft);background:transparent}
+#screen-call .yf-call-main .yf-feedback .answer-feedback-label{font-size:var(--yf-fs-12);color:var(--yf-muted)}
+#screen-call .yf-call-main .yf-feedback .fb-tag{min-height:36px;font-size:var(--yf-fs-12);padding:0 12px;background:var(--yf-paper-2);border:1px solid var(--yf-line-soft);color:var(--yf-muted)}
+#screen-call .yf-call-main .yf-feedback .fb-tag.on{background:var(--ink);border-color:var(--ink);color:var(--yf-paper)}
+.fb-other{flex-basis:100%;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin-top:2px}
+.fb-other[hidden]{display:none}
+.fb-other textarea{grid-column:1/-1;width:100%;min-height:64px;resize:vertical;border:1px solid var(--yf-line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:var(--yf-fs-13);padding:10px 12px}
+.fb-apply{display:flex;align-items:center;gap:6px;font-size:var(--yf-fs-12);color:var(--yf-muted)}
+.fb-apply input{width:16px;height:16px;accent-color:var(--yf-accent-ink)}
+.fb-save{min-height:36px;padding:0 14px;border:1px solid var(--yf-accent-ink);border-radius:999px;background:transparent;color:var(--yf-accent-ink);font:inherit;font-size:var(--yf-fs-12);cursor:pointer}
+@media(max-width:640px){#screen-call .yf-call-main .yf-feedback{gap:6px}.fb-other{grid-template-columns:1fr}}

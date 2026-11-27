@@ -1518,7 +1518,7 @@ async def test_barge_in_then_next_answer(browser: Browser) -> None:
     utts = user_utterances(snap)
     check(
         "ui/barge-in-answer-tags",
-        bool(played) and bool(feedback_visible) and tags == 4,
+        bool(played) and bool(feedback_visible) and tags == 5,
         f'played={bool(played)} visible={bool(feedback_visible)} tags={tags}',
     )
     check(

@@ -192,6 +192,7 @@ FEEDBACK_TAGS = {
     "generic": "太泛",
     "duplicate": "重复",
     "hard": "太难",
+    "other": "其他",
 }
 
 
@@ -232,6 +233,35 @@ def question_feedback_tags(session_id: int | None, question_index: int | None) -
             (session_id, question_index),
         ).fetchall()
         return [r["tag"] for r in rows]
+
+
+def recent_quality_context(limit: int = 6) -> str:
+    """Local-only context for the next plan.
+
+    Only tags and notes explicitly marked apply=1 are eligible; full transcripts
+    and raw answers are never included.
+    """
+    with connect() as c:
+        tag_rows = c.execute(
+            "SELECT tag, COUNT(*) AS n FROM question_feedback "
+            "WHERE tag IN ('generic','duplicate','hard','other') "
+            "GROUP BY tag ORDER BY n DESC LIMIT 4",
+        ).fetchall()
+        note_rows = c.execute(
+            "SELECT text FROM feedback_entries "
+            "WHERE kind='content' AND page LIKE 'question-feedback:%apply=1%' "
+            "ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    parts: list[str] = []
+    if tag_rows:
+        labels = {"generic": "太泛", "duplicate": "重复", "hard": "太难", "other": "其他"}
+        parts.append("最近负向题目标签：" + "；".join(f"{labels.get(r['tag'], r['tag'])}×{r['n']}" for r in tag_rows))
+    for row in note_rows:
+        text = str(row["text"] or "").strip()[:200]
+        if text:
+            parts.append("用户明确要求：" + text)
+    return "\n".join(parts)
 
 
 def add_feedback_entry(kind: str, text: str, page: str = "", app_version: str = "") -> int:

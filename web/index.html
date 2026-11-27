@@ -193,6 +193,19 @@
           <div class="call-name">面试官</div>
           <div class="call-sub" id="call-sub"></div>
           <div class="call-question" id="call-question" aria-live="polite"></div>
+      <div class="answer-feedback yf-feedback" id="answer-feedback" hidden>
+        <span class="answer-feedback-label">这题怎么样？</span>
+        <button class="fb-tag" type="button" data-tag="realistic">真实</button>
+        <button class="fb-tag" type="button" data-tag="generic">太泛</button>
+        <button class="fb-tag" type="button" data-tag="duplicate">重复</button>
+        <button class="fb-tag" type="button" data-tag="hard">太难</button>
+        <button class="fb-tag" type="button" data-tag="other" id="fb-other-btn">其他</button>
+        <div class="fb-other" id="fb-other" hidden>
+          <textarea id="fb-note" rows="2" maxlength="200" placeholder="想怎么改这道题？1–200 字，仅存本机"></textarea>
+          <label class="fb-apply"><input type="checkbox" id="fb-note-apply" /> 用于下一场出题</label>
+          <button class="fb-save" id="fb-note-save" type="button">保存要求</button>
+        </div>
+      </div>
           <div class="yf-cut" id="call-cut" role="status" aria-live="assertive" hidden>
             <b>被打断了</b><span>面试官接过了话头，先听他说完。你说过的部分已经记下。</span>
           </div>
@@ -206,13 +219,6 @@
         <div class="captions yf-captions" id="captions" aria-live="polite"></div>
       </div>
 
-      <div class="answer-feedback yf-feedback" id="answer-feedback" hidden>
-        <span class="answer-feedback-label">这题怎么样？</span>
-        <button class="fb-tag" type="button" data-tag="realistic">真实</button>
-        <button class="fb-tag" type="button" data-tag="generic">太泛</button>
-        <button class="fb-tag" type="button" data-tag="duplicate">重复</button>
-        <button class="fb-tag" type="button" data-tag="hard">太难</button>
-      </div>
 
       <div class="call-focus" id="call-focus" hidden><span>本场只练</span><b id="call-focus-text"></b></div>
 

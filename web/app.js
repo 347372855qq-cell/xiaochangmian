@@ -1114,6 +1114,8 @@
     box.querySelectorAll(".fb-tag").forEach((btn) => {
       btn.classList.toggle("on", S.questionTags.includes(btn.dataset.tag));
     });
+    const other = $("fb-other");
+    if (other) other.hidden = !S.questionTags.includes("other");
   }
 
   async function loadQuestionFeedback() {
@@ -2928,8 +2930,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.asr.pending = false;
       setAsrStatus("");
       // Browser SpeechRecognition can silently abort after a long session.
-      // Recover the same recorded answer through the local ASR endpoint
-      // instead of submitting an empty utterance.
+      // Recover the same recorded answer through DeepSeek ASR instead of
+      // submitting an empty utterance.
       if ((recoveryWav || blob) && (!text || S.asr.onlineFailures > 0)) {
         try {
           setAsrStatus("在线字幕中断，正在用录音确认文字…", "warming");
@@ -2942,16 +2944,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         } catch (e) {
           clientLog("DeepSeek ASR recovery failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
         }
-        if (!text) {
-          try {
-            setAsrStatus("正在用本地识别恢复…", "warming");
-            const payload = await httpTranscribe(recoveryWav || blob);
-            text = String((payload && payload.transcript_normalized) || "").trim();
-            if (text) clientLog("Online ASR recovered by local ASR", `chars=${text.length}; session=${S.sessionId || "-"}`);
-          } catch (e) {
-            clientLog("Local ASR recovery failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
-          }
-        }
+        // Local Whisper is no longer a product path. Do not fall back to a
+        // runtime that the installed package does not contain; fail open with
+        // the explicit skip action instead.
       }
       if (!text) {
         // Give the browser recognizer one last chance before failing open.
@@ -3680,26 +3675,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     btn.className = "paper-btn";
     btn.id = "btn-share-image";
     btn.textContent = "点击分享结果";
-    btn.onclick = async () => {
-      btn.disabled = true;
-      btn.textContent = "正在生成…";
-      try {
-        const resp = await fetch(`/api/sessions/${encodeURIComponent(sid)}/share-image`);
-        const data = await resp.json();
-        if (!resp.ok || !data.ok) throw new Error(data.message || "生成失败");
-        const a = document.createElement("a");
-        a.href = data.url;
-        a.download = `小场面-面试复盘-${sid}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        toast(`分享图已保存到 ${data.path}`);
-      } catch (e) {
-        toast("分享图生成失败：" + (e.message || "请重试"));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "点击分享结果";
-      }
+    btn.onclick = () => {
+      window.open(`/share-preview.html?session=${encodeURIComponent(sid)}`, "_blank", "noopener");
     };
     actions.appendChild(btn);
     const compat = document.createElement("button");

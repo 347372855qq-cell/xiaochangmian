@@ -119,7 +119,8 @@ PLAN_SYSTEM = """你是一位资深面试官。请根据候选人的背景和目
    ask_points（2-4 个短句）、followups（1-2 个追问）、difficulty（1-3）、time_budget_s（60-90）。
 7. 不要生成「你还有什么想问我的」这类反问：收尾反问是固定的，由系统单独提出。
 8. 如果背景里有某个最突出的项目，不要每场都只问它；至少换一个不同角度或另一段经历。避免和「最近问过」的题面重复。
-9. 只输出 JSON，格式：
+9. 读取本机用户反馈：太泛就增加岗位/JD 具体场景；重复就换角度；太难就降低隐含前提；用户明确要求优先。
+10. 只输出 JSON，格式：
 {"questions":[{"text":"...","competency":"...","kind":"normal","type":"project","ask_points":["...","..."],"followups":["..."],"difficulty":2,"time_budget_s":75}]}
 kind 只能是 normal 或 stress，最多 1 道 stress（如「如果这次没过你觉得原因是什么」）。"""
 
@@ -131,6 +132,9 @@ PLAN_USER = """目标岗位：{role}
 {jd}
 
 本场只练：{focus}
+
+本机用户反馈（用于调整出题，不要照抄原文）：
+{quality_feedback}
 
 最近问过、这次尽量避免重复的题（只用来换角度，不要照抄）：
 {recent}
@@ -170,8 +174,8 @@ _PLAN_CACHE: dict[str, tuple[float, list[dict], str]] = {}
 _PLAN_TTL = 1800.0
 
 
-def _plan_key(role: str, background: str, jd: str, model: str) -> str:
-    raw = f"{model}\x1f{role}\x1f{background}\x1f{jd}".encode("utf-8")
+def _plan_key(role: str, background: str, jd: str, model: str, quality: str = "") -> str:
+    raw = f"{model}\x1f{role}\x1f{background}\x1f{jd}\x1f{quality}".encode("utf-8")
     return hashlib.sha1(raw).hexdigest()
 
 
@@ -882,7 +886,8 @@ class Engine:
 
     async def _make_plan(self) -> list[Question]:
         model = getattr(self.llm, "model", "") if self.llm else ""
-        key = _plan_key(self.role, self.background, self.jd, model)
+        quality_context = db.recent_quality_context()
+        key = _plan_key(self.role, self.background, self.jd, model, quality_context)
         cached = _plan_cache_get(key)
         if cached:
             plan, source = cached
@@ -903,6 +908,7 @@ class Engine:
                         background=self.background[:1800] or "（未填写）",
                         jd=self.jd[:1800] or "（未填写）",
                         focus=self.focus or "（无指定；按候选人弱点选）",
+                        quality_feedback=quality_context or "（无）",
                         recent="；".join(recent) or "（无）",
                     ),
                     temperature=0.5,

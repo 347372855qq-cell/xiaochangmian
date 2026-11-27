@@ -46,7 +46,13 @@
     try {
       const data = await (await fetch("/api/feedback/summary")).json();
       const tags = data.by_tag || {};
+      const labels = data.tag_labels || {};
       const parts = [];
+      const tagText = Object.entries(tags)
+        .filter(([, n]) => Number(n) > 0)
+        .map(([key, n]) => `${labels[key] || key}×${n}`)
+        .join("、");
+      if (tagText) parts.push("题目反馈：" + tagText);
       if (data.questions) parts.push(`${data.questions} 道题有标签`);
       if (data.entries) parts.push(`${data.entries} 条文字反馈`);
       summary.textContent = parts.length ? parts.join(" · ") : "还没有反馈";

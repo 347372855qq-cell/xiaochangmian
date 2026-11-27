@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>分享复盘 · 小场面</title>
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="stylesheet" href="/practice.css" />
+<link rel="stylesheet" href="/share-preview.css" />
+</head>
+<body class="share-preview-page">
+<header class="sp-top">
+  <a class="sp-back" id="sp-back" href="/">← 返回复盘</a>
+  <div class="sp-brand"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>分享复盘</span></div>
+</header>
+<main class="sp-main">
+  <section class="sp-controls">
+    <p class="sp-kicker">生成一张本机图片</p>
+    <h1>这次想分享什么？</h1>
+    <p class="sp-sub">默认只包含建议和基本信息；分数、逐题内容由你决定。</p>
+    <div class="sp-options">
+      <label class="sp-check"><input type="checkbox" data-opt="role" checked /> 岗位名称</label>
+      <label class="sp-check"><input type="checkbox" data-opt="meta" checked /> 时长 / 题数</label>
+      <label class="sp-check"><input type="checkbox" data-opt="score" /> 总分与评级</label>
+      <label class="sp-check"><input type="checkbox" data-opt="dimensions" /> 三个维度分数</label>
+      <label class="sp-check"><input type="checkbox" data-opt="questions" /> 逐题摘要</label>
+    </div>
+    <div class="sp-actions">
+      <button class="yf-primary" id="sp-generate" type="button">生成图片</button>
+      <a class="yf-btn" id="sp-download" href="#" download hidden>下载 PNG</a>
+    </div>
+    <p class="sp-status" id="sp-status" role="status" aria-live="polite"></p>
+  </section>
+  <section class="sp-preview" aria-label="分享预览">
+    <div class="sp-paper" id="sp-paper">
+      <div class="sp-head"><b>小场面</b><span>面试复盘</span></div>
+      <div class="sp-date" id="sp-date"></div>
+      <div class="sp-card">
+        <span>下一场只练一件事</span>
+        <h2 id="sp-focus">正在读取…</h2>
+        <p id="sp-why"></p>
+      </div>
+      <div class="sp-meta" id="sp-meta"></div>
+      <div class="sp-score" id="sp-score" hidden></div>
+      <div class="sp-dims" id="sp-dims" hidden></div>
+      <div class="sp-questions" id="sp-questions" hidden></div>
+      <div class="sp-foot">结果仅作参考 · 本机生成</div>
+    </div>
+  </section>
+</main>
+<script src="/share-preview.js"></script>
+</body>
+</html>
