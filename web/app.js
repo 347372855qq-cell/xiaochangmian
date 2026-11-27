@@ -117,6 +117,10 @@
     micTestPassed: false,
     historyCount: 0,
     micWarnTimer: null,
+    recoveringMic: false,
+    micIntentionalStop: false,
+    serviceDown: false,
+    skipAnswerOnNextFinish: false,
     // Continuous energy VAD; runs from mic acquisition so barge-in still works
     // while the interviewer speaks.
     vad: { speaking: false, since: 0, buf: null, noiseFloor: 0.006, peak: 0 },
@@ -1903,8 +1907,39 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function releaseMicOnly() {
     if (S.micStream) {
+      S.micIntentionalStop = true;
       try { S.micStream.getTracks().forEach((t) => t.stop()); } catch (e) { /* noop */ }
       S.micStream = null;
+      setTimeout(() => { S.micIntentionalStop = false; }, 0);
+    }
+  }
+
+  function watchMicTrack(stream) {
+    const track = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+    if (!track || track.__xcmWatched || typeof track.addEventListener !== "function") return;
+    track.__xcmWatched = true;
+    track.addEventListener("ended", () => {
+      if (S.micIntentionalStop || S.recoveringMic || S.ended || !S.sessionStarted) return;
+      clientLog("Mic track ended", `mic=${S.micLabel || "unknown"}; session=${S.sessionId || "-"}`);
+      recoverMic().catch(() => {});
+    });
+  }
+
+  async function recoverMic() {
+    if (S.recoveringMic || S.ended) return;
+    S.recoveringMic = true;
+    try {
+      flashAsrNotice("麦克风连接断开，正在重新连接…", 8000);
+      releaseCaptureAndMic();
+      const ok = await ensureMic();
+      if (ok && S.sessionStarted && !S.ended && S.awaiting && !S.playing) {
+        startListening(true);
+        toast("麦克风已重新连接");
+      }
+    } catch (e) {
+      showError("麦克风连接断开，重新连接失败。请检查设备后重新开始。", 9000);
+    } finally {
+      S.recoveringMic = false;
     }
   }
 
@@ -2111,7 +2146,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (stream) {
       const tracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
       const live = tracks.length > 0 && tracks.every((t) => t.readyState !== "ended");
-      if (live && initAudioGraph(stream)) return true;
+      if (live && initAudioGraph(stream)) { watchMicTrack(stream); return true; }
       // A track that ended (device unplugged, OS revoked permission) must be
       // released and re-acquired instead of silently producing silence.
       releaseCaptureAndMic();
@@ -2152,6 +2187,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       );
       return false;
     }
+    watchMicTrack(S.micStream);
     return initAudioGraph(S.micStream);
   }
 
@@ -2575,10 +2611,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.samples16k = 0;
     c.resample.pos = 0;
     c.chunks = [];
+    c.recoveryPcm = [];
     c.recorder = null;
     c.recorderActive = false;
     c.stopWaiters = [];
-    if (S.asr.transport === "ws") {
+    if (S.asr.transport === "ws" || S.asr.transport === "online") {
       ensureTap();
       setTapEnabled(true);
     }
@@ -2636,6 +2673,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.samples16k = 0;
     c.resample.pos = 0;
     c.chunks = [];
+    c.recoveryPcm = [];
     c.recorder = null;
     c.recorderActive = false;
     c.stopWaiters = [];
@@ -2677,6 +2715,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.samples16k = 0;
     c.resample.pos = 0;
     c.chunks = [];
+    c.recoveryPcm = [];
     c.recorder = null;
     c.recorderActive = false;
     c.token += 1;
@@ -2762,6 +2801,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     S.listening = true;
     $("btn-finish").disabled = false;
+    if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
     if (S.asr.transport === "online") {
       startOnlineRecognition(true);
@@ -2787,11 +2827,48 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.asr.transport === "online") stopOnlineRecognition(500);
   }
 
+  function skipAnswer() {
+    S.skipAnswerOnNextFinish = false;
+    S.listening = false;
+    resetCapture();
+    clearPartial();
+    $("btn-finish").textContent = "说完了";
+    $("btn-finish").disabled = true;
+    addCaption("system", "本题未识别到内容，已跳过。");
+    setAsrStatus("", "");
+    if (S.ws && S.ws.readyState === 1) {
+      S.ws.send(JSON.stringify({ type: "skip_answer" }));
+    } else {
+      showError("本地服务连接中断，正在等待恢复；如果持续失败，请重新打开小场面。");
+    }
+  }
+
+  function pcm16ToWavBlob(chunks) {
+    const total = chunks.reduce((n, c) => n + c.length, 0);
+    if (!total) return null;
+    const buf = new ArrayBuffer(44 + total);
+    const view = new DataView(buf);
+    const write = (off, text) => { for (let i = 0; i < text.length; i++) view.setUint8(off + i, text.charCodeAt(i)); };
+    write(0, "RIFF"); view.setUint32(4, 36 + total, true); write(8, "WAVE");
+    write(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, 16000, true);
+    view.setUint32(28, 32000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    write(36, "data"); view.setUint32(40, total, true);
+    let off = 44;
+    for (const c of chunks) { new Uint8Array(buf, off, c.length).set(c); off += c.length; }
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
   // End the current answer: manual "说完了", the VAD silence timer, the 90 s
   // time-budget cut-off, or the hard capture cap. Single-flight: a second call
   // while a final is pending is ignored.
   async function finishAnswer(opts = {}) {
+    const c = S.capture;
     const reason = opts.reason || "manual";
+    if (S.skipAnswerOnNextFinish) {
+      skipAnswer();
+      return;
+    }
     if (S.ended || S.disconnected) return;
     if (S.finalizing || S.asr.pending) return;
     if (!S.listening && !S.capture.active) return;
@@ -2806,6 +2883,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const online = S.asr.transport === "online";
     if (online) await stopOnlineRecognition();
     const blob = await stopRecorder();
+    const recoveryWav = (S.asr.transport === "online" && c && c.recoveryPcm && c.recoveryPcm.length)
+      ? pcm16ToWavBlob(c.recoveryPcm) : null;
     endCapture();
     // Prosody is finalized after the capture stop so answer_duration_ms is
     // measured from this answer only.
@@ -2833,10 +2912,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       // Browser SpeechRecognition can silently abort after a long session.
       // Recover the same recorded answer through the local ASR endpoint
       // instead of submitting an empty utterance.
-      if (blob && (!text || S.asr.onlineFailures > 0)) {
+      if ((recoveryWav || blob) && (!text || S.asr.onlineFailures > 0)) {
         try {
           setAsrStatus("在线字幕中断，正在用录音确认文字…", "warming");
-          text = await deepseekTranscribe(blob);
+          text = await deepseekTranscribe(recoveryWav || blob);
           if (text) {
             clientLog("Online ASR recovered by DeepSeek", `chars=${text.length}; session=${S.sessionId || "-"}`);
           }
@@ -2846,7 +2925,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (!text) {
           try {
             setAsrStatus("正在用本地识别恢复…", "warming");
-            const payload = await httpTranscribe(blob);
+            const payload = await httpTranscribe(recoveryWav || blob);
             text = String((payload && payload.transcript_normalized) || "").trim();
             if (text) clientLog("Online ASR recovered by local ASR", `chars=${text.length}; session=${S.sessionId || "-"}`);
           } catch (e) {
@@ -2858,9 +2937,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (!text) {
         resetCapture();
         clearPartial();
-        flashAsrNotice("在线识别中断，本地也没能恢复这段。请再说一遍，或点「说完了」重试。", 8000);
-        if (S.awaiting && !S.ended) startListening(true);
-        else $("btn-finish").disabled = true;
+        flashAsrNotice("在线识别中断，录音也没能恢复。再点一次「跳过本题」继续，或再说一遍。", 8000);
+        if (S.awaiting && !S.ended) {
+          startListening(true);
+          S.skipAnswerOnNextFinish = true;
+          $("btn-finish").textContent = "跳过本题";
+        } else {
+          $("btn-finish").disabled = true;
+        }
         return;
       }
       sendUtterance(text, metrics, null);
@@ -5029,8 +5113,28 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     });
   }
 
+  async function checkServiceHealth() {
+    try {
+      const r = await fetch("/api/health", { cache: "no-store" });
+      if (!r.ok) throw new Error("health " + r.status);
+      if (S.serviceDown) {
+        S.serviceDown = false;
+        hideError();
+        toast("本地服务已恢复");
+      }
+    } catch (e) {
+      if (S.serviceDown) return;
+      S.serviceDown = true;
+      if (S.sessionStarted && !S.ended) {
+        setAsrStatus("本地服务连接中断，正在等待恢复…", "error");
+        showError("本地服务连接中断。服务会自动重启；如果超过 15 秒仍未恢复，请关闭窗口重新打开小场面。");
+      }
+    }
+  }
+
   async function init() {
     bind();
+    setInterval(checkServiceHealth, 5000);
     bindSetup();
     await bootstrap();
     if (await restoreEndedFromQuery()) {

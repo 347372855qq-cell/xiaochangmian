@@ -804,6 +804,18 @@ async def interview_ws(websocket: WebSocket) -> None:
                 if any(a.get("type") == "ended" for a in actions):
                     engine.start_report()
 
+            elif mtype == "skip_answer" and engine:
+                try:
+                    actions = await engine.on_skip_answer()
+                except Exception as exc:  # noqa: BLE001
+                    logger.exception("on_skip_answer failed (session %s)", engine.sid)
+                    await websocket.send_json({"type": "error", "message": f"跳过本题失败：{exc}"})
+                    continue
+                for action in actions:
+                    await websocket.send_json(action)
+                if any(a.get("type") == "ended" for a in actions):
+                    engine.start_report()
+
             elif mtype == "answer_fragment" and engine:
                 text = (msg.get("text") or "").strip()
                 if text:

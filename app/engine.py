@@ -1202,6 +1202,22 @@ class Engine:
         # 6) next main question / closing
         return [*actions, *await self._advance_main()]
 
+    async def on_skip_answer(self) -> list[dict]:
+        """Advance without recording a candidate turn when ASR cannot recover.
+
+        This is a deliberate fail-open path: a broken transcript must not trap
+        the candidate on a question. The report will show this question as
+        unanswered, not as a fabricated answer.
+        """
+        if self.ended or self.finished:
+            return []
+        self.awaiting_answer = False
+        self.awaiting_repeat = False
+        self._answer_fragments = []
+        if self.awaiting_closing:
+            return await self._begin_closing("completed")
+        return await self._advance_main()
+
     async def _answer_repeat(self, text: str, metrics: dict | None, asr: dict | None) -> list[dict]:
         """Candidate repeated an answer after a network glitch."""
         self.awaiting_repeat = False
