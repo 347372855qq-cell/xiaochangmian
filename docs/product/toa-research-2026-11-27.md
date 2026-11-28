@@ -98,6 +98,9 @@ Agent 商店/搜索发现轻量 Skill/MCP
 
 ## 7. 轻量研究计划（3–5 天，不写正式产品代码）
 
+执行细则：[toa-interview-flow-2026-11-28.md](toa-interview-flow-2026-11-28.md)（访谈对象、问题、Wizard-of-Oz、记录模板、Go/No-go）。
+
+
 目标不是做完整 ToA，而是验证“Agent 能发现并愿意调用轻量工具”。
 
 **Day 1：一个 prompt-only Skill 草案**

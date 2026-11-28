@@ -1971,3 +1971,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 本地 Whisper 从产品恢复路径移除，保留测试端点；
 - 验证：ASR UI 76/76、flow 155/155、brand 245/245、history 124/124、regression 32/32、e2e 35/35；
 - 尚未做真实用户手测；当前场不重写 plan，反馈先用于下一场。
+
+### 2.69 ToA 轻量访谈流程设计（2026-11-28）
+
+- 新增 [toa-interview-flow-2026-11-28.md](../product/toa-interview-flow-2026-11-28.md)：3–5 人、20 分钟行为访谈、prompt-only Skill、Wizard-of-Oz、记录模板、轻量 Go/No-go；
+- 明确不写 MCP/账号/计费，不做 8–12 人正式研究；
+- 目的：验证“Agent 发现 → 文本价值 → 本地语音”的漏斗，不把 3 个用户写成市场验证；
+- P1 Batch A 仍待用户手测；今日语音回归 76/76、40/40、155/155。
