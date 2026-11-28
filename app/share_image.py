@@ -163,17 +163,17 @@ def render_share_image(
         y += p(84) * max(1, len(blocks)) + p(26)
 
     if _enabled(options, "questions"):
-        qa = [q for q in report.get("qa") or [] if isinstance(q, dict)][:3]
+        qa = [q for q in report.get("qa") or [] if isinstance(q, dict)][:7]
         d.text((margin, y), "逐题摘要", font=_font(18, True), fill=MUTED)
         y += p(38)
         for i, q in enumerate(qa):
-            top = y + i * p(86)
+            top = y + i * p(64)
             question = str(q.get("question") or "")
             answer = str(q.get("answer") or "").replace("\n", " ")
-            d.text((margin, top), f"Q{i + 1}  {question[:42]}", font=_font(17, True), fill=INK)
-            excerpt = answer[:70] + ("…" if len(answer) > 70 else "")
-            d.text((margin, top + p(28)), excerpt or "（未回答）", font=_font(15), fill=MUTED)
-        y += p(86) * max(1, len(qa)) + p(26)
+            d.text((margin, top), f"Q{i + 1}  {question[:42]}", font=_font(16, True), fill=INK)
+            excerpt = answer[:58] + ("…" if len(answer) > 58 else "")
+            d.text((margin, top + p(25)), excerpt or "（未回答）", font=_font(14), fill=MUTED)
+        y += p(64) * max(1, len(qa)) + p(26)
 
     # footer stays at the bottom; if optional sections grow, cap the image.
     footer_y = H - p(150)
