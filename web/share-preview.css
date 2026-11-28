@@ -40,3 +40,6 @@
 .sp-q{margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sp-foot{margin-top:auto;border-top:1px solid var(--yf-line-soft);padding-top:10px;font-size:10px;color:var(--yf-muted)}
 @media(max-width:900px){.sp-main{grid-template-columns:1fr;padding:24px 18px 48px}.sp-preview{order:-1;position:static}.sp-paper{width:min(100%,360px)}.sp-controls h1{font-size:26px}}
+
+.sp-output{display:block;width:min(100%,460px);height:auto;margin:0 auto;border:1px solid var(--yf-line);box-shadow:0 20px 50px -30px rgba(23,53,43,.35);border-radius:4px}
+.sp-output[hidden]{display:none}

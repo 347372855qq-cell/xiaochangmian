@@ -697,3 +697,25 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .fb-apply input{width:16px;height:16px;accent-color:var(--yf-accent-ink)}
 .fb-save{min-height:36px;padding:0 14px;border:1px solid var(--yf-accent-ink);border-radius:999px;background:transparent;color:var(--yf-accent-ink);font:inherit;font-size:var(--yf-fs-12);cursor:pointer}
 @media(max-width:640px){#screen-call .yf-call-main .yf-feedback{gap:6px}.fb-other{grid-template-columns:1fr}}
+
+.fb-other-actions{display:flex;gap:10px;align-items:center}
+.fb-cancel{min-height:36px;padding:0 12px;border:1px solid var(--yf-line);border-radius:999px;background:transparent;color:var(--yf-muted);font:inherit;font-size:var(--yf-fs-12);cursor:pointer}
+.fb-paused{grid-column:1/-1;margin:0;font-size:var(--yf-fs-12);color:var(--yf-accent-ink);background:rgba(228,97,43,.08);border-left:3px solid var(--yf-accent-ink);padding:6px 10px;border-radius:4px}
+
+.share-modal{position:fixed;inset:0;z-index:80;background:rgba(23,53,43,.45);display:flex;flex-direction:column}
+.share-modal[hidden]{display:none}
+.share-modal-head{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--yf-paper);border-bottom:1px solid var(--yf-line);flex:none}
+.share-modal-head b{font-size:var(--yf-fs-16);color:var(--ink)}
+.share-modal-head button{width:44px;height:44px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.share-modal-head button:hover{background:var(--yf-paper-2)}
+.share-modal iframe{width:100%;flex:1;border:0;background:var(--yf-paper)}
+body.share-modal-open{overflow:hidden}
+
+.yf-trend-bars.yf-trend-bars{display:block;padding:var(--yf-sp-3) var(--yf-sp-2) var(--yf-sp-2)}
+.yf-line-chart{display:block;width:100%;height:auto;overflow:visible}
+.yf-line-grid{stroke:var(--yf-line-soft);stroke-width:1;stroke-dasharray:4 5}
+.yf-line-axis,.yf-line-date{fill:var(--yf-muted);font-family:var(--sans);font-size:12px}
+.yf-line-path{fill:none;stroke:var(--yf-accent-ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.yf-line-point circle{fill:var(--yf-accent-ink);stroke:var(--yf-paper);stroke-width:3}
+.yf-line-score{fill:var(--ink);font-family:var(--sans);font-size:13px;font-weight:700}
+@media(max-width:640px){.yf-trend-bars.yf-trend-bars{padding-left:0;padding-right:0}.yf-line-date{font-size:10px}}

@@ -99,7 +99,7 @@
 
       <section class="yf-trend" id="start-trend" aria-labelledby="trend-h">
         <div class="yf-trend-head">
-          <h2 id="trend-h">近 6 场</h2>
+          <h2 id="trend-h">近 10 场</h2>
           <span id="trend-sub"></span>
           <button class="yf-link" id="btn-trend-all" type="button">看全部</button>
         </div>
@@ -203,7 +203,8 @@
         <div class="fb-other" id="fb-other" hidden>
           <textarea id="fb-note" rows="2" maxlength="200" placeholder="想怎么改这道题？1–200 字，仅存本机"></textarea>
           <label class="fb-apply"><input type="checkbox" id="fb-note-apply" /> 用于下一场出题</label>
-          <button class="fb-save" id="fb-note-save" type="button">保存要求</button>
+          <div class="fb-other-actions"><button class="fb-save" id="fb-note-save" type="button">保存要求</button><button class="fb-cancel" id="fb-note-cancel" type="button">取消</button></div>
+          <p class="fb-paused" id="fb-paused" hidden>反馈输入中 · 面试已暂停</p>
         </div>
       </div>
           <div class="yf-cut" id="call-cut" role="status" aria-live="assertive" hidden>
@@ -343,6 +344,15 @@
     <div class="drawer-head"><h3>面试复盘</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body" id="report-body"></div>
   </aside>
+
+
+  <div class="share-modal" id="share-modal" hidden>
+    <div class="share-modal-head">
+      <b>分享复盘</b>
+      <button type="button" id="share-modal-close" aria-label="关闭分享预览">×</button>
+    </div>
+    <iframe id="share-modal-frame" title="分享复盘预览"></iframe>
+  </div>
 
   <div class="toast" id="toast"></div>
 </div>

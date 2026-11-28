@@ -120,6 +120,8 @@
     recoveringMic: false,
     micIntentionalStop: false,
     serviceDown: false,
+    feedbackPaused: false,
+    feedbackQuestion: null,
     skipAnswerOnNextFinish: false,
     ignoreRecognizedResults: false,
     // Continuous energy VAD; runs from mic acquisition so barge-in still works
@@ -1102,6 +1104,32 @@
     $("btn-finish").disabled = true;
     $("call-timer").textContent = "00:00";
     $("captions").innerHTML = "";
+  }
+
+  function pauseForFeedback() {
+    if (S.feedbackPaused || !S.sessionStarted || S.ended) return;
+    const q = S.currentQuestion;
+    S.feedbackQuestion = q ? { index: q.index, text: q.text } : null;
+    S.feedbackPaused = true;
+    stopListening();
+    resetCapture();
+    try { stopOnlineRecognition(300); } catch (e) { /* noop */ }
+    const paused = $("fb-paused");
+    if (paused) paused.hidden = false;
+    $("btn-finish").disabled = true;
+    setAsrStatus("反馈输入中，面试已暂停", "notice");
+  }
+
+  function resumeAfterFeedback() {
+    const paused = $("fb-paused");
+    if (paused) paused.hidden = true;
+    const panel = $("fb-other");
+    if (panel) panel.hidden = true;
+    S.feedbackPaused = false;
+    setAsrStatus("");
+    if (S.sessionStarted && !S.ended && !S.playing && !S.muted && S.awaiting) {
+      startListening(true);
+    }
   }
 
   function renderAnswerFeedback() {
@@ -3653,6 +3681,36 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return S.sessionId || null;
   }
 
+  let shareReturnFocus = null;
+  function openSharePreview(sid) {
+    const modal = $("share-modal");
+    const frame = $("share-modal-frame");
+    if (!modal || !frame) return;
+    shareReturnFocus = document.activeElement;
+    frame.src = `/share-preview.html?session=${encodeURIComponent(sid)}&embedded=1`;
+    modal.hidden = false;
+    document.body.classList.add("share-modal-open");
+    const close = $("share-modal-close");
+    if (close) close.focus();
+  }
+
+  function closeSharePreview() {
+    const modal = $("share-modal");
+    const frame = $("share-modal-frame");
+    if (modal) modal.hidden = true;
+    if (frame) frame.src = "about:blank";
+    document.body.classList.remove("share-modal-open");
+    if (shareReturnFocus && shareReturnFocus.focus) {
+      try { shareReturnFocus.focus(); } catch (e) { /* noop */ }
+    }
+    shareReturnFocus = null;
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.origin !== location.origin) return;
+    if (event.data && event.data.type === "xcm-share-close") closeSharePreview();
+  });
+
   function addShareButton() {
     const sid = reportSessionId();
     if (!sid) return;
@@ -3675,9 +3733,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     btn.className = "paper-btn";
     btn.id = "btn-share-image";
     btn.textContent = "点击分享结果";
-    btn.onclick = () => {
-      window.open(`/share-preview.html?session=${encodeURIComponent(sid)}`, "_blank", "noopener");
-    };
+    btn.onclick = () => openSharePreview(sid);
     actions.appendChild(btn);
     const compat = document.createElement("button");
     compat.type = "button";
@@ -4214,7 +4270,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     empty.hidden = true;
     sub.textContent = "";
     try {
-      const page = await fetchJSON("/api/sessions?limit=6");
+      const page = await fetchJSON("/api/sessions?limit=10");
       const rows = (Array.isArray(page.items) ? page.items : []).filter((r) => r && r.score != null);
       if (rows.length < 2) {
         bars.innerHTML = "";
@@ -4226,17 +4282,17 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         return;
       }
       bars.hidden = false;
-      const ordered = rows.slice(0, 6).reverse();
+      const ordered = rows.slice(0, 10).reverse();
       const scores = ordered.map((r) => Math.max(0, Math.min(100, Math.round(Number(r.score) || 0))));
       sub.textContent = `均分 ${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}`;
-      ordered.forEach((row, i) => {
-        const score = scores[i];
-        const bar = document.createElement("div");
-        bar.className = "yf-bar" + (i === ordered.length - 1 ? " is-last" : "");
-        const date = row.created_at ? fmtDate(row.created_at) : "";
-        bar.innerHTML = `<span class="yf-bar-score">${score}</span><div class="yf-bar-track"><i class="yf-bar-fill" style="--h:${Math.max(8, score)}%"></i></div><span class="yf-bar-date">${escapeHtml(date)}</span>`;
-        bars.appendChild(bar);
-      });
+      const W = 1000, H = 230, left = 42, right = 18, top = 22, bottom = 38;
+      const innerW = W - left - right, innerH = H - top - bottom;
+      const x = (i) => left + (scores.length === 1 ? innerW / 2 : i * innerW / (scores.length - 1));
+      const y = (v) => top + (100 - v) * innerH / 100;
+      const points = scores.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+      const grid = [40, 70, 100].map((v) => `<line x1="${left}" y1="${y(v)}" x2="${W - right}" y2="${y(v)}" class="yf-line-grid"/><text x="${left - 10}" y="${y(v) + 4}" text-anchor="end" class="yf-line-axis">${v}</text>`).join("");
+      const dots = ordered.map((row, i) => `<g class="yf-line-point"><circle cx="${x(i)}" cy="${y(scores[i])}" r="5"/><title>${escapeHtml(fmtDate(row.created_at))} · ${scores[i]}</title><text x="${x(i)}" y="${y(scores[i]) - 13}" text-anchor="middle" class="yf-line-score">${scores[i]}</text><text x="${x(i)}" y="${H - 14}" text-anchor="middle" class="yf-line-date">${escapeHtml(fmtDate(row.created_at))}</text></g>`).join("");
+      bars.innerHTML = `<svg class="yf-line-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="近 ${scores.length} 场分数走势">${grid}<polyline class="yf-line-path" points="${points}"/>${dots}</svg>`;
     } catch (e) {
       empty.hidden = false;
       empty.textContent = "趋势暂时读不到，不影响开始练习。";
@@ -4793,8 +4849,67 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
     $("btn-finish").disabled = true;
     document.querySelectorAll("#answer-feedback .fb-tag").forEach((btn) => {
-      btn.onclick = () => toggleQuestionFeedback(btn.dataset.tag);
+      btn.onclick = async () => {
+        if (btn.dataset.tag === "other") {
+          const panel = $("fb-other");
+          if (!S.feedbackPaused) {
+            pauseForFeedback();
+            await toggleQuestionFeedback("other");
+            if (panel) { panel.hidden = false; $("fb-note").focus(); }
+          } else if (panel && !panel.hidden) {
+            resumeAfterFeedback();
+          } else if (panel) {
+            panel.hidden = false;
+            $("fb-note").focus();
+          }
+          return;
+        }
+        await toggleQuestionFeedback(btn.dataset.tag);
+      };
     });
+    const saveNote = $("fb-note-save");
+    if (saveNote) saveNote.onclick = async () => {
+      const q = S.feedbackQuestion || S.currentQuestion;
+      if (!S.sessionId || !q) { toast("当前没有可反馈的题目"); return; }
+      const text = ($("fb-note").value || "").trim();
+      if (!text) { toast("先写想怎么改这道题"); return; }
+      const apply = $("fb-note-apply").checked ? "1" : "0";
+      saveNote.disabled = true;
+      saveNote.textContent = "保存中…";
+      try {
+        const resp = await fetch("/api/feedback/entry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "content",
+            text,
+            page: `question-feedback:${S.sessionId}:${q.index};apply=${apply}`,
+            app_version: "local",
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error((data && data.message) || "保存失败");
+        $("fb-note").value = "";
+        $("fb-note-apply").checked = false;
+        toast(apply === "1" ? "要求已保存，将用于下一场出题" : "要求已保存到本机");
+        resumeAfterFeedback();
+      } catch (e) {
+        toast("反馈保存失败，面试仍暂停；请重试");
+        setAsrStatus("反馈保存失败，面试仍暂停", "error");
+      } finally {
+        saveNote.disabled = false;
+        saveNote.textContent = "保存要求";
+      }
+    };
+    const cancelNote = $("fb-note-cancel");
+    if (cancelNote) cancelNote.onclick = async () => {
+      $("fb-note").value = "";
+      $("fb-note-apply").checked = false;
+      if (S.questionTags.includes("other")) await toggleQuestionFeedback("other");
+      resumeAfterFeedback();
+    };
+    const shareClose = $("share-modal-close");
+    if (shareClose) shareClose.onclick = closeSharePreview;
     $("btn-again").onclick = () => {
       resetForNewSession();
       hideError();

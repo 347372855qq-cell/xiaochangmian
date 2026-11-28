@@ -65,9 +65,43 @@
       if (!resp.ok || !data.ok || !data.report) throw new Error(data.message || "没有可分享的复盘");
       detail = data;
       render();
+      scheduleExactPreview();
     } catch (e) {
       $("sp-status").textContent = "读取失败：" + (e.message || "请稍后重试");
     }
+  }
+
+  let previewTimer = null;
+  let previewBusy = false;
+  let previewAgain = false;
+
+  async function refreshExactPreview() {
+    if (!sid) return;
+    if (previewBusy) { previewAgain = true; return; }
+    previewBusy = true;
+    try {
+      const resp = await fetch(`/api/sessions/${encodeURIComponent(sid)}/share-image`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(opts()),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok) {
+        const img = $("sp-output");
+        img.src = data.url + "?t=" + Date.now();
+        img.hidden = false;
+        $("sp-paper").hidden = true;
+      }
+    } catch (e) { /* keep the approximate preview if generation fails */ }
+    finally {
+      previewBusy = false;
+      if (previewAgain) { previewAgain = false; refreshExactPreview(); }
+    }
+  }
+
+  function scheduleExactPreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(refreshExactPreview, 180);
   }
 
   async function generate() {
@@ -89,6 +123,8 @@
       dl.download = `小场面-面试复盘-${sid}.png`;
       dl.hidden = false;
       dl.textContent = "下载 PNG";
+      const img = $("sp-output");
+      if (img) { img.src = data.url + "?t=" + Date.now(); img.hidden = false; $("sp-paper").hidden = true; }
       $("sp-status").textContent = "已生成，可下载。原图仍只在本机。";
     } catch (e) {
       $("sp-status").textContent = "生成失败：" + (e.message || "请重试");
@@ -98,8 +134,15 @@
     }
   }
 
-  document.querySelectorAll("[data-opt]").forEach((el) => el.addEventListener("change", render));
+  document.querySelectorAll("[data-opt]").forEach((el) => el.addEventListener("change", () => { render(); scheduleExactPreview(); }));
   $("sp-generate").addEventListener("click", generate);
-  $("sp-back").addEventListener("click", (e) => { e.preventDefault(); history.back(); });
+  $("sp-back").addEventListener("click", (e) => {
+    e.preventDefault();
+    if (params.get("embedded") === "1" && window.parent !== window) {
+      window.parent.postMessage({ type: "xcm-share-close" }, location.origin);
+    } else {
+      history.back();
+    }
+  });
   load();
 })();
