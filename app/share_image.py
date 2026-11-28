@@ -78,7 +78,7 @@ def render_share_image(
     def p(n: float) -> int:
         return int(round(n * k))
 
-    W, H = p(1200), p(1600)
+    W, H = p(1200), p(8000)
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
     margin = p(84)
@@ -163,26 +163,39 @@ def render_share_image(
         y += p(84) * max(1, len(blocks)) + p(26)
 
     if _enabled(options, "questions"):
-        qa = [q for q in report.get("qa") or [] if isinstance(q, dict)][:7]
-        d.text((margin, y), "逐题摘要", font=_font(18, True), fill=MUTED)
+        qa = [q for q in report.get("qa") or [] if isinstance(q, dict)]
+        d.text((margin, y), "逐题问答与得分", font=_font(18, True), fill=MUTED)
         y += p(38)
         for i, q in enumerate(qa):
-            top = y + i * p(64)
-            question = str(q.get("question") or "")
-            answer = str(q.get("answer") or "").replace("\n", " ")
-            d.text((margin, top), f"Q{i + 1}  {question[:42]}", font=_font(16, True), fill=INK)
-            excerpt = answer[:58] + ("…" if len(answer) > 58 else "")
-            d.text((margin, top + p(25)), excerpt or "（未回答）", font=_font(14), fill=MUTED)
-        y += p(64) * max(1, len(qa)) + p(26)
+            question = str(q.get("question") or "").replace("\n", " ").strip()
+            answer = str(q.get("answer") or "").replace("\n", " ").strip()
+            q_lines = _wrap(d, question, _font(21, True), inner - p(120)) or ["（题目缺失）"]
+            a_lines = _wrap(d, answer or "（未回答）", _font(17), inner - p(28))
+            score = q.get("score")
+            d.text((margin, y), f"Q{i + 1}", font=_font(18, True), fill=ACCENT)
+            if isinstance(score, (int, float)):
+                d.text((W - margin - p(90), y), f"{int(score)} 分", font=_font(17, True), fill=INK)
+            else:
+                d.text((W - margin - p(54), y), "—", font=_font(17, True), fill=MUTED)
+            for line in q_lines:
+                d.text((margin + p(54), y), line, font=_font(21, True), fill=INK)
+                y += p(31)
+            y += p(4)
+            for line in a_lines:
+                d.text((margin + p(54), y), line, font=_font(17), fill=MUTED)
+                y += p(27)
+            y += p(20)
+            if i < len(qa) - 1:
+                d.line((margin, y, W - margin, y), fill=LINE, width=max(1, p(1)))
+                y += p(20)
+        y += p(18)
 
-    # footer stays at the bottom; if optional sections grow, cap the image.
-    footer_y = H - p(150)
-    if y > footer_y - p(30):
-        # Keep the base card and footer readable; trim optional overflow rather
-        # than producing a clipped/overlapping card.
-        footer_y = min(H - p(40), y + p(20))
+    # The card grows to fit the selected content; the footer is placed after
+    # the real content instead of being pinned to a fixed height.
+    footer_y = y + p(28)
     d.line((margin, footer_y, W - margin, footer_y), fill=LINE, width=max(1, p(1)))
     d.text((margin, footer_y + p(34)), "练过了，都是小场面。", font=_font(24, True), fill=INK)
     d.text((margin, footer_y + p(72)), "复盘只保存在生成它的那台电脑；这张图由本机生成。", font=_font(15), fill=MUTED)
-    img.save(out_path, "PNG", optimize=True)
+    crop_h = min(H, footer_y + p(150))
+    img.crop((0, 0, W, crop_h)).save(out_path, "PNG", optimize=True)
     return out_path

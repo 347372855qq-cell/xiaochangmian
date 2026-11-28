@@ -719,3 +719,13 @@ body.share-modal-open{overflow:hidden}
 .yf-line-point circle{fill:var(--yf-accent-ink);stroke:var(--yf-paper);stroke-width:3}
 .yf-line-score{fill:var(--ink);font-family:var(--sans);font-size:13px;font-weight:700}
 @media(max-width:640px){.yf-trend-bars.yf-trend-bars{padding-left:0;padding-right:0}.yf-line-date{font-size:10px}}
+
+/* Fixed interview cockpit: long answers must scroll inside, never push the controls off-screen. */
+@media(min-width:641px){
+  #screen-call{height:100vh;overflow:hidden}
+  #screen-call .call-shell{height:100vh;max-height:100vh;min-height:0;overflow:hidden}
+  #screen-call .yf-call-stage{min-height:0;overflow:hidden}
+  #screen-call .yf-call-main{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #screen-call .yf-captions{height:auto!important;min-height:0;overflow-y:auto;justify-content:flex-start;overscroll-behavior:contain}
+  #screen-call .call-focus,#screen-call .yf-call-bar{flex:none}
+}

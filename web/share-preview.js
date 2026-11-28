@@ -49,8 +49,8 @@
     }
     $("sp-questions").hidden = !o.questions;
     if (o.questions) {
-      const qa = Array.isArray(report.qa) ? report.qa.slice(0, 3) : [];
-      $("sp-questions").innerHTML = `<b>逐题摘要</b>${qa.map((q, i) => {
+      const qa = Array.isArray(report.qa) ? report.qa : [];
+      $("sp-questions").innerHTML = `<b>逐题问答与得分</b>${qa.map((q, i) => {
         const answer = String(q.answer || "").replace(/\s+/g, " ").slice(0, 70);
         return `<div class="sp-q">Q${i + 1} ${esc(q.question || "")}<br>${esc(answer || "（未回答）")}</div>`;
       }).join("") || "<div>暂无逐题内容</div>"}`;
