@@ -29,6 +29,58 @@
 </div>
 
 <div id="app">
+  <!-- ================= ONBOARDING ================= -->
+  <section id="screen-onboarding" class="screen yf-onboarding">
+    <header class="yf-topbar">
+      <div class="studio-shell yf-shell yf-topbar-in">
+        <a class="yf-lockup" href="#main" aria-label="小场面练习场"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>面试模拟</span></a>
+        <span class="yf-badge off">首次设置</span>
+      </div>
+    </header>
+    <main class="studio-shell yf-shell onb-main">
+      <div class="onb-kicker">欢迎使用小场面</div>
+      <h1>告诉我你的目标，<br />让我们开始属于你的面试。</h1>
+      <p class="onb-sub">这些信息只保存在本机，用来生成更贴近你的题。</p>
+
+      <div class="onb-steps">
+        <div class="onb-step" data-onb-step="1">
+          <h2>先认识你的目标</h2>
+          <label class="yf-field"><span class="yf-field-label"><b>目标岗位</b><em>*</em></span><input class="yf-input" id="onb-role" type="text" placeholder="例如：AI 产品经理（助理/专员）" autocomplete="off" /></label>
+          <div class="onb-grid">
+            <label class="yf-field"><span class="yf-field-label"><b>城市</b><small>选填</small></span><input class="yf-input" id="onb-city" type="text" placeholder="上海" autocomplete="off" /></label>
+            <label class="yf-field"><span class="yf-field-label"><b>期望月薪（K）</b><small>选填</small></span><input class="yf-input" id="onb-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
+          </div>
+          <p class="onb-hint">岗位、城市和薪资只用于面试上下文，不会上传。</p>
+        </div>
+
+        <div class="onb-step" data-onb-step="2" hidden>
+          <h2>你的经历和目标 JD</h2>
+          <label class="yf-field"><span class="yf-field-label"><b>个人背景</b><em>*</em><small>至少 10 个字</small></span><textarea class="yf-input yf-area" id="onb-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea></label>
+          <label class="yf-field"><span class="yf-field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span><textarea class="yf-input yf-area" id="onb-jd" rows="5" placeholder="负责 AI 产品规划与落地；主导需求、评测和迭代。"></textarea></label>
+          <p class="onb-hint">面试官会围绕这些信息提问；不会把完整内容上传到小场面服务器。</p>
+        </div>
+
+        <div class="onb-step" data-onb-step="3" hidden>
+          <h2>最后，连接你的模型</h2>
+          <label class="yf-field"><span class="yf-field-label"><b>API Key</b><em>*</em><small>用你自己的 Key</small></span><input class="yf-input" id="onb-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+          <p class="onb-hint" id="onb-key-hint">Key 用 Windows DPAPI 加密保存在本机；只作为请求凭证发送给你选择的模型厂商。</p>
+          <p class="onb-hint"><a href="/guide-api-key.html" target="_blank" rel="noopener">还没有 Key？看 3 分钟申请教程 →</a></p>
+          <div class="onb-review" id="onb-review"></div>
+        </div>
+      </div>
+
+      <div class="onb-foot">
+        <button class="yf-link" id="onb-skip" type="button">暂时跳过</button>
+        <div class="onb-actions">
+          <button class="yf-btn yf-btn-ghost" id="onb-back" type="button" hidden>上一步</button>
+          <button class="yf-primary" id="onb-next" type="button">下一步</button>
+          <button class="yf-primary" id="onb-finish" type="button" hidden>完成，进入首页</button>
+        </div>
+      </div>
+      <p class="onb-status" id="onb-status" role="status" aria-live="polite"></p>
+    </main>
+  </section>
+
   <!-- ================= SETUP ================= -->
   <section id="screen-setup" class="screen active yf-setup">
     <header class="yf-topbar">

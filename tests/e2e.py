@@ -142,7 +142,7 @@ async def main() -> int:
             "window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message||e.error)));"
             "addEventListener('unhandledrejection',e=>window.__errs.push('promise:'+String(e.reason)));"
         )
-        await browser.navigate(server.base + "/?skip-mic-gate=1", wait=2.4)
+        await browser.navigate(server.base + "/?skip-mic-gate=1&skip-onboarding=1", wait=2.4)
         setup = await browser.evaluate("""(() => {
           const s = document.getElementById('f-endsilence');
           return {
@@ -152,7 +152,7 @@ async def main() -> int:
             min: s.min, max: s.max, step: s.step, value: s.value,
             label: document.getElementById('v-endsilence').textContent,
             icon: !!document.querySelector('link[rel="icon"][href="/favicon-20261112.ico"]'),
-            shellWidth: Math.round(document.querySelector('.studio-shell').getBoundingClientRect().width),
+            shellWidth: Math.round(document.querySelector('#screen-setup .studio-shell').getBoundingClientRect().width),
             errs: window.__errs.slice(),
           };
         })()""")

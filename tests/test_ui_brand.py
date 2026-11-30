@@ -618,7 +618,7 @@ async def browser_checks(base: str) -> None:
 
         # Setup page from the static server: DOM only, JS errors expected (no /api).
         await browser.set_viewport(1280, 900)
-        await browser.navigate(base + "/", wait=1.6)
+        await browser.navigate(base + "/?skip-onboarding=1", wait=1.6)
         setup = await browser.evaluate(
             """(() => ({
               active: document.getElementById('screen-setup')?.classList.contains('active') || false,

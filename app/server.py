@@ -294,7 +294,7 @@ def load_profile() -> dict[str, Any]:
 
 
 def save_profile(payload: dict[str, Any]) -> dict[str, Any]:
-    allowed = ("role", "background", "jd", "params", "end_silence_ms")
+    allowed = ("role", "background", "jd", "city", "salary", "years", "params", "end_silence_ms", "onboarding_completed", "onboarding_skipped", "calibration_context")
     data = {k: payload[k] for k in allowed if k in payload}
     try:
         if PROFILE_PATH.exists():

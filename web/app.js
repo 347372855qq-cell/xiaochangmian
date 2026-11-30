@@ -223,6 +223,8 @@
     booted: false,
     bootError: false,
     profileLoaded: false,
+    profile: null,
+    onboardingStep: 1,
     userDirty: false,
     retryTimer: null,
     tickTimer: null,
@@ -1636,6 +1638,9 @@
     if (p.role) $("f-role").value = p.role;
     if (p.background) $("f-background").value = p.background;
     if (p.jd) $("f-jd").value = p.jd;
+    if (p.city && $("f-city")) $("f-city").value = p.city;
+    if (p.salary != null && $("f-salary")) $("f-salary").value = p.salary;
+    if (p.years != null && $("f-years")) $("f-years").value = p.years;
     if (p.end_silence_ms) {
       $("f-endsilence").value = String(p.end_silence_ms);
       S.endSilenceMs = +p.end_silence_ms || S.endSilenceMs;
@@ -1668,6 +1673,138 @@
       }).catch(() => {});
       schedulePrewarm();
     }, 500);
+  }
+
+  function onbValue(id) { return $(id) ? $(id).value.trim() : ""; }
+
+  function showOnbStep(step) {
+    S.onboardingStep = Math.max(1, Math.min(3, step));
+    document.querySelectorAll(".onb-step").forEach((el) => {
+      el.hidden = Number(el.dataset.onbStep) !== S.onboardingStep;
+    });
+    const back = $("onb-back");
+    const next = $("onb-next");
+    const finish = $("onb-finish");
+    if (back) back.hidden = S.onboardingStep <= 1;
+    if (next) next.hidden = S.onboardingStep >= 3;
+    if (finish) finish.hidden = S.onboardingStep < 3;
+    if (S.onboardingStep === 3) renderOnbReview();
+    const status = $("onb-status");
+    if (status) status.textContent = "";
+  }
+
+  function renderOnbReview() {
+    const box = $("onb-review");
+    if (!box) return;
+    const hasKey = !!(S.settings && S.settings.llm && S.settings.llm.has_key);
+    const role = onbValue("onb-role") || "未填写岗位";
+    const city = onbValue("onb-city");
+    box.innerHTML = `<b>${escapeHtml(role)}</b>${city ? " · " + escapeHtml(city) : ""}<br>` +
+      `模型：${hasKey ? "已配置 Key" : "需要填写 Key"}<br>` +
+      "完成后可以在首页或设置里随时修改。";
+  }
+
+  function fillOnbFromProfile(p) {
+    if (!p) return;
+    if (p.role) $("onb-role").value = p.role;
+    if (p.city) $("onb-city").value = p.city;
+    if (p.salary != null) $("onb-salary").value = p.salary;
+    if (p.background) $("onb-background").value = p.background;
+    if (p.jd) $("onb-jd").value = p.jd;
+  }
+
+  function maybeShowOnboarding(profile) {
+    if (location.hash === "#preview-call" || location.hash === "#preview-report") return false;
+    if (new URLSearchParams(location.search).has("skip-onboarding")) return false;
+    const p = profile || {};
+    const core = p.role && p.background && p.jd;
+    if (p.onboarding_completed || p.onboarding_skipped || core) return false;
+    fillOnbFromProfile(p);
+    screen("onboarding");
+    showOnbStep(1);
+    return true;
+  }
+
+  function validateOnbStep(step) {
+    const status = $("onb-status");
+    const set = (msg) => { if (status) status.textContent = msg; };
+    if (step === 1) {
+      if (!onbValue("onb-role")) { set("先填写目标岗位。"); $("onb-role").focus(); return false; }
+    }
+    if (step === 2) {
+      if (onbValue("onb-background").length < 10) { set("个人背景至少 10 个字。"); $("onb-background").focus(); return false; }
+      if (onbValue("onb-jd").length < 10) { set("岗位描述至少 10 个字。"); $("onb-jd").focus(); return false; }
+    }
+    if (step === 3) {
+      const hasKey = !!(S.settings && S.settings.llm && S.settings.llm.has_key);
+      if (!hasKey && !onbValue("onb-key")) { set("填写 API Key 后才能完成。"); $("onb-key").focus(); return false; }
+    }
+    return true;
+  }
+
+  function copyOnbToSetup() {
+    const pairs = [["onb-role", "f-role"], ["onb-city", "f-city"], ["onb-salary", "f-salary"], ["onb-background", "f-background"], ["onb-jd", "f-jd"]];
+    pairs.forEach(([from, to]) => { if ($(from) && $(to)) $(to).value = $(from).value; });
+  }
+
+  async function saveOnbProfile(extra) {
+    copyOnbToSetup();
+    const payload = Object.assign(readForm(), extra || {});
+    const resp = await fetch("/api/profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.message || "资料保存失败");
+    S.profile = data.profile || payload;
+    return data.profile || payload;
+  }
+
+  async function finishOnboarding() {
+    if (!validateOnbStep(3)) return;
+    const status = $("onb-status");
+    const finish = $("onb-finish");
+    const key = onbValue("onb-key");
+    const hasKey = !!(S.settings && S.settings.llm && S.settings.llm.has_key);
+    finish.disabled = true;
+    finish.textContent = "保存中…";
+    try {
+      if (!hasKey || key) {
+        const llm = (S.settings && S.settings.llm) || {};
+        const payload = { llm: { provider: llm.provider || "deepseek", base_url: llm.base_url || "", model: llm.model || "deepseek-flash" }, tts: { voice: $("f-voice") ? $("f-voice").value : "" } };
+        if (key) payload.llm.api_key = key;
+        const sr = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const sd = await sr.json();
+        if (!sr.ok || (sd.llm && sd.llm.has_key === false)) throw new Error(sd.message || "API Key 保存失败");
+        S.settings = sd;
+      }
+      await saveOnbProfile({ onboarding_completed: true, onboarding_skipped: false });
+      S.userDirty = false;
+      screen("setup");
+      updateReady();
+      schedulePrewarm(600);
+      toast("设置完成，可以开始练习了");
+    } catch (e) {
+      if (status) status.textContent = e.message || "保存失败，请重试";
+    } finally {
+      finish.disabled = false;
+      finish.textContent = "完成，进入首页";
+    }
+  }
+
+  async function skipOnboarding() {
+    const status = $("onb-status");
+    if (status) status.textContent = "";
+    try {
+      await saveOnbProfile({ onboarding_completed: false, onboarding_skipped: true });
+      S.userDirty = false;
+      screen("setup");
+      updateReady();
+      toast("已跳过。稍后可自行在设置内填写。");
+    } catch (e) {
+      if (status) status.textContent = e.message || "暂时无法跳过，请重试";
+    }
   }
 
   function schedulePrewarm(delay = 1800) {
@@ -1704,6 +1841,7 @@
       try {
         const data = await fetchJSON("/api/bootstrap");
         S.settings = data.settings;
+        S.profile = data.profile || S.profile;
         renderSettings();
         if (!S.userDirty) applyProfile(data.profile || {});
         S.profileLoaded = true;
@@ -1755,6 +1893,7 @@
     try {
       const data = await fetchJSON("/api/profile");
       const p = data.profile || {};
+      S.profile = p;
       if (!S.userDirty) applyProfile(p);
       S.profileLoaded = true;
       return true;
@@ -4845,6 +4984,19 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         syncKeyGuide();
       };
     }
+    const onbNext = $("onb-next");
+    if (onbNext) onbNext.onclick = () => { if (validateOnbStep(S.onboardingStep)) showOnbStep(S.onboardingStep + 1); };
+    const onbBack = $("onb-back");
+    if (onbBack) onbBack.onclick = () => showOnbStep(S.onboardingStep - 1);
+    const onbSkip = $("onb-skip");
+    if (onbSkip) onbSkip.onclick = skipOnboarding;
+    const onbFinish = $("onb-finish");
+    if (onbFinish) onbFinish.onclick = finishOnboarding;
+    ["onb-role", "onb-city", "onb-salary", "onb-background", "onb-jd"].forEach((id) => {
+      if ($(id)) $(id).addEventListener("input", () => { if ($("onb-status")) $("onb-status").textContent = ""; });
+    });
+    const onbKey = $("onb-key");
+    if (onbKey) onbKey.addEventListener("input", () => { if ($("onb-status")) $("onb-status").textContent = ""; });
     $("btn-hangup").onclick = hangup;
     $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
     $("btn-finish").disabled = true;
@@ -5260,6 +5412,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       installUiTestProbe();
       return;
     }
+    maybeShowOnboarding(S.profile);
     // The setup gate requires a ready local ASR model; never enter a call
     // without voice recognition.
     refreshAsrReadiness(0).catch(() => {});

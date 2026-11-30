@@ -2118,3 +2118,25 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 记录机会矩阵、开源工具和产品形态：[voice-core-opportunities-2026-11-30.md](../product/voice-core-opportunities-2026-11-30.md)；
 - 推荐先验证“表达训练多场景”和“AI 用户访谈员”；心理/儿童/招聘不作为首个产品；
 - 不写代码、不重构、不排期。
+
+### 2.73 首次使用引导（2026-11-30）
+
+**用户决定**
+
+- 首次打开先填写岗位/地点/薪资/背景/JD/API Key；
+- 可“暂时跳过”，但首页仍不能开始；
+- 老用户已有资料不重复打扰。
+
+**落地**
+
+- 新增 PRD-019 与三步引导页；
+- 新增 profile 字段：city/salary/years/onboarding_completed/onboarding_skipped/calibration_context；
+- 跳过提示“稍后可自行在设置内填写”；
+- API Key 保存复用设置/DPAPI；
+- 临时数据目录真实浏览器验证：引导 → 三步 → 首页 → 刷新不再出现；
+- 现有测试增加 `skip-onboarding=1` 旁路，e2e 35/35 恢复。
+
+**未实现**
+
+- PRD-020 题库校准仍是 Draft；需要自适应出题、记录上报/设置开关；
+- 引导真实用户手测未做。
