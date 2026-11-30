@@ -115,6 +115,15 @@ def init() -> None:
                 summary TEXT,
                 upload_state TEXT DEFAULT 'local'
             );
+            CREATE TABLE IF NOT EXISTS calibration_real_questions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                recency TEXT,
+                created_at REAL NOT NULL,
+                source TEXT DEFAULT 'user_submitted',
+                review_status TEXT DEFAULT 'pending'
+            );
             CREATE TABLE IF NOT EXISTS calibration_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 run_id INTEGER NOT NULL,
@@ -336,6 +345,36 @@ def calibration_run(run_id: int) -> dict | None:
         return data
 
 
+def add_calibration_real_question(run_id: int, text: str, recency: str = "unknown") -> bool:
+    clean = " ".join(str(text or "").split())[:300]
+    if len(clean) < 6:
+        return False
+    allowed = {"week", "month", "quarter", "older", "unknown"}
+    rec = recency if recency in allowed else "unknown"
+    with connect() as c:
+        exists = c.execute(
+            "SELECT id FROM calibration_real_questions WHERE run_id=? AND text=?",
+            (run_id, clean),
+        ).fetchone()
+        if exists:
+            return False
+        c.execute(
+            "INSERT INTO calibration_real_questions (run_id, text, recency, created_at, review_status) "
+            "VALUES (?,?,?,?,'pending')",
+            (run_id, clean, rec, time.time()),
+        )
+    return True
+
+
+def calibration_real_questions(run_id: int) -> list[dict]:
+    with connect() as c:
+        rows = c.execute(
+            "SELECT text, recency, review_status FROM calibration_real_questions WHERE run_id=? ORDER BY id",
+            (run_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
 def finish_calibration(run_id: int) -> dict | None:
     items = calibration_items(run_id)
     labels = [CALIBRATION_TAGS.get(t, t) for item in items for t in str(item.get("tags") or "").split(",") if t]
@@ -351,15 +390,61 @@ def finish_calibration(run_id: int) -> dict | None:
             "UPDATE calibration_runs SET finished_at=?, summary=?, item_count=? WHERE id=?",
             (time.time(), summary, len(items), run_id),
         )
-    return {"id": run_id, "summary": summary, "items": items, "item_count": len(items)}
+    return {
+        "id": run_id,
+        "summary": summary,
+        "items": items,
+        "real_questions": calibration_real_questions(run_id),
+        "item_count": len(items),
+    }
 
 
 def latest_calibration_context() -> str:
+    """Turn local calibration feedback into explicit planning instructions.
+
+    Local tags/notes always apply to this user's next plan. Real interview
+    questions are local-only references, annotated with recency; cloud copies
+    are collected separately for review and never written into the bank here.
+    """
     with connect() as c:
-        row = c.execute(
-            "SELECT summary FROM calibration_runs WHERE finished_at IS NOT NULL AND summary IS NOT NULL ORDER BY id DESC LIMIT 1"
+        run = c.execute(
+            "SELECT id FROM calibration_runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1"
         ).fetchone()
-        return str(row["summary"]).strip() if row else ""
+        if not run:
+            return ""
+        rid = int(run["id"])
+        items = c.execute(
+            "SELECT question, tags, note FROM calibration_items WHERE run_id=? ORDER BY idx", (rid,)
+        ).fetchall()
+        real = c.execute(
+            "SELECT text, recency FROM calibration_real_questions WHERE run_id=? ORDER BY id LIMIT 8", (rid,)
+        ).fetchall()
+    if not items and not real:
+        return ""
+    tag_counts: dict[str, int] = {}
+    notes: list[str] = []
+    for item in items:
+        for tag in str(item["tags"] or "").split(","):
+            if tag:
+                tag_counts[tag] = tag_counts.get(tag, 0) + 1
+        note = str(item["note"] or "").strip()
+        if note:
+            notes.append(note[:160])
+    rules = {
+        "generic": "题目太泛：必须加入具体业务场景、约束和数字边界，不要只问抽象能力。",
+        "duplicate": "题目重复：换能力维度或场景，不要重复已评价题。",
+        "hard": "题目太难：降低隐含前提，先问候选人做过的具体经历。",
+        "irrelevant": "与岗位无关：只问岗位/JD/背景中出现的技能或场景。",
+        "realistic": "用户认为真实：保持这类业务场景和问法。",
+    }
+    lines = [rules[t] for t in tag_counts if t in rules]
+    if notes:
+        lines.append("用户具体意见：" + "；".join(dict.fromkeys(notes))[:600])
+    weights = {"week": "最近 1 周", "month": "最近 1 个月", "quarter": "最近 3 个月", "older": "更久以前", "unknown": "时间未标"}
+    if real:
+        refs = "；".join(f"{r['text']}（{weights.get(r['recency'], '时间未标')}）" for r in real)
+        lines.append("用户近期真实面试题（仅作风格和场景参考，不要照抄，越近期权重越高）：" + refs)
+    return "\n".join(lines)
 
 
 def add_feedback_entry(kind: str, text: str, page: str = "", app_version: str = "") -> int:

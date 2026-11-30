@@ -550,18 +550,38 @@ async def _calibration_question(
         user = (
             f"目标岗位：{role}\n背景：{background[:800]}\nJD：{jd[:1200]}\n"
             f"已评价题目与反馈：\n{history}\n"
+            f"不得与以下题目重复或换词重复：\n" + ("\n".join(f"- {item.get('question')}" for item in prior) or "（无）") + "\n"
             f"现在生成第 {index} 题；如果用户选过“与岗位无关/太泛/重复/太难”，下一题必须纠正。"
         )
         try:
             data = await asyncio.wait_for(llm.chat_json(CALIBRATION_SYSTEM, user, temperature=0.5, max_tokens=220), timeout=20)
             q = str((data or {}).get("question") or "").strip()
             comp = str((data or {}).get("competency") or "").strip()
-            if 4 <= len(q) <= 80:
+            if 4 <= len(q) <= 80 and not _calibration_duplicate(q, prior):
                 return q, comp
         except Exception:  # noqa: BLE001 - fallback keeps calibration usable
             pass
-    q = CALIBRATION_FALLBACK[(index - 1) % len(CALIBRATION_FALLBACK)]
-    return q, "岗位匹配"
+    seen = {_calibration_norm(item.get("question")) for item in prior}
+    for offset in range(len(CALIBRATION_FALLBACK)):
+        candidate = CALIBRATION_FALLBACK[(index - 1 + offset) % len(CALIBRATION_FALLBACK)]
+        if _calibration_norm(candidate) not in seen:
+            return candidate, "岗位匹配"
+    return "讲一个你最近做过的、和这个岗位最相关的项目。", "岗位匹配"
+
+
+def _calibration_norm(text: str) -> str:
+    return "".join(ch for ch in str(text or "") if ch.isalnum() or "\u4e00" <= ch <= "\u9fff")
+
+
+def _calibration_duplicate(question: str, prior: list[dict]) -> bool:
+    norm = _calibration_norm(question)
+    if not norm:
+        return True
+    for item in prior:
+        other = _calibration_norm(item.get("question"))
+        if other and (norm == other or (len(norm) > 8 and (norm in other or other in norm))):
+            return True
+    return False
 
 
 @app.post("/api/calibration/start")
@@ -608,6 +628,10 @@ async def calibration_finish(payload: dict[str, Any]) -> dict[str, Any]:
     items = db.calibration_items(run_id)
     if len(items) < 5:
         return JSONResponse({"ok": False, "message": "至少评价 5 道题才能结束"}, status_code=400)
+    real = payload.get("real_questions") if isinstance(payload.get("real_questions"), list) else []
+    for row in real[:20]:
+        if isinstance(row, dict):
+            db.add_calibration_real_question(run_id, str(row.get("text") or ""), str(row.get("recency") or "unknown"))
     done = db.finish_calibration(run_id)
     settings = load_settings()
     return {
@@ -618,6 +642,7 @@ async def calibration_finish(payload: dict[str, Any]) -> dict[str, Any]:
             "enabled": bool((settings.get("calibration") or {}).get("upload", True)),
             "role": run.get("role") or "",
             "items": done.get("items") if done else [],
+            "real_questions": [{"text": r.get("text"), "recency": r.get("recency")} for r in (done.get("real_questions") if done else [])],
             "summary": done.get("summary") if done else "",
         },
     }

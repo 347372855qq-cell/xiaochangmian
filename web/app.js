@@ -225,7 +225,7 @@
     profileLoaded: false,
     profile: null,
     onboardingStep: 1,
-    calibration: { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false },
+    calibration: { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false, realQuestions: [] },
     userDirty: false,
     retryTimer: null,
     tickTimer: null,
@@ -1783,10 +1783,9 @@
       }
       await saveOnbProfile({ onboarding_completed: true, onboarding_skipped: false });
       S.userDirty = false;
-      screen("setup");
-      updateReady();
-      schedulePrewarm(600);
-      toast("设置完成，可以开始练习了");
+      screen("calibration");
+      showCalibrationIntro();
+      toast("资料已保存。先校准题库，也可以跳过直接开始。");
     } catch (e) {
       if (status) status.textContent = e.message || "保存失败，请重试";
     } finally {
@@ -1819,8 +1818,10 @@
     $("cal-intro").hidden = false;
     $("cal-question").hidden = true;
     $("cal-done").hidden = true;
-    S.calibration = { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false };
+    S.calibration = { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false, realQuestions: [] };
     S.calibration.tags = [];
+    if ($("cal-real-text")) $("cal-real-text").value = "";
+    if ($("cal-real-list")) $("cal-real-list").innerHTML = "";
     document.querySelectorAll(".cal-tag").forEach((b) => b.classList.remove("on"));
     if ($("cal-note")) $("cal-note").value = "";
     if ($("cal-status")) $("cal-status").textContent = "";
@@ -1917,14 +1918,13 @@
     try {
       const resp = await fetch("/api/calibration/finish", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ run_id: S.calibration.runId }),
+        body: JSON.stringify({ run_id: S.calibration.runId, real_questions: S.calibration.realQuestions }),
       });
       const data = await resp.json();
       if (!resp.ok || !data.ok) throw new Error(data.message || "结束失败");
       $("cal-intro").hidden = true;
       $("cal-question").hidden = true;
       $("cal-done").hidden = false;
-      $("cal-summary").textContent = (data.result && data.result.summary) || "已保存本次校准，用于下一场出题。";
       await uploadCalibration(data.upload || {});
     } catch (e) {
       $("cal-status").textContent = e.message || "结束失败";
@@ -1942,8 +1942,17 @@
         from_name: "小场面",
         message: JSON.stringify({
           role: upload.role || "",
-          summary: upload.summary || "",
-          items: upload.items.map((it) => ({ question: it.question, tags: it.tags, note: it.note || "" })),
+          summary: "",
+          items: upload.items.map((it) => ({
+            question: sanitizeUploadText(it.question),
+            tags: it.tags,
+            note: sanitizeUploadText(it.note || ""),
+          })),
+          real_questions: (upload.real_questions || []).map((it) => ({
+            text: sanitizeUploadText(it.text),
+            recency: it.recency || "unknown",
+            review_status: "pending",
+          })),
         }),
       };
       await fetch("https://api.web3forms.com/submit", {
@@ -1951,6 +1960,40 @@
         body: JSON.stringify(body),
       });
     } catch (e) { /* local record is already saved */ }
+  }
+
+  function sanitizeUploadText(text) {
+    return String(text || "")
+      .replace(/1[3-9]\d{9}/g, "[手机号已脱敏]")
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[邮箱已脱敏]")
+      .slice(0, 300);
+  }
+
+  function renderCalRealQuestions() {
+    const list = $("cal-real-list");
+    if (!list) return;
+    list.innerHTML = "";
+    S.calibration.realQuestions.forEach((item, i) => {
+      const li = document.createElement("li");
+      const labels = { week: "近 1 周", month: "近 1 个月", quarter: "近 3 个月", older: "更久以前", unknown: "时间未标" };
+      li.textContent = `${item.text}（${labels[item.recency] || "时间未标"}）`;
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.textContent = "移除"; remove.className = "yf-link";
+      remove.onclick = () => { S.calibration.realQuestions.splice(i, 1); renderCalRealQuestions(); };
+      li.appendChild(remove);
+      list.appendChild(li);
+    });
+  }
+
+  function addCalRealQuestion() {
+    const text = ($("cal-real-text").value || "").trim();
+    if (text.length < 6) { toast("真题至少写 6 个字"); return; }
+    if (S.calibration.realQuestions.some((q) => q.text === text)) { toast("这道题已加入"); return; }
+    if (S.calibration.realQuestions.length >= 10) { toast("最多加入 10 道真题"); return; }
+    S.calibration.realQuestions.push({ text, recency: $("cal-real-recency").value || "unknown" });
+    $("cal-real-text").value = "";
+    renderCalRealQuestions();
+    toast("已加入，本机保存；结束校准时会一并提交");
   }
 
   function schedulePrewarm(delay = 1800) {
@@ -2079,11 +2122,9 @@
     if (f.jd.length < 10) missing.push("JD（至少 10 个字）");
     const hasKey = S.settings && S.settings.llm && S.settings.llm.has_key;
     if (!hasKey) missing.push("API Key");
-    const firstRun = !S.historyCount && !micGateBypassed();
-    const micReady = !firstRun || S.micTestPassed;
     setCheckState("profile", missing.filter((m) => m !== "API Key").length ? "待填写" : "已填写", !missing.filter((m) => m !== "API Key").length);
     setCheckState("key", hasKey ? "已配置" : "待配置", !!hasKey);
-    setCheckState("mic", micReady ? (S.micTestPassed ? "已测试" : "可跳过") : "待测试（3 秒）", micReady);
+    setCheckState("mic", S.micTestPassed ? "已测试" : "可选", true);
 
     ["v-interrupt", "v-harsh", "v-stress", "v-event"].forEach((id) => {});
     $("v-interrupt").textContent = $("p-interrupt").value + "%";
@@ -2092,13 +2133,11 @@
     $("v-event").textContent = $("p-event").value + "%";
 
     const btn = $("btn-start");
-    btn.disabled = missing.length > 0 || !S.asr.modelReady || !micReady;
+    btn.disabled = missing.length > 0 || !S.asr.modelReady;
     if (missing.length) {
       $("start-hint").textContent = "请先补全：" + missing.join("、");
     } else if (!S.asr.modelReady) {
       $("start-hint").textContent = "语音识别暂未就绪，正在重连；也可点这里重试。";
-    } else if (!micReady) {
-      $("start-hint").textContent = "请先测试麦克风（约 3 秒），确认有声音再开始。";
     } else {
       $("start-hint").textContent = "";
     }
@@ -5147,6 +5186,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (btnCal) btnCal.onclick = openCalibration;
     const calStart = $("cal-start");
     if (calStart) calStart.onclick = startCalibration;
+    const calSkip = $("cal-skip");
+    if (calSkip) calSkip.onclick = () => { screen("setup"); updateReady(); toast("已跳过题库校准，可直接开始练习"); };
+    const realAdd = $("cal-real-add");
+    if (realAdd) realAdd.onclick = addCalRealQuestion;
     const calBack = $("cal-back");
     if (calBack) calBack.onclick = () => { screen("setup"); updateReady(); };
     const calBackHome = $("cal-back-home");

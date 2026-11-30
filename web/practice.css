@@ -769,3 +769,12 @@ body.share-modal-open{overflow:hidden}
 .cal-setting{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;color:var(--yf-muted);margin:12px 0 0}
 .cal-setting input{margin-top:2px;accent-color:var(--yf-accent-ink);width:16px;height:16px}
 @media(max-width:640px){.yf-cal-entry{align-items:flex-start;flex-direction:column}.cal-main{padding-top:28px}}
+
+.cal-real-block{border-top:1px solid var(--yf-line-soft);margin-top:18px;padding-top:14px}
+.cal-real-block h3{font-size:14px;color:var(--ink);margin:0 0 4px}
+.cal-real-block h3 small{font-weight:400;color:var(--yf-muted);font-size:11px}
+.cal-real-block p{font-size:11px;line-height:1.7;color:var(--yf-muted);margin:0 0 8px}
+.cal-real-row{display:flex;gap:8px;margin-top:8px}
+.cal-real-row select{max-width:130px}
+.cal-real-list{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:6px}
+.cal-real-list li{font-size:12px;line-height:1.5;color:var(--yf-muted);border-left:2px solid var(--yf-accent-ink);padding-left:8px}
