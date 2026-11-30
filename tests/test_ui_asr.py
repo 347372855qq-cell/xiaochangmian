@@ -696,7 +696,7 @@ async def open_page(
     mic_denied: bool = False,
     end_silence: int | None = None,
 ) -> None:
-    await browser.navigate(STATIC.base + "/?ui-test=1", wait=1.2)
+    await browser.navigate(STATIC.base + "/?ui-test=1&asr-test=1", wait=1.2)
     init_error = await browser.evaluate("window.__fakeInitError || window.__fakeDefError || null")
     if init_error:
         raise AssertionError("fake init script failed: " + str(init_error)[:400])

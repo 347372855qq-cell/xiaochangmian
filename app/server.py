@@ -667,8 +667,14 @@ async def refine_text(payload: dict[str, Any]) -> dict[str, Any]:
     if not llm or not llm.enabled:
         return {"ok": False, "text": raw, "message": "没有可用的 LLM"}
     try:
+        ctx = str(payload.get("context") or "").strip()[:600]
         clean = await asyncio.wait_for(
-            llm.chat(REFINE_SYSTEM, f"题目：{payload.get('question') or ''}\n原始回答：{raw}\n整理后的回答：", temperature=0.1, max_tokens=700),
+            llm.chat(
+                REFINE_SYSTEM + "如果岗位/背景上下文里出现明显的专有名词、缩写或产品名，可修复 ASR 的同音/漏字错误，但不得新增事实。",
+                f"岗位/背景上下文：{ctx or '（无）'}\n题目：{payload.get('question') or ''}\n原始回答：{raw}\n整理后的回答：",
+                temperature=0.1,
+                max_tokens=700,
+            ),
             timeout=20,
         )
         clean = str(clean or "").strip().strip('"“”')

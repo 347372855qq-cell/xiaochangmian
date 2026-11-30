@@ -44,7 +44,7 @@
   const ASR_HEALTH_URL = "/api/asr/health";
 // Recruitment interviews use reliable record-then-transcribe by default.
 // ui-test keeps the live ASR fixture path for regression coverage.
-const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("ui-test");
+const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-test");
   const ASR_HTTP_URL = "/api/asr/transcribe?language=zh";
   const ASR_WS_PATH = "/ws/asr";
   const ASR_PROTOCOL = 1;
@@ -3574,7 +3574,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     try {
       const resp = await fetch("/api/refine-text", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, question: q ? q.text : "" }),
+        body: JSON.stringify({ text, question: q ? q.text : "", context: (S.profile && S.profile.background) || "" }),
       });
       const data = await resp.json();
       if (!resp.ok || !data.ok || !data.text || data.text === text) return;
@@ -5131,14 +5131,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.connecting = true;
     $("btn-start").disabled = true;
     try {
-      // Speech recognition is foundational: wait for the local model instead
-      // of entering the call with a text-input fallback.
-      const health = await waitForAsrReady(25000);
-      if (!health) {
-        S.connecting = false;
-        updateReady();
-        showError("本地语音识别未就绪：" + asrHealthHint() + " 语音面试需要本地 Whisper，准备好后再开始。");
-        return;
+      let health = null;
+      if (!S.recordMode) {
+        // Legacy live-transcription path (ui tests only).
+        health = await waitForAsrReady(25000);
+        if (!health) {
+          S.connecting = false;
+          updateReady();
+          showError("本地语音识别未就绪：" + asrHealthHint() + " 语音面试需要本地 Whisper，准备好后再开始。");
+          return;
+        }
       }
       const old = S.ws;
       S.ws = null;
@@ -5146,7 +5148,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       resetForNewSession();
       S.asr.blocked = false;
       S.asr.modelReady = true;
-      S.asr.transport = S.asr.online ? "online" : chooseTransport(health);
+      S.asr.transport = S.recordMode ? "record" : (S.asr.online ? "online" : chooseTransport(health));
       if (!(await ensureMic())) {
         S.connecting = false;
         updateReady();
