@@ -2241,3 +2241,28 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 
 - 云端真题清洗/人工审核队列（当前仅 pending + 前端脱敏）；
 - 答案整理（PRD-017）未实现。
+
+### 2.80 ASR 根因修复与校准设计记录（2026-11-30）
+
+**用户复测**
+
+- 外置麦克风测试正常，进入面试无转写；提示在线识别中断后用本地音频恢复，但没有恢复；Q3/Q4 后继续自走。
+
+**根因（已查代码/日志）**
+
+- `ensureTap` 只允许 ws，在线识别模式根本不创建 PCM tap，恢复时 `wav=false`，DeepSeek 收到 WebM → InvalidDataError；
+- ASR 失败后设置 `skipAnswerOnNextFinish`，VAD/max 自动调用 `finishAnswer`，而 `finishAnswer` 会直接 `skipAnswer()`，导致每题自动跳过、面试一路到结尾；
+- 浏览器 SpeechRecognition 重复回传 results 数组，旧逻辑重复追加 final，造成同一句多题提交。
+
+**修复**
+
+- 在线模式也创建 PCM tap；`queuePcmFrame` 保存 recoveryPcm（8MB 上限），恢复使用 WAV；
+- 只有“手动点跳过本题”才允许 skip，VAD/max 不得自动跳过；
+- final 结果按索引只追加一次，提交后清空并屏蔽旧结果；
+- 0 经验压力题过滤；事件中文化；结束卡/设置/校准卡/逐题对齐等视觉修复；
+- 自动化：ASR UI 76/76、flow 155/155、brand 245/245、e2e 35/35；真实麦克风/在线故障复验仍待用户。
+
+**设计记录**
+
+- 校准当前只是 prompt 规则，不是题库级校准；完整闭环见 [calibration-loop-design-2026-11-30.md](../product/calibration-loop-design-2026-11-30.md)；
+- 刷题/Agent 训练方向见 [agent-training-plan-2026-11-30.md](../product/agent-training-plan-2026-11-30.md)。
