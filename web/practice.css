@@ -837,3 +837,5 @@ body.share-modal-open{overflow:hidden}
 .feedback-page .primary-btn:hover{background:var(--accent)!important;border-color:var(--accent)!important}
 /* report questions align with section body */
 .yf-questions .yf-qcard{margin-left:18px!important;margin-right:6px!important}
+
+.feedback-page .primary-btn{box-shadow:none!important;text-shadow:none!important;background-image:none!important;filter:none!important}

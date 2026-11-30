@@ -76,8 +76,9 @@ COOLDOWN_SAME_KIND_S = 90.0
 COOLDOWN_LONG_KIND_S = {"phone": 180.0, "network": 180.0}
 COOLDOWN_JITTER = (1.0, 1.25)
 PENDING_MAX_DEFER_S = 60.0
-MIN_INTERRUPT_ANSWER_MS = 18_000
-INTERRUPT_FORCE_RANGE_MS = (22_000, 28_000)
+MIN_INTERRUPT_ANSWER_MS = 45_000
+INTERRUPT_FORCE_RANGE_MS = (45_000, 60_000)
+INTERRUPT_RESUME_LIMIT_MS = 30_000
 TIME_REMINDER_MS = 75_000
 TIME_CUTOFF_MS = 90_000
 CLOSING_TIMEOUT_S = 60.0
@@ -445,6 +446,8 @@ class Engine:
         # pressure budget / event gate state
         self.interrupt_used = False
         self.interrupt_used_count = 0
+        self._interrupt_at = 0.0
+        self._interrupt_cut_sent = False
         self.stress_used = 0
         self.unexpected_used = 0
         self.pending: dict[str, bool] = {"interrupt": False, "stress": False}
@@ -498,9 +501,9 @@ class Engine:
 
     def style(self) -> dict:
         h = self.harshness
-        rate = 1.0 + (h - 3) * 0.045
+        rate = 1.15 + (h - 3) * 0.045
         pitch = (3 - h) * 2.0
-        return {"rate": round(max(0.82, min(1.18, rate)), 2), "pitch": round(pitch, 1)}
+        return {"rate": round(max(0.82, min(1.35, rate)), 2), "pitch": round(pitch, 1)}
 
     def _persona(self) -> str:
         h = self.harshness
@@ -653,6 +656,8 @@ class Engine:
         deadline = time.monotonic() + budget
         fb = fallback if fallback is not None else self._template_line(task, question, context)
         preferred = await self._compose(task, question, context)
+        if preferred and any(p in preferred for p in ("反问我", "不是让你", "什么意思", "我问你项目", "我问你项目里")):
+            preferred = None
         chosen = preferred or fb
         speech = await self._tts(chosen, kind=kind or task, budget_s=self._remaining(deadline))
         fallback_used = False
@@ -1176,6 +1181,14 @@ class Engine:
         if over_budget:
             return await self._advance_main()
 
+        # A one-word/refusal answer is not context for a follow-up. Asking
+        # "give a concrete example" here makes the interviewer look incoherent.
+        weak_answer = len(text) < 18 or bool(re.search(r"^(嗯+|啊+|哦+|不知道|没想好|不清楚|什么意思|随便|没有)", text))
+        if weak_answer:
+            actions: list[dict] = []
+            transition = await self._say("ack_resume", fallback="好，我们换一个方向。", kind="ack_resume")
+            return [*actions, *transition, *await self._advance_main()]
+
         actions: list[dict] = []
 
         # 1) guaranteed stress left pending by the gate: retry before new events
@@ -1557,6 +1570,12 @@ class Engine:
             )
             return actions
 
+        if self._interrupt_at and not self._interrupt_cut_sent and self.awaiting_answer and (time.time() - self._interrupt_at) >= INTERRUPT_RESUME_LIMIT_MS / 1000:
+            self._interrupt_cut_sent = True
+            self._event("time_budget", "after_interrupt_cutoff", source="system", phase="answer")
+            line = await self._say("ack_resume", fallback="这道题先到这。", kind="ack_resume")
+            return [*actions, *line, *await self._advance_main()]
+
         interrupt = await self._maybe_interrupt(elapsed_ms)
         return [*actions, *interrupt]
 
@@ -1593,6 +1612,8 @@ class Engine:
         self.pending["interrupt"] = False
         self.interrupt_used = True
         self.interrupt_used_count += 1
+        self._interrupt_at = time.time()
+        self._interrupt_cut_sent = False
         self._event("interrupt", f"at {elapsed_ms}ms", source=source, phase="answer")
         line = await self._say(
             "interrupt",
@@ -1824,6 +1845,9 @@ class Engine:
         self.awaiting_repeat = False
         self.awaiting_closing = False
         self._turn_started_at = now
+        if reset_clock:
+            self._interrupt_at = 0.0
+            self._interrupt_cut_sent = False
         self._high_this_turn = 0
         self.reminder_sent = False
         self.cut_off_sent = False

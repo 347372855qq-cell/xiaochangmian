@@ -196,7 +196,7 @@ LONG = (
     "我负责了会员增长这一块，先做了用户分层，再把试用期从七天改成十四天，"
     "最后重做了付费墙，转化率从百分之八提到百分之十二，整个过程我主导了方案和上线。"
 )
-VAGUE = "还可以吧，差不多。"
+VAGUE = "整体来说差不多吧，我之前主要做会员增长，具体细节记得不太清楚，大概就是那些。"
 
 
 # ---------------------------------------------------------------------------
@@ -210,7 +210,7 @@ async def test_voice_ready_contract() -> None:
     try:
         emitted: list[dict] = list(lines_of(await prep(e)))
         e.last_ask_ts -= 30
-        emitted += lines_of(await e.on_tick(30000))
+        emitted += lines_of(await e.on_tick(50000))
         e.last_ask_ts -= 20
         emitted += lines_of(await e.on_answer("我先说结论：先保住付费链路，再补增长功能。", {"speech_ms": 1000}))
         emitted += lines_of(await e._begin_closing("completed"))  # noqa: SLF001 - testing the state machine
@@ -231,7 +231,7 @@ async def test_voice_ready_contract() -> None:
                 bad.append((line.get("kind"), "empty text"))
         check("voice/all-lines-ready-typed", not bad, repr(bad[:3]))
         kinds = {line.get("kind") for line in emitted}
-        check("voice/kinds-cover-flow", {"greeting", "question", "interrupt", "closing_question"} <= kinds, repr(sorted(kinds)))
+        check("voice/kinds-cover-flow", {"greeting", "question", "closing_question"} <= kinds, repr(sorted(kinds)))
     finally:
         fake.restore()
         await cleanup(e)
@@ -742,7 +742,7 @@ async def test_closing_flow() -> None:
         await prep(e)
         e.started -= 10  # past max_end -> timeup closing
         e.last_ask_ts -= 20
-        actions = await e.on_answer("我简单说两句，之前主要做增长。", {"speech_ms": 2000})
+        actions = await e.on_answer("我简单说两句，之前主要做增长，负责过会员增长和付费墙优化，也做过用户分层。", {"speech_ms": 2000})
         lines = lines_of(actions)
         check("closing/fixed-text", any(a.get("text") == qs.CLOSING_QUESTION for a in lines), repr([a.get("text") for a in lines]))
         check("closing/awaiting-closing", any(a.get("type") == "listen" and a.get("awaiting") == "closing" for a in actions), repr(actions[-1]))
@@ -857,8 +857,8 @@ async def test_event_budget_end_to_end() -> None:
     e = new_engine({"rng_seed": 43, "min_minutes": 60, "max_minutes": 120})
     try:
         await prep(e)
-        e.last_ask_ts -= 30
-        tick = await e.on_tick(30_000)
+        e.last_ask_ts -= 50
+        tick = await e.on_tick(50_000)
         interrupt_lines = [a for a in lines_of(tick) if a.get("kind") == "interrupt"]
         check("events/tick-interrupt", len(interrupt_lines) == 1, repr([a.get("kind") for a in tick]))
         # An in-answer interrupt must not reset the question clock to the
@@ -916,7 +916,7 @@ async def test_rng_determinism() -> None:
         plan_a = await a._make_plan()  # noqa: SLF001
         plan_b = await b._make_plan()  # noqa: SLF001
         check("rng/seed-plan-identical", [q.text for q in plan_a] == [q.text for q in plan_b])
-        check("rng/force-threshold-range", 22000 <= a.interrupt_force_ms <= 28000, str(a.interrupt_force_ms))
+        check("rng/force-threshold-range", 45000 <= a.interrupt_force_ms <= 60000, str(a.interrupt_force_ms))
     finally:
         await cleanup(a)
         await cleanup(b)

@@ -1231,6 +1231,22 @@ def _duration_score(ratio: float) -> int:
     return 40
 
 
+def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | None]) -> int:
+    """Hard content gate: short/refusal/off-topic answers cannot ride structure to 65+."""
+    text = str(getattr(item, "answer", "") or "").strip()
+    if len(text) < 20 or re.search(r"^(嗯+|啊+|哦+|不知道|没想好|不清楚|什么意思|随便|没有)", text):
+        return 0
+    if len(text) < 45:
+        score = min(score, 45)
+    relevance = dims.get("relevance")
+    if relevance is not None and relevance <= 30:
+        score = min(score, 30)
+    density = dims.get("information_density")
+    if density is not None and density < 45:
+        score = min(score, 45)
+    return clamp_score(score)
+
+
 def entry_score(item: AnswerInput, dims: dict[str, int | None]) -> int | None:
     """Weighted mean of the dims available for this question, type-adjusted."""
     weighted: list[tuple[float, int]] = []
@@ -1247,7 +1263,8 @@ def entry_score(item: AnswerInput, dims: dict[str, int | None]) -> int | None:
     if not weighted:
         return None
     total = sum(weight for weight, _ in weighted)
-    return clamp_score(sum(weight * value for weight, value in weighted) / total)
+    score = clamp_score(sum(weight * value for weight, value in weighted) / total)
+    return _answer_quality_cap(item, score, dims)
 
 
 @dataclass
