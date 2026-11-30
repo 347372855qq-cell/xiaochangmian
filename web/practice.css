@@ -802,3 +802,23 @@ body.share-modal-open{overflow:hidden}
   #yf-settings .yf-settings-col:first-child > .yf-group > .yf-range{grid-column:auto}
 }
 @media(max-width:899px){.yf-cal-row{grid-template-columns:1fr}}
+
+/* final visual balance */
+#screen-ended .yf-ended-copy h2{font-size:22px;line-height:1.35;white-space:normal}
+#screen-ended .yf-ended-head{padding:24px 20px}
+#screen-ended .yf-ended-actions{justify-content:center}
+#screen-calibration .yf-topbar .yf-btn{min-height:36px;padding:0 12px;font-size:12px}
+.yf-cal-row .yf-cal-entry{padding:14px 16px}
+.yf-cal-row .yf-cal-entry b{font-size:14px}
+.yf-cal-row .yf-cal-entry span{font-size:12px;line-height:1.6}
+#ended-report-body .yf-qcard{margin-left:6px;margin-right:6px}
+
+.yf-cal-row .yf-cal-entry{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px}
+.yf-cal-row .yf-cal-entry #btn-calibration{margin-top:2px}
+.yf-mic-entry .yf-group{display:flex;flex-direction:column;gap:6px}
+.yf-mic-entry .yf-row{margin-top:2px}
+
+.yf-cal-row .yf-cal-entry{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px}
+.yf-cal-row .yf-cal-entry #btn-calibration{margin-top:2px}
+.yf-mic-entry .yf-group{display:flex;flex-direction:column;gap:6px}
+.yf-mic-entry .yf-row{margin-top:2px}

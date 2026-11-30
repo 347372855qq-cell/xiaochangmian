@@ -2696,7 +2696,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function ensureTap() {
     const c = S.capture;
-    if (c.tap || !c.ctx || S.asr.transport !== "ws") return;
+    if (c.tap || !c.ctx || (S.asr.transport !== "ws" && S.asr.transport !== "online")) return;
     const finishWithScript = () => {
       if (c.tap || !c.ctx) return;
       try {
@@ -3250,7 +3250,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const c = S.capture;
     const reason = opts.reason || "manual";
     if (S.skipAnswerOnNextFinish) {
-      skipAnswer();
+      // The failure path re-arms capture so the user can retry. VAD/max timers
+      // must never turn that arming into an automatic skip: only an explicit
+      // click on 「跳过本题」 may advance.
+      if (reason === "manual") skipAnswer();
       return;
     }
     if (S.ended || S.disconnected) return;
