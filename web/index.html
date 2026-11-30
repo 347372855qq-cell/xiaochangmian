@@ -121,10 +121,13 @@
       </section>
 
 
-      <section class="yf-cal-entry" id="cal-entry">
-        <div><b>先校准题库</b><span>约 2 分钟，评价 5 题即可结束；你的偏好会用于下一场出题。</span></div>
-        <button class="yf-btn yf-btn-ghost" id="btn-calibration" type="button">开始校准</button>
-      </section>
+      <div class="yf-cal-row">
+        <section class="yf-cal-entry" id="cal-entry">
+          <div><b>校准题库</b><span>约 2 分钟，评价 5 题即可结束；你的偏好会用于下一场出题。</span></div>
+          <button class="yf-btn yf-btn-ghost" id="btn-calibration" type="button">开始校准</button>
+        </section>
+        <section class="yf-mic-entry" id="cal-mic-slot" aria-label="麦克风测试"></section>
+      </div>
 
       <section class="yf-settings" id="yf-settings" aria-labelledby="settings-h">
         <div class="yf-settings-head"><h2 id="settings-h">面试设置</h2><span>开场前调整，随时可改</span></div>
@@ -354,8 +357,7 @@
             <a class="yf-ended-feedback" id="ended-feedback-link" href="/feedback.html?from=ended">反馈问题或建议</a>
           </div>
         </div>
-        <div class="yf-ended-foot"><div class="tape-card-foot">结果仅作参考</div></div>
-      </aside>
+              </aside>
       <section class="ended-report-panel yf-report-panel" aria-label="面试复盘">
         <div class="ended-report-head">
           <span>面试复盘</span>

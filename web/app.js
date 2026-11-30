@@ -369,11 +369,19 @@
       if (S.asr.speech.ignoreRecognizedResults) return;
       let finalText = "";
       let interim = "";
-      for (let i = event.resultIndex || 0; i < event.results.length; i++) {
+      for (let i = 0; i < event.results.length; i++) {
         const result = event.results[i];
         const text = result[0] ? String(result[0].transcript || "") : "";
-        if (result.isFinal) finalText += text;
-        else interim += text;
+        // SpeechRecognition often re-delivers the whole results array. Only
+        // append a final result once; otherwise one sentence becomes 3-6 turns.
+        if (result.isFinal) {
+          if (i > S.asr.speech.finalResultIndex) {
+            finalText += text;
+            S.asr.speech.finalResultIndex = i;
+          }
+        } else {
+          interim += text;
+        }
       }
       if (finalText) S.asr.speech.finalText += finalText;
       S.asr.speech.interimText = interim;
@@ -414,6 +422,7 @@
     if (reset) {
       S.asr.speech.finalText = "";
       S.asr.speech.interimText = "";
+      S.asr.speech.finalResultIndex = -1;
       S.asr.onlineFailures = 0;
       S.asr.speech.ignoreRecognizedResults = false;
       clearPartial();
@@ -2145,6 +2154,13 @@
   }
 
   // ---------------------------------------------------------------- setup
+  function moveMicGroupToCalibrationRow() {
+    const slot = $("cal-mic-slot");
+    const btn = $("btn-mic-test");
+    const group = btn && btn.closest ? btn.closest(".yf-group") : null;
+    if (slot && group) slot.appendChild(group);
+  }
+
   function bindSetup() {
     // populate the voice list immediately so it is never empty, even if the
     // settings request fails during a server restart
@@ -3465,6 +3481,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!text || S.ended) return;
     stopListening();
     S.awaiting = null;
+    S.asr.speech.finalText = "";
+    S.asr.speech.interimText = "";
+    S.asr.speech.finalResultIndex = -1;
+    S.asr.speech.ignoreRecognizedResults = true;
     clearPartial();
     addCaption("me", text);
     if (S.ws && S.ws.readyState === 1) {
@@ -3880,7 +3900,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     (report.dimensions || []).forEach((d) => lines.push(`- ${d.name}：${Math.round(d.score || 0)}${d.comment ? `（${d.comment}）` : ""}`));
     if ((report.events || []).length) {
       lines.push("", "## 事件");
-      report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${e.detail ? "：" + e.detail : ""}`));
+      report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? "：" + evDetail(e.kind, e.detail) : ""}`));
     }
     if ((report.qa || []).length) {
       lines.push("", "## 逐题");
@@ -3957,7 +3977,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     if ((report.events || []).length) {
       lines.push("", "## 事件");
-      report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${e.detail ? "：" + e.detail : ""}`));
+      report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? "：" + evDetail(e.kind, e.detail) : ""}`));
     }
     if (report.expression) lines.push("", "## 表达（仅参考，不计分）", exprText(report.expression));
     lines.push("", `> ${report.disclaimer || "结果仅作参考。"}`);
@@ -4168,7 +4188,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function evidenceSectionsHtml(report) {
     const out = [];
-    const events = (report.events || []).filter((e) => e && typeof e === "object").map((e) => `<p>${evLabel(e.kind)}${e.detail ? " · " + escapeHtml(e.detail) : ""}</p>`).join("");
+    const events = (report.events || []).filter((e) => e && typeof e === "object").map((e) => `<p>${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? " · " + escapeHtml(evDetail(e.kind, e.detail)) : ""}</p>`).join("");
     if (events) out.push(`<div class="sheet-section yf-evidence"><h4>事件</h4><div class="qa-item yf-ev-item"><div class="a">${events}</div></div></div>`);
     const transcript = (report.transcript || []).filter((t) => t && typeof t === "object").map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("");
     if (transcript) out.push(`<div class="sheet-section yf-evidence"><h4>逐字稿</h4><div class="transcript yf-transcript">${transcript}</div></div>`);
@@ -4380,7 +4400,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         <div class="sheet-rule"></div>
         <div class="dim-list">${dims || '<p class="fine">暂无维度数据</p>'}</div>
         ${report.summary ? `<div class="advice-card"><div class="advice-label">旧版总评</div><p>${escapeHtml(report.summary)}</p></div>` : ""}
-        <div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${(report.events || []).map((e) => `<p>${evLabel(e.kind)}${e.detail ? " · " + escapeHtml(e.detail) : ""}</p>`).join("") || "<p>无</p>"}</div></div></div>
+        <div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${(report.events || []).map((e) => `<p>${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? " · " + escapeHtml(evDetail(e.kind, e.detail)) : ""}</p>`).join("") || "<p>无</p>"}</div></div></div>
         <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
         <div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${(report.transcript || []).map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("") || "<p>无</p>"}</div></div>
         ${expressionSectionHtml(report)}
@@ -4451,9 +4471,30 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function evLabel(kind) {
     return {
-      interrupt: "打断", probe: "追问", stress: "压力测试", phone: "接电话",
-      network: "网络卡顿", silence: "沉默", abrupt_end: "突然结束", end: "结束", barge_in: "被打断",
-    }[kind] || kind;
+      interrupt: "打断", interrupt_ack: "已确认打断", probe: "追问", stress: "压力测试",
+      phone: "接电话", network: "网络卡顿", silence: "沉默", time_budget: "时间提醒",
+      timeup: "时间到", closing: "收尾", abrupt_end: "突然结束", end: "结束",
+      barge_in: "被打断", completed: "正常完成", stopped: "已停止",
+    }[kind] || "其他事件";
+  }
+
+  function evDetail(kind, detail) {
+    let text = String(detail || "").trim();
+    if (!text) return "";
+    const map = {
+      "warn": "提前提醒", "cut_off": "时间到，进入收尾",
+      "stopped": "已停止", "completed": "正常完成",
+      "audio glitch": "音频卡顿", "layer 1": "第 1 层追问", "layer 2": "第 2 层追问",
+    };
+    if (map[text]) return map[text];
+    let m = text.match(/^at (\d+)ms$/i);
+    if (m) return `第 ${Math.max(1, Math.round(Number(m[1]) / 1000))} 秒`;
+    m = text.match(/^(\d+)ms$/);
+    if (m) return `第 ${Math.max(1, Math.round(Number(m[1]) / 1000))} 秒`;
+    return text
+      .replace(/time_budget/gi, "时间提醒")
+      .replace(/interrupt_ack/gi, "已确认打断")
+      .replace(/abrupt_end/gi, "突然结束");
   }
 
   // --------------------------------------------------------------- history
@@ -5616,6 +5657,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     bind();
     setInterval(checkServiceHealth, 5000);
     bindSetup();
+    moveMicGroupToCalibrationRow();
     await bootstrap();
     if (await restoreEndedFromQuery()) {
       updateReady();

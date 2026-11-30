@@ -121,7 +121,8 @@ PLAN_SYSTEM = """你是一位资深面试官。请根据候选人的背景和目
 8. 如果背景里有某个最突出的项目，不要每场都只问它；至少换一个不同角度或另一段经历。避免和「最近问过」的题面重复。
 9. 题目只能考察岗位、JD 或候选人背景中出现的技能/场景；不要凭空引入网络配置、开发语言等未提及的技术。无法判断时改问产品判断、协作或项目取舍。
 10. 读取本机用户反馈：太泛就增加岗位/JD 具体场景；重复就换角度；太难就降低隐含前提；用户明确要求优先。
-11. 只输出 JSON，格式：
+11. 候选人经验以背景为准；不要假设其拥有未提及的年限/经验，0 经验时不要用“经验比你少”的对比。
+12. 只输出 JSON，格式：
 {"questions":[{"text":"...","competency":"...","kind":"normal","type":"project","ask_points":["...","..."],"followups":["..."],"difficulty":2,"time_budget_s":75}]}
 kind 只能是 normal 或 stress，最多 1 道 stress（如「如果这次没过你觉得原因是什么」）。"""
 
@@ -458,6 +459,11 @@ class Engine:
         self.reminder_sent = False
         self.cut_off_sent = False
         self._stress_pool = list(STRESS_QUESTIONS)
+        target_years = self.params.get("target", {}).get("years") if isinstance(self.params.get("target"), dict) else None
+        zero_exp = (target_years == 0) or bool(__import__("re").search(r"无.{0,6}经验|0\s*年|零经验", self.background or ""))
+        if zero_exp:
+            # Never imply a fresh candidate has experience they do not have.
+            self._stress_pool = [q for q in self._stress_pool if "经验比你少" not in q]
 
         # follow-up ladder
         self.main_since_followup = 0

@@ -220,7 +220,7 @@ def static_checks() -> None:
     check("index/slogan", f'<p class="mast-dek">{SLOGAN}</p>' in index)
     check("index/about-link", f'<a href="/brand.html">{ABOUT_LINK}</a>' in index)
     check("index/end-card", f"<h2>{END_CARD}</h2>" in index)
-    check("index/disclaimer", f'<div class="tape-card-foot">{DISCLAIMER}</div>' in index)
+    check("index/end-card-no-empty-footer", 'yf-ended-foot' not in index)
     check(
         "index/history-hooks",
         all(
