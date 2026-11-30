@@ -2266,3 +2266,13 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 
 - 校准当前只是 prompt 规则，不是题库级校准；完整闭环见 [calibration-loop-design-2026-11-30.md](../product/calibration-loop-design-2026-11-30.md)；
 - 刷题/Agent 训练方向见 [agent-training-plan-2026-11-30.md](../product/agent-training-plan-2026-11-30.md)。
+
+### 2.81 在线 ASR 兜底、试听反馈与最终部署（2026-11-30）
+
+- 在线识别连续 network 失败后不再无限重连：保留录音，6 秒无字幕主动用 WAV 调 DeepSeek；点“说完了”仍可完整恢复；
+- 恢复日志新增 `Live ASR recovery payload ... wav=true` 便于复验；
+- 试听按钮增加生成/播放反馈，切换声音会停止上一段；
+- 校准按钮移到右下；逐题卡片增加左右对齐；
+- 安全部署：备份 `D:\小场面.backup-20261130-2349`（713.9 MB，含旧版本），staging 哈希校验后切换，health=True；
+- 安装版 app hash=0D6489635181ED22，源码一致；
+- 仍不能保证外部网络 100% 可达；若 DeepSeek 也失败，只能保留录音并手动重试/跳过，不伪造转录。

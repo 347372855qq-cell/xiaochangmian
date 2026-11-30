@@ -226,6 +226,8 @@
     profile: null,
     onboardingStep: 1,
     calibration: { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false, realQuestions: [] },
+    previewAudio: null,
+    previewSeq: 0,
     userDirty: false,
     retryTimer: null,
     tickTimer: null,
@@ -395,11 +397,17 @@
       if (code === "network" || code === "aborted") S.asr.onlineFailures += 1;
       clientLog("Online ASR error", `code=${code}; session=${S.sessionId || "-"}`);
       if (code !== "no-speech" && code !== "aborted") {
-        setAsrStatus("在线识别中断，正在用本地音频恢复…", "warming");
+        setAsrStatus("在线字幕不可用；录音仍在继续，点「说完了」后自动转写", "warming");
+      }
+      if (S.asr.onlineFailures >= 2) {
+        S.asr.speech.onlineDead = true;
+        setAsrStatus("在线字幕不可用；录音已保留，继续说，点「说完了」自动转写", "notice");
+        scheduleLiveRecovery();
+        return;
       }
       if (S.listening && !S.ended && !S.playing && !S.finalizing) {
         setTimeout(() => {
-          if (S.listening && !S.ended && !S.playing && !S.finalizing) startOnlineRecognition(false);
+          if (S.listening && !S.ended && !S.playing && !S.finalizing && !S.asr.speech.onlineDead) startOnlineRecognition(false);
         }, code === "network" ? 900 : 300);
       }
     };
@@ -417,6 +425,7 @@
   }
 
   function startOnlineRecognition(reset = true) {
+    if (S.asr.speech.onlineDead) return false;
     const rec = initOnlineRecognition();
     if (!rec) return false;
     if (reset) {
@@ -425,6 +434,8 @@
       S.asr.speech.finalResultIndex = -1;
       S.asr.onlineFailures = 0;
       S.asr.speech.ignoreRecognizedResults = false;
+      S.asr.speech.onlineDead = false;
+      S.asr.speech.recoveryScheduled = false;
       clearPartial();
     }
     if (S.asr.speech.active) return true;
@@ -458,6 +469,38 @@
       setTimeout(finish, waitMs);
       try { rec.stop(); } catch (e) { finish(); }
     });
+  }
+
+  function scheduleLiveRecovery() {
+    if (S.asr.speech.recoveryScheduled) return;
+    S.asr.speech.recoveryScheduled = true;
+    setTimeout(() => {
+      recoverOnlineFromPcm().catch(() => {}).finally(() => { S.asr.speech.recoveryScheduled = false; });
+    }, 1200);
+  }
+
+  async function recoverOnlineFromPcm() {
+    const c = S.capture;
+    if (!c || !c.active || !c.hadSpeech || !S.listening || S.ended || S.playing || S.finalizing) return;
+    if (onlineTranscript().trim()) return;
+    if (!c.recoveryPcm || !c.recoveryPcm.length) return;
+    const token = c.token;
+    try {
+      const wav = pcm16ToWavBlob(c.recoveryPcm);
+      if (!wav || !wav.size) return;
+      setAsrStatus("在线字幕不可用，正在用录音转写…", "warming");
+      clientLog("Live ASR recovery payload", `wav=true; bytes=${wav.size}; session=${S.sessionId || "-"}`);
+      const text = await deepseekTranscribe(wav);
+      if (token !== S.capture.token || !S.listening || S.ended) return;
+      if (text) {
+        S.asr.speech.finalText = text;
+        S.asr.speech.interimText = "";
+        renderPartial(text, text.length);
+        setAsrStatus("已用录音转写；继续说完后，点「说完了」提交", "notice");
+      }
+    } catch (e) {
+      setAsrStatus("在线字幕不可用；录音已保留，点「说完了」会自动转写", "notice");
+    }
   }
 
   function onlineTranscript() {
@@ -2190,6 +2233,8 @@
       $(id).addEventListener("change", () => saveProfile());
     });
     $("f-voice").addEventListener("change", () => {
+      if (S.previewAudio) { try { S.previewAudio.pause(); } catch (e) { /* noop */ } S.previewAudio = null; }
+      if ($("btn-preview")) { $("btn-preview").textContent = "试听"; $("btn-preview").disabled = false; }
       localStorage.setItem("youpu_voice", $("f-voice").value);
       fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tts: { voice: $("f-voice").value } }) }).catch(() => {});
       saveProfile();
@@ -2963,6 +3008,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (c.maxTimer) { clearTimeout(c.maxTimer); c.maxTimer = null; }
     if (c.idleTimer) { clearTimeout(c.idleTimer); c.idleTimer = null; }
     if (c.tapWatch) { clearTimeout(c.tapWatch); c.tapWatch = null; }
+  if (c.onlineSpeechWatch) { clearTimeout(c.onlineSpeechWatch); c.onlineSpeechWatch = null; }
     if (c.tapSpeechWatch) { clearTimeout(c.tapSpeechWatch); c.tapSpeechWatch = null; }
   }
 
@@ -5178,10 +5224,24 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeDrawers));
     $("btn-start").onclick = startInterview;
     $("btn-preview").onclick = async () => {
+      const btn = $("btn-preview");
+      const seq = ++S.previewSeq;
+      if (S.previewAudio) { try { S.previewAudio.pause(); } catch (e) { /* noop */ } S.previewAudio = null; }
+      btn.disabled = true;
+      btn.textContent = "生成中…";
       try {
-        const data = await (await fetch("/api/tts/preview?voice=" + encodeURIComponent($("f-voice").value))).json();
-        if (data.audio_url) new Audio(data.audio_url).play();
-      } catch (e) { /* ignore */ }
+        const resp = await fetch("/api/tts/preview?voice=" + encodeURIComponent($("f-voice").value));
+        const data = await resp.json();
+        if (seq !== S.previewSeq) return;
+        if (!resp.ok || !data.audio_url) throw new Error(data.message || "试听生成失败");
+        btn.textContent = "播放中…";
+        const audio = new Audio(data.audio_url);
+        S.previewAudio = audio;
+        audio.onended = () => { if (S.previewAudio === audio) { S.previewAudio = null; btn.textContent = "试听"; btn.disabled = false; } };
+        await audio.play();
+      } catch (e) {
+        if (seq === S.previewSeq) { btn.textContent = "试听失败"; setTimeout(() => { if (seq === S.previewSeq) { btn.textContent = "试听"; btn.disabled = false; } }, 1600); }
+      }
     };
     $("btn-save-settings").onclick = saveSettings;
     $("btn-test-llm").onclick = testLLM;

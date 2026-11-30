@@ -822,3 +822,6 @@ body.share-modal-open{overflow:hidden}
 .yf-cal-row .yf-cal-entry #btn-calibration{margin-top:2px}
 .yf-mic-entry .yf-group{display:flex;flex-direction:column;gap:6px}
 .yf-mic-entry .yf-row{margin-top:2px}
+
+.yf-cal-row .yf-cal-entry #btn-calibration{align-self:flex-end;margin-left:auto}
+.yf-questions .yf-qcard{margin-left:14px;margin-right:14px}
