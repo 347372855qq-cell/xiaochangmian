@@ -83,7 +83,7 @@ DISCLAIMER = "结果仅作参考"
 # Claims that must appear verbatim on the brand page (brand-spec §6).
 PRIVACY_CLAIMS = (
     "语音识别使用 Edge 的在线语音服务。",
-    "面试记录、题库和复盘存在本机 SQLite。",
+    "面试记录、题库和复盘在本机。",
     "Key 用 Windows DPAPI 加密，只保存在本机。",
     "回答文字会发给你自己配置的模型服务，用来追问和评分。",
     "面试官语音由在线语音服务合成，合成结果缓存在本机。",
@@ -302,13 +302,13 @@ def static_checks() -> None:
 
     # --- privacy page ---
     check("privacy/title", "<title>隐私说明 · 小场面</title>" in privacy_page)
-    check("privacy/h1", "<h1>隐私，说明白</h1>" in privacy_page)
+    check("privacy/h1", "<h1>隐私说明白</h1>" in privacy_page)
     check(
         "privacy/lead",
         '<p class="lede">小场面没有云端服务器，我们也不收集你的信息；离开本机的内容只有下面几类，都是为了调用必要的服务。</p>'
         in privacy_page,
     )
-    check("privacy/dek", "记录留在本机；在线语音识别和朗读会联网，逐项说明。" in privacy_page)
+    check("privacy/dek", "面试记录留在本机；在线语音识别和朗读会联网。" in privacy_page)
     check(
         "privacy/support-removed",
         'class="support"' not in privacy_page and "下面把这套边界写清楚" not in privacy_page,
@@ -332,7 +332,7 @@ def static_checks() -> None:
         all(phrase not in privacy_page for phrase in ("完全离线", "绝不外传", "绝对安全", "录音只在本机转写")),
         "privacy copy must stay local-first, not absolute",
     )
-    check("privacy/last-updated", "最后更新：2026-11-22" in privacy_page)
+    check("privacy/last-updated", "最后更新：2026-12-01" in privacy_page)
     check("brand/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in brand)
     check("share/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in share)
 
@@ -553,10 +553,10 @@ async def browser_checks(base: str) -> None:
             }))()"""
         )
         check("browser/privacy-title", privacy_view["title"] == "隐私说明 · 小场面", privacy_view["title"])
-        check("browser/privacy-h1", privacy_view["h1"] == "隐私，说明白", privacy_view["h1"])
+        check("browser/privacy-h1", privacy_view["h1"] == "隐私说明白", privacy_view["h1"])
         check(
             "browser/privacy-dek",
-            privacy_view["dek"] == "记录留在本机；在线语音识别和朗读会联网，逐项说明。",
+            privacy_view["dek"] == "面试记录留在本机；在线语音识别和朗读会联网。",
             privacy_view["dek"],
         )
         check("browser/privacy-lead-one-line", privacy_view["leadLines"] >= 1, str(privacy_view["leadLines"]))
