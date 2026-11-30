@@ -327,6 +327,8 @@ class QA:
     event_ids: list[str] = field(default_factory=list)
     answered: bool = False
     interrupted_pending: bool = False
+    answer_refined: str = ""
+    refine_status: str = "off"
 
     @property
     def interrupted(self) -> bool:
@@ -435,6 +437,8 @@ class Engine:
         self.backchannels: dict[str, str] = {}
         self.bank_size = 0
         self.last_tone: dict | None = None
+        self.refine_enabled = bool(cfg.get("refine_answers", False))
+        self.refine_tasks: set[asyncio.Task] = set()
         self.report_task: asyncio.Task | None = None
         self.report_cache: dict | None = None
         self.plan_task: asyncio.Task | None = None
@@ -1170,6 +1174,7 @@ class Engine:
             qa.add_turn(turn)
             qa.answered = True
             self._remember(text, qa)
+            self._start_refinement(qa, text)
             if over_budget:
                 qa.timeup = True
                 qa.cut_off = qa.cut_off or self.cut_off_sent
@@ -1872,6 +1877,47 @@ class Engine:
         self.report_cache = await self.start_report()
         return self.report_cache
 
+    def _start_refinement(self, qa: QA, raw: str) -> None:
+        if not self.refine_enabled or not (self.llm and self.llm.enabled):
+            qa.refine_status = "off"
+            return
+        if len(raw.strip()) < 8:
+            qa.refine_status = "skipped"
+            return
+        qa.refine_status = "pending"
+        task = asyncio.create_task(self._refine_answer(qa, raw))
+        self.refine_tasks.add(task)
+        task.add_done_callback(lambda t: self.refine_tasks.discard(t))
+
+    async def _refine_answer(self, qa: QA, raw: str) -> None:
+        system = (
+            "你是面试记录整理助手。只清理候选人回答中的语气词、无意义重复和 ASR 断句噪声，"
+            "补标点、保留原意；绝不新增事实、数字、项目或结论；无法确定就保留原文。只输出整理后的回答。"
+        )
+        user = f"题目：{qa.question}\n原始回答：{raw}\n整理后的回答："
+        try:
+            text = await asyncio.wait_for(
+                self.llm.chat(system, user, temperature=0.1, max_tokens=700),
+                timeout=20,
+            )
+            clean = str(text or "").strip().strip('"“”')
+            if not clean or len(clean) < max(4, len(raw) * 0.25) or len(clean) > len(raw) * 2:
+                raise ValueError("bad refined length")
+            if sorted(set(re.findall(r"\d+", clean))) - sorted(set(re.findall(r"\d+", raw))):
+                raise ValueError("new numbers")
+            qa.answer_refined = clean
+            qa.refine_status = "ready"
+        except Exception:
+            qa.refine_status = "failed"
+
+    async def _wait_refinements(self, timeout_s: float = 4.0) -> None:
+        if not self.refine_tasks:
+            return
+        try:
+            await asyncio.wait_for(asyncio.gather(*list(self.refine_tasks), return_exceptions=True), timeout=timeout_s)
+        except asyncio.TimeoutError:
+            pass
+
     def _qa_report(self) -> list[dict]:
         rows: list[dict] = []
         for qa in self.qa:
@@ -1900,7 +1946,9 @@ class Engine:
                 {
                     # legacy keys (old reports and web/share.js keep working)
                     "question": qa.question,
-                    "answer": qa.answer,
+                    "answer": qa.answer_refined or qa.answer,
+                    "answer_raw": qa.answer,
+                    "refine_status": qa.refine_status,
                     "duration_ms": qa.duration_ms,
                     # T04/T05 metadata (additive)
                     "asked_at": qa.asked_at,
@@ -2037,6 +2085,7 @@ class Engine:
         unchanged).  ``scoring.evaluate_session`` never raises, so the WS reply
         always receives a report-shaped dict.
         """
+        await self._wait_refinements(4.0)
         duration = self.elapsed()
         ctx = scoring.SessionInput(
             session_id=self.sid,

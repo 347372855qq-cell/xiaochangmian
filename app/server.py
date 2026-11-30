@@ -66,6 +66,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     },
     "tts": {"voice": tts.DEFAULT_VOICE},
     "calibration": {"upload": True},
+    "refine_answers": True,
 }
 
 PROVIDER_PRESETS = {
@@ -219,6 +220,8 @@ def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
     cal_cfg = payload.get("calibration") or {}
     if "upload" in cal_cfg:
         current.setdefault("calibration", {})["upload"] = bool(cal_cfg["upload"])
+    if "refine_answers" in payload:
+        current["refine_answers"] = bool(payload["refine_answers"])
     # Keep a previous copy, but encrypt any legacy plaintext before writing it.
     try:
         if SETTINGS_PATH.exists():
@@ -248,6 +251,7 @@ def public_settings() -> dict[str, Any]:
         "model_suggestions": MODEL_SUGGESTIONS,
         "voices": {k: v["label"] for k, v in tts.VOICES.items()},
         "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", True))},
+        "refine_answers": bool(s.get("refine_answers", True)),
     }
 
 
@@ -864,7 +868,7 @@ async def interview_ws(websocket: WebSocket) -> None:
                     params=cfg.get("params", {}),
                     voice=voice,
                 )
-                engine = Engine(sid, {**cfg, "role": role, "background": background, "jd": jd, "voice": voice}, llm)
+                engine = Engine(sid, {**cfg, "role": role, "background": background, "jd": jd, "voice": voice, "refine_answers": bool(load_settings().get("refine_answers", True))}, llm)
                 logger.info("session %s started (role=%s, mode=%s)", sid, role, "llm" if (llm and llm.enabled) else "scripted")
                 try:
                     bank_size = db.bank_count(role)

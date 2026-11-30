@@ -1463,6 +1463,7 @@
     }
     $("set-test-result").textContent = "";
     if ($("set-calibration-upload")) $("set-calibration-upload").checked = !(S.settings && S.settings.calibration && S.settings.calibration.upload === false);
+    if ($("set-refine-answers")) $("set-refine-answers").checked = !(S.settings && S.settings.refine_answers === false);
 
     const voice = $("f-voice");
     const voices = (s.voices && Object.keys(s.voices).length) ? s.voices : FALLBACK_VOICES;
