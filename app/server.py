@@ -65,6 +65,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "api_key": "",
     },
     "tts": {"voice": tts.DEFAULT_VOICE},
+    "calibration": {"upload": True},
 }
 
 PROVIDER_PRESETS = {
@@ -215,6 +216,9 @@ def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
     tts_cfg = payload.get("tts") or {}
     if tts_cfg.get("voice") in tts.VOICES:
         current["tts"]["voice"] = tts_cfg["voice"]
+    cal_cfg = payload.get("calibration") or {}
+    if "upload" in cal_cfg:
+        current.setdefault("calibration", {})["upload"] = bool(cal_cfg["upload"])
     # Keep a previous copy, but encrypt any legacy plaintext before writing it.
     try:
         if SETTINGS_PATH.exists():
@@ -243,6 +247,7 @@ def public_settings() -> dict[str, Any]:
         "provider_models": PROVIDER_MODELS,
         "model_suggestions": MODEL_SUGGESTIONS,
         "voices": {k: v["label"] for k, v in tts.VOICES.items()},
+        "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", True))},
     }
 
 
@@ -509,6 +514,113 @@ async def get_bank(role: str | None = None, limit: int = 200) -> dict[str, Any]:
 async def delete_bank(qid: int) -> dict[str, Any]:
     db.delete_question(qid)
     return {"ok": True, "total": db.bank_count()}
+
+
+CALIBRATION_SYSTEM = """你是一位面试题库编辑。根据目标岗位、JD 和候选人背景，生成一道用于“题库校准”的面试题。
+要求：口语化、具体、可回答，不超过 35 个汉字；只考察岗位/JD/背景中出现的技能或场景；不要问网络配置、开发语言等未提及的技术。
+只输出 JSON：{"question":"...","competency":"4-8字"}"""
+
+CALIBRATION_FALLBACK = [
+    "如果你负责这个岗位的核心项目，你会先确认哪三件事？",
+    "讲一个你做过的最能证明岗位匹配度的项目。",
+    "当需求和资源冲突时，你会怎么取舍？",
+    "你如何判断一个功能上线后是否真的有用？",
+    "讲一次你和研发/业务意见不一致的经历。",
+    "如果让你从 0 到 1 做这个岗位的工作，你先做什么？",
+    "你最近一次失败的项目是什么？你学到了什么？",
+    "你如何向非专业同事解释一个复杂方案？",
+    "如果目标突然提高一倍，你会怎么调整？",
+    "你还有什么想补充、但前面没问到的经历？",
+]
+
+
+async def _calibration_question(
+    role: str,
+    background: str,
+    jd: str,
+    prior: list[dict],
+    index: int,
+) -> tuple[str, str]:
+    llm = build_llm()
+    if llm and llm.enabled:
+        history = "\n".join(
+            f"- {item.get('question')}｜标签：{item.get('tags') or '无'}｜意见：{item.get('note') or '无'}"
+            for item in prior[-5:]
+        ) or "（无，第一题）"
+        user = (
+            f"目标岗位：{role}\n背景：{background[:800]}\nJD：{jd[:1200]}\n"
+            f"已评价题目与反馈：\n{history}\n"
+            f"现在生成第 {index} 题；如果用户选过“与岗位无关/太泛/重复/太难”，下一题必须纠正。"
+        )
+        try:
+            data = await asyncio.wait_for(llm.chat_json(CALIBRATION_SYSTEM, user, temperature=0.5, max_tokens=220), timeout=20)
+            q = str((data or {}).get("question") or "").strip()
+            comp = str((data or {}).get("competency") or "").strip()
+            if 4 <= len(q) <= 80:
+                return q, comp
+        except Exception:  # noqa: BLE001 - fallback keeps calibration usable
+            pass
+    q = CALIBRATION_FALLBACK[(index - 1) % len(CALIBRATION_FALLBACK)]
+    return q, "岗位匹配"
+
+
+@app.post("/api/calibration/start")
+async def calibration_start(payload: dict[str, Any]) -> dict[str, Any]:
+    role = str(payload.get("role") or "").strip()
+    background = str(payload.get("background") or "").strip()
+    jd = str(payload.get("jd") or "").strip()
+    if not role or len(background) < 10 or len(jd) < 10:
+        return JSONResponse({"ok": False, "message": "请先补全岗位、背景和 JD"}, status_code=400)
+    run_id = db.create_calibration_run(role, background, jd)
+    question, competency = await _calibration_question(role, background, jd, [], 1)
+    logger.info("calibration run %s started (role=%s)", run_id, role)
+    return {"ok": True, "run_id": run_id, "index": 1, "total": 10, "min": 5, "question": question, "competency": competency}
+
+
+@app.post("/api/calibration/evaluate")
+async def calibration_evaluate(payload: dict[str, Any]) -> dict[str, Any]:
+    run_id = int(payload.get("run_id") or 0)
+    idx = int(payload.get("index") or 0)
+    tags = payload.get("tags") if isinstance(payload.get("tags"), list) else []
+    note = str(payload.get("note") or "").strip()[:200]
+    run = db.calibration_run(run_id)
+    if not run or idx < 1 or idx > 10:
+        return JSONResponse({"ok": False, "message": "校准记录不存在"}, status_code=400)
+    clean_tags = [str(t) for t in tags if str(t) in db.CALIBRATION_TAGS]
+    if not clean_tags:
+        return JSONResponse({"ok": False, "message": "至少选一个标签"}, status_code=400)
+    prior = db.calibration_items(run_id)
+    db.add_calibration_item(run_id, idx, str(payload.get("question") or ""), clean_tags, note)
+    prior.append({"question": str(payload.get("question") or ""), "tags": ",".join(clean_tags), "note": note})
+    if idx >= 10:
+        done = db.finish_calibration(run_id)
+        return {"ok": True, "done": True, "result": done}
+    next_q, comp = await _calibration_question(run["role"], run["background"], run["jd"], prior, idx + 1)
+    return {"ok": True, "done": False, "index": idx + 1, "total": 10, "min": 5, "question": next_q, "competency": comp}
+
+
+@app.post("/api/calibration/finish")
+async def calibration_finish(payload: dict[str, Any]) -> dict[str, Any]:
+    run_id = int(payload.get("run_id") or 0)
+    run = db.calibration_run(run_id)
+    if not run:
+        return JSONResponse({"ok": False, "message": "校准记录不存在"}, status_code=404)
+    items = db.calibration_items(run_id)
+    if len(items) < 5:
+        return JSONResponse({"ok": False, "message": "至少评价 5 道题才能结束"}, status_code=400)
+    done = db.finish_calibration(run_id)
+    settings = load_settings()
+    return {
+        "ok": True,
+        "result": done,
+        "download": bool((settings.get("calibration") or {}).get("upload", True)),
+        "upload": {
+            "enabled": bool((settings.get("calibration") or {}).get("upload", True)),
+            "role": run.get("role") or "",
+            "items": done.get("items") if done else [],
+            "summary": done.get("summary") if done else "",
+        },
+    }
 
 
 FEEDBACK_ENTRY_KINDS = {"bug", "idea", "content"}

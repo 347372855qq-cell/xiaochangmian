@@ -104,6 +104,27 @@ def init() -> None:
                 created_at REAL NOT NULL,
                 UNIQUE(session_id, question_index, tag)
             );
+            CREATE TABLE IF NOT EXISTS calibration_runs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at REAL NOT NULL,
+                finished_at REAL,
+                role TEXT NOT NULL,
+                background TEXT,
+                jd TEXT,
+                item_count INTEGER DEFAULT 0,
+                summary TEXT,
+                upload_state TEXT DEFAULT 'local'
+            );
+            CREATE TABLE IF NOT EXISTS calibration_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id INTEGER NOT NULL,
+                idx INTEGER NOT NULL,
+                question TEXT NOT NULL,
+                tags TEXT,
+                note TEXT,
+                created_at REAL NOT NULL,
+                UNIQUE(run_id, idx)
+            );
             CREATE TABLE IF NOT EXISTS feedback_entries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 kind TEXT NOT NULL,
@@ -262,6 +283,83 @@ def recent_quality_context(limit: int = 6) -> str:
         if text:
             parts.append("用户明确要求：" + text)
     return "\n".join(parts)
+
+
+CALIBRATION_TAGS = {
+    "realistic": "真实",
+    "generic": "太泛",
+    "duplicate": "重复",
+    "hard": "太难",
+    "irrelevant": "与岗位无关",
+    "other": "其他",
+}
+
+
+def create_calibration_run(role: str, background: str, jd: str) -> int:
+    with connect() as c:
+        cur = c.execute(
+            "INSERT INTO calibration_runs (created_at, role, background, jd) VALUES (?,?,?,?)",
+            (time.time(), role.strip(), background.strip(), jd.strip()),
+        )
+        return int(cur.lastrowid)
+
+
+def add_calibration_item(run_id: int, idx: int, question: str, tags: list[str], note: str = "") -> None:
+    clean = [t for t in tags if t in CALIBRATION_TAGS]
+    with connect() as c:
+        c.execute(
+            "INSERT OR REPLACE INTO calibration_items (run_id, idx, question, tags, note, created_at) VALUES (?,?,?,?,?,?)",
+            (run_id, idx, question.strip(), ",".join(clean), note.strip()[:200], time.time()),
+        )
+        c.execute(
+            "UPDATE calibration_runs SET item_count = (SELECT COUNT(*) FROM calibration_items WHERE run_id=?) WHERE id=?",
+            (run_id, run_id),
+        )
+
+
+def calibration_items(run_id: int) -> list[dict]:
+    with connect() as c:
+        rows = c.execute(
+            "SELECT idx, question, tags, note FROM calibration_items WHERE run_id=? ORDER BY idx",
+            (run_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def calibration_run(run_id: int) -> dict | None:
+    with connect() as c:
+        row = c.execute("SELECT * FROM calibration_runs WHERE id=?", (run_id,)).fetchone()
+        if not row:
+            return None
+        data = dict(row)
+        data["items"] = calibration_items(run_id)
+        return data
+
+
+def finish_calibration(run_id: int) -> dict | None:
+    items = calibration_items(run_id)
+    labels = [CALIBRATION_TAGS.get(t, t) for item in items for t in str(item.get("tags") or "").split(",") if t]
+    from collections import Counter
+    counts = Counter(labels)
+    lines = [f"{label}×{n}" for label, n in counts.most_common()]
+    notes = [str(i.get("note") or "").strip() for i in items if str(i.get("note") or "").strip()]
+    summary = "；".join(lines) if lines else "用户完成了题库校准，但没有选择标签"
+    if notes:
+        summary += "。用户意见：" + "；".join(notes[:5])
+    with connect() as c:
+        c.execute(
+            "UPDATE calibration_runs SET finished_at=?, summary=?, item_count=? WHERE id=?",
+            (time.time(), summary, len(items), run_id),
+        )
+    return {"id": run_id, "summary": summary, "items": items, "item_count": len(items)}
+
+
+def latest_calibration_context() -> str:
+    with connect() as c:
+        row = c.execute(
+            "SELECT summary FROM calibration_runs WHERE finished_at IS NOT NULL AND summary IS NOT NULL ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        return str(row["summary"]).strip() if row else ""
 
 
 def add_feedback_entry(kind: str, text: str, page: str = "", app_version: str = "") -> int:

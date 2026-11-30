@@ -121,6 +121,11 @@
       </section>
 
 
+      <section class="yf-cal-entry" id="cal-entry">
+        <div><b>先校准题库</b><span>约 2 分钟，评价 5 题即可结束；你的偏好会用于下一场出题。</span></div>
+        <button class="yf-btn yf-btn-ghost" id="btn-calibration" type="button">开始校准</button>
+      </section>
+
       <section class="yf-settings" id="yf-settings" aria-labelledby="settings-h">
         <div class="yf-settings-head"><h2 id="settings-h">面试设置</h2><span>开场前调整，随时可改</span></div>
         <div class="yf-settings-grid">
@@ -177,6 +182,46 @@
     </footer>
 
 
+  </section>
+
+  <!-- ================= CALIBRATION ================= -->
+  <section id="screen-calibration" class="screen yf-calibration">
+    <header class="yf-topbar"><div class="studio-shell yf-shell yf-topbar-in">
+      <a class="yf-lockup" href="#main" aria-label="小场面练习场"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>题库校准</span></a>
+      <button class="yf-link" id="cal-back" type="button">← 返回首页</button>
+    </div></header>
+    <main class="studio-shell yf-shell cal-main">
+      <div id="cal-intro">
+        <p class="onb-kicker">题库校准</p>
+        <h1>让下一场题更像你。</h1>
+        <p class="onb-sub">只评价题目，不用回答。评 5 题即可结束，最多 10 题；记录保存在本机，默认匿名上传用于优化出题，可在设置关闭。</p>
+        <button class="yf-primary" id="cal-start" type="button">开始校准</button>
+      </div>
+      <div id="cal-question" hidden>
+        <div class="cal-progress"><span id="cal-progress-text">第 1 / 10 题</span><span>至少评 5 题</span></div>
+        <div class="cal-question" id="cal-qtext"></div>
+        <div class="cal-tags" id="cal-tags" role="group" aria-label="题目反馈标签">
+          <button class="cal-tag" type="button" data-cal-tag="realistic">真实</button>
+          <button class="cal-tag" type="button" data-cal-tag="generic">太泛</button>
+          <button class="cal-tag" type="button" data-cal-tag="duplicate">重复</button>
+          <button class="cal-tag" type="button" data-cal-tag="hard">太难</button>
+          <button class="cal-tag" type="button" data-cal-tag="irrelevant">与岗位无关</button>
+          <button class="cal-tag" type="button" data-cal-tag="other">其他</button>
+        </div>
+        <textarea class="yf-input yf-area cal-note" id="cal-note" rows="3" maxlength="200" placeholder="具体意见（选填，1–200 字）"></textarea>
+        <div class="cal-actions">
+          <button class="yf-primary" id="cal-next" type="button">提交并生成下一题</button>
+          <button class="yf-btn yf-btn-ghost" id="cal-finish" type="button" hidden>结束校准</button>
+        </div>
+        <p class="onb-status" id="cal-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="cal-done" hidden>
+        <p class="onb-kicker">校准完成</p>
+        <h1>下一场会按你的偏好出题。</h1>
+        <p class="onb-sub" id="cal-summary"></p>
+        <div class="cal-actions"><button class="yf-primary" id="cal-back-home" type="button">回到首页</button></div>
+      </div>
+    </main>
   </section>
 
   <!-- ================= HISTORY ================= -->
@@ -370,6 +415,8 @@
         <button class="primary-btn small" id="btn-save-settings">保存</button>
       </div>
       <p class="fine" id="set-test-result"></p>
+      <label class="cal-setting"><input type="checkbox" id="set-calibration-upload" checked /> 匿名上传题库校准记录（用于优化出题）</label>
+      <p class="fine">关闭后校准记录只保存在本机；上传不含 API Key、录音或完整简历。</p>
       <div class="settings-divider" aria-hidden="true"></div>
       <label class="field"><span>厂商</span><select id="set-provider"></select></label>
       <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>

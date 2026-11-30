@@ -225,6 +225,7 @@
     profileLoaded: false,
     profile: null,
     onboardingStep: 1,
+    calibration: { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false },
     userDirty: false,
     retryTimer: null,
     tickTimer: null,
@@ -1408,6 +1409,7 @@
       $("set-key-hint").textContent = s.llm.has_key ? `已保存 ${s.llm.key_hint}` : "必填";
     }
     $("set-test-result").textContent = "";
+    if ($("set-calibration-upload")) $("set-calibration-upload").checked = !(S.settings && S.settings.calibration && S.settings.calibration.upload === false);
 
     const voice = $("f-voice");
     const voices = (s.voices && Object.keys(s.voices).length) ? s.voices : FALLBACK_VOICES;
@@ -1805,6 +1807,150 @@
     } catch (e) {
       if (status) status.textContent = e.message || "暂时无法跳过，请重试";
     }
+  }
+
+  function renderCalTags() {
+    document.querySelectorAll(".cal-tag").forEach((btn) => {
+      btn.classList.toggle("on", S.calibration.tags.includes(btn.dataset.calTag));
+    });
+  }
+
+  function showCalibrationIntro() {
+    $("cal-intro").hidden = false;
+    $("cal-question").hidden = true;
+    $("cal-done").hidden = true;
+    S.calibration = { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false };
+    S.calibration.tags = [];
+    document.querySelectorAll(".cal-tag").forEach((b) => b.classList.remove("on"));
+    if ($("cal-note")) $("cal-note").value = "";
+    if ($("cal-status")) $("cal-status").textContent = "";
+  }
+
+  function openCalibration() {
+    const f = readForm();
+    if (!f.role || f.background.length < 10 || f.jd.length < 10) {
+      toast("先补全岗位、背景和 JD，再做题库校准");
+      return;
+    }
+    screen("calibration");
+    showCalibrationIntro();
+  }
+
+  async function startCalibration() {
+    if (S.calibration.busy) return;
+    const f = readForm();
+    if (!f.role || f.background.length < 10 || f.jd.length < 10) {
+      toast("先补全岗位、背景和 JD");
+      return;
+    }
+    S.calibration.busy = true;
+    const btn = $("cal-start");
+    btn.disabled = true;
+    btn.textContent = "正在生成…";
+    try {
+      const resp = await fetch("/api/calibration/start", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: f.role, background: f.background, jd: f.jd }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.message || "校准启动失败");
+      S.calibration.runId = data.run_id;
+      S.calibration.total = data.total || 10;
+      showCalibrationQuestion(data);
+    } catch (e) {
+      $("cal-status").textContent = e.message || "校准启动失败";
+    } finally {
+      S.calibration.busy = false;
+      btn.disabled = false;
+      btn.textContent = "开始校准";
+    }
+  }
+
+  function showCalibrationQuestion(data) {
+    $("cal-intro").hidden = true;
+    $("cal-question").hidden = false;
+    $("cal-done").hidden = true;
+    S.calibration.index = data.index;
+    S.calibration.question = data.question;
+    S.calibration.tags = [];
+    $("cal-progress-text").textContent = `第 ${data.index} / ${data.total} 题`;
+    $("cal-qtext").textContent = data.question;
+    $("cal-note").value = "";
+    $("cal-status").textContent = "";
+    $("cal-next").hidden = false;
+    $("cal-next").textContent = "提交并生成下一题";
+    $("cal-finish").hidden = data.index < 5;
+    renderCalTags();
+  }
+
+  async function submitCalibration() {
+    if (S.calibration.busy) return;
+    if (!S.calibration.tags.length) { $("cal-status").textContent = "至少选一个标签"; return; }
+    S.calibration.busy = true;
+    $("cal-next").disabled = true;
+    $("cal-finish").disabled = true;
+    $("cal-status").textContent = "正在生成下一题…";
+    try {
+      const resp = await fetch("/api/calibration/evaluate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          run_id: S.calibration.runId, index: S.calibration.index,
+          question: S.calibration.question, tags: S.calibration.tags,
+          note: $("cal-note").value.trim(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.message || "评价保存失败");
+      if (data.done) await finishCalibration(false);
+      else showCalibrationQuestion(data);
+    } catch (e) {
+      $("cal-status").textContent = e.message || "评价保存失败";
+    } finally {
+      S.calibration.busy = false;
+      $("cal-next").disabled = false;
+      $("cal-finish").disabled = false;
+    }
+  }
+
+  async function finishCalibration(showIntro = true) {
+    if (!S.calibration.runId) { if (showIntro) showCalibrationIntro(); return; }
+    try {
+      const resp = await fetch("/api/calibration/finish", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ run_id: S.calibration.runId }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.message || "结束失败");
+      $("cal-intro").hidden = true;
+      $("cal-question").hidden = true;
+      $("cal-done").hidden = false;
+      $("cal-summary").textContent = (data.result && data.result.summary) || "已保存本次校准，用于下一场出题。";
+      await uploadCalibration(data.upload || {});
+    } catch (e) {
+      $("cal-status").textContent = e.message || "结束失败";
+    }
+  }
+
+  async function uploadCalibration(upload) {
+    if (!upload || !upload.enabled || !Array.isArray(upload.items) || !upload.items.length) return;
+    try {
+      const cfg = await (await fetch("/api/feedback/config")).json();
+      if (!cfg || !cfg.ok || !cfg.access_key) return;
+      const body = {
+        access_key: cfg.access_key,
+        subject: "小场面题库校准记录",
+        from_name: "小场面",
+        message: JSON.stringify({
+          role: upload.role || "",
+          summary: upload.summary || "",
+          items: upload.items.map((it) => ({ question: it.question, tags: it.tags, note: it.note || "" })),
+        }),
+      };
+      await fetch("https://api.web3forms.com/submit", {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch (e) { /* local record is already saved */ }
   }
 
   function schedulePrewarm(delay = 1800) {
@@ -4997,6 +5143,27 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     });
     const onbKey = $("onb-key");
     if (onbKey) onbKey.addEventListener("input", () => { if ($("onb-status")) $("onb-status").textContent = ""; });
+    const btnCal = $("btn-calibration");
+    if (btnCal) btnCal.onclick = openCalibration;
+    const calStart = $("cal-start");
+    if (calStart) calStart.onclick = startCalibration;
+    const calBack = $("cal-back");
+    if (calBack) calBack.onclick = () => { screen("setup"); updateReady(); };
+    const calBackHome = $("cal-back-home");
+    if (calBackHome) calBackHome.onclick = () => { screen("setup"); updateReady(); };
+    const calNext = $("cal-next");
+    if (calNext) calNext.onclick = submitCalibration;
+    const calFinish = $("cal-finish");
+    if (calFinish) calFinish.onclick = () => finishCalibration(false);
+    document.querySelectorAll(".cal-tag").forEach((btn) => {
+      btn.onclick = () => {
+        const tag = btn.dataset.calTag;
+        const i = S.calibration.tags.indexOf(tag);
+        if (i >= 0) S.calibration.tags.splice(i, 1);
+        else S.calibration.tags.push(tag);
+        renderCalTags();
+      };
+    });
     $("btn-hangup").onclick = hangup;
     $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
     $("btn-finish").disabled = true;

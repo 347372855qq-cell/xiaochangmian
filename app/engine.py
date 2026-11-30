@@ -137,6 +137,9 @@ PLAN_USER = """目标岗位：{role}
 本机用户反馈（用于调整出题，不要照抄原文）：
 {quality_feedback}
 
+用户最近完成题库校准的偏好摘要（如果非空，必须优先遵守）：
+{calibration_context}
+
 最近问过、这次尽量避免重复的题（只用来换角度，不要照抄）：
 {recent}
 
@@ -888,7 +891,8 @@ class Engine:
     async def _make_plan(self) -> list[Question]:
         model = getattr(self.llm, "model", "") if self.llm else ""
         quality_context = db.recent_quality_context()
-        key = _plan_key(self.role, self.background, self.jd, model, quality_context)
+        calibration_context = db.latest_calibration_context()
+        key = _plan_key(self.role, self.background, self.jd, model, quality_context + "\x1f" + calibration_context)
         cached = _plan_cache_get(key)
         if cached:
             plan, source = cached
@@ -910,6 +914,7 @@ class Engine:
                         jd=self.jd[:1800] or "（未填写）",
                         focus=self.focus or "（无指定；按候选人弱点选）",
                         quality_feedback=quality_context or "（无）",
+                        calibration_context=calibration_context or "（无）",
                         recent="；".join(recent) or "（无）",
                     ),
                     temperature=0.5,
