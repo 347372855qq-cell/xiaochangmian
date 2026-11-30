@@ -229,6 +229,7 @@
     calibration: { runId: 0, index: 0, question: "", tags: [], total: 10, busy: false, realQuestions: [] },
     previewAudio: null,
     previewSeq: 0,
+    lastUserCaption: null,
     userDirty: false,
     retryTimer: null,
     tickTimer: null,
@@ -386,7 +387,10 @@
           interim += text;
         }
       }
-      if (finalText) S.asr.speech.finalText += finalText;
+      if (finalText) {
+        S.asr.speech.finalText += finalText;
+        restoreFinishButton();
+      }
       S.asr.speech.interimText = interim;
       const shown = (S.asr.speech.finalText + S.asr.speech.interimText).trim();
       if (shown) renderPartial(shown, S.asr.speech.finalText.length);
@@ -401,15 +405,16 @@
         setAsrStatus("在线字幕不可用；录音仍在继续，点「说完了」后自动转写", "warming");
       }
       if (S.asr.onlineFailures >= 2) {
-        S.asr.speech.onlineDead = true;
-        setAsrStatus("在线字幕不可用；录音已保留，继续说，点「说完了」自动转写", "notice");
+        setAsrStatus("在线字幕不可用；录音已保留，正在持续重试", "notice");
         scheduleLiveRecovery();
-        return;
       }
       if (S.listening && !S.ended && !S.playing && !S.finalizing) {
+        const delay = Math.min(8000, 900 * Math.pow(2, Math.min(3, Math.max(0, S.asr.onlineFailures - 1))));
         setTimeout(() => {
-          if (S.listening && !S.ended && !S.playing && !S.finalizing && !S.asr.speech.onlineDead) startOnlineRecognition(false);
-        }, code === "network" ? 900 : 300);
+          if (!S.listening || S.ended || S.playing || S.finalizing) return;
+          S.asr.speech.onlineDead = false;
+          startOnlineRecognition(false);
+        }, delay);
       }
     };
     rec.onend = () => {
@@ -497,6 +502,7 @@
         S.asr.speech.finalText = text;
         S.asr.speech.interimText = "";
         renderPartial(text, text.length);
+        restoreFinishButton();
         setAsrStatus("已用录音转写；继续说完后，点「说完了」提交", "notice");
       }
     } catch (e) {
@@ -3542,6 +3548,37 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     startListening(true);
   }
 
+  function replaceCaptionText(el, text) {
+    if (!el) return;
+    const who = el.querySelector(".who");
+    el.textContent = "";
+    if (who) el.appendChild(who);
+    el.appendChild(document.createTextNode(text));
+  }
+
+  async function refineCaption(text, capEl, qIndex) {
+    if (!text || !capEl || !S.settings || S.settings.refine_answers === false) return;
+    const q = S.currentQuestion;
+    try {
+      const resp = await fetch("/api/refine-text", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, question: q ? q.text : "" }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.text || data.text === text) return;
+      replaceCaptionText(capEl, data.text);
+      if (S.ws && S.ws.readyState === 1) {
+        S.ws.send(JSON.stringify({ type: "refined_answer", text: data.text, question_index: qIndex }));
+      }
+    } catch (e) { /* refinement is optional */ }
+  }
+
+  function restoreFinishButton() {
+    S.skipAnswerOnNextFinish = false;
+    const btn = $("btn-finish");
+    if (btn) { btn.textContent = "说完了"; btn.disabled = false; }
+  }
+
   function sendUtterance(text, metrics, asrObj) {
     if (!text || S.ended) return;
     stopListening();
@@ -3551,13 +3588,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.asr.speech.finalResultIndex = -1;
     S.asr.speech.ignoreRecognizedResults = true;
     clearPartial();
-    addCaption("me", text);
+    const capEl = addCaption("me", text);
+    S.lastUserCaption = capEl;
+    const qIndex = S.currentQuestion ? S.currentQuestion.index : null;
     if (S.ws && S.ws.readyState === 1) {
       const msg = { type: "user_utterance", text, metrics: metrics || null, tone: classifyTone(metrics) };
       // Additive per T02's consumer contract (D-29); old clients omit it.
       if (asrObj) msg.asr = asrObj;
       S.ws.send(JSON.stringify(msg));
     }
+    refineCaption(text, capEl, qIndex);
   }
 
   function showTextFallback() {

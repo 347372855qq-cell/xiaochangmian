@@ -1631,6 +1631,19 @@ class Engine:
         self._expect_answer(reset_clock=False)
         return [*line, {"type": "listen", "on": True, "awaiting": "answer"}]
 
+    def on_refined_answer(self, text: str, question_index: int | None = None) -> None:
+        clean = (text or "").strip()
+        if not clean:
+            return
+        candidates = [q for q in reversed(self.qa) if q.answered]
+        if question_index is not None:
+            candidates = [q for q in candidates if int(q.question_index) == int(question_index)]
+        if candidates:
+            qa = candidates[0]
+            if len(clean) >= max(4, len(qa.answer) * 0.25) and len(clean) <= len(qa.answer) * 2:
+                qa.answer_refined = clean
+                qa.refine_status = "ready"
+
     def on_answer_fragment(self, text: str, metrics: dict | None = None) -> None:
         """Keep candidate speech that arrived before/while being interrupted.
 

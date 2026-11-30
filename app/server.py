@@ -652,6 +652,34 @@ async def calibration_finish(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+REFINE_SYSTEM = (
+    "你是面试记录整理助手。只清理候选人回答中的语气词、无意义重复和 ASR 断句噪声，"
+    "补标点、保留原意；绝不新增事实、数字、项目或结论；无法确定就保留原文。只输出整理后的回答。"
+)
+
+
+@app.post("/api/refine-text")
+async def refine_text(payload: dict[str, Any]) -> dict[str, Any]:
+    raw = str(payload.get("text") or "").strip()
+    if len(raw) < 8 or len(raw) > 4000:
+        return {"ok": False, "text": raw, "message": "文本太短"}
+    llm = build_llm()
+    if not llm or not llm.enabled:
+        return {"ok": False, "text": raw, "message": "没有可用的 LLM"}
+    try:
+        clean = await asyncio.wait_for(
+            llm.chat(REFINE_SYSTEM, f"题目：{payload.get('question') or ''}\n原始回答：{raw}\n整理后的回答：", temperature=0.1, max_tokens=700),
+            timeout=20,
+        )
+        clean = str(clean or "").strip().strip('"“”')
+        if not clean or len(clean) < max(4, len(raw) * 0.25) or len(clean) > len(raw) * 2:
+            return {"ok": False, "text": raw, "message": "整理结果异常"}
+        return {"ok": True, "text": clean}
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("refine-text failed: %s", type(exc).__name__)
+        return {"ok": False, "text": raw, "message": "整理失败"}
+
+
 FEEDBACK_ENTRY_KINDS = {"bug", "idea", "content"}
 FEEDBACK_CONFIG_PATH = DATA_DIR / "feedback_config.json"
 WEB3FORMS_URL = "https://api.web3forms.com/submit"
@@ -993,6 +1021,9 @@ async def interview_ws(websocket: WebSocket) -> None:
                 except Exception as exc:  # noqa: BLE001
                     logger.exception("report failed (session %s)", engine.sid)
                     await websocket.send_json({"type": "error", "message": f"生成复盘失败：{exc}"})
+
+            elif mtype == "refined_answer" and engine:
+                engine.on_refined_answer(str(msg.get("text") or ""), msg.get("question_index"))
 
             elif mtype == "ping":
                 await websocket.send_json({"type": "pong"})
