@@ -42,6 +42,9 @@
   // timeout and typed error code lives in this one section so a backend change
   // is a single-place reconciliation instead of a hunt through the call loop.
   const ASR_HEALTH_URL = "/api/asr/health";
+// Recruitment interviews use reliable record-then-transcribe by default.
+// ui-test keeps the live ASR fixture path for regression coverage.
+const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("ui-test");
   const ASR_HTTP_URL = "/api/asr/transcribe?language=zh";
   const ASR_WS_PATH = "/ws/asr";
   const ASR_PROTOCOL = 1;
@@ -167,7 +170,8 @@
     // ASR plane. Prefer the browser's online speech service (same class of
     // service as the original prototype); local Whisper remains a fallback
     // only when SpeechRecognition is unavailable.
-    asr: {
+    recordMode: RECORD_TRANSCRIBE_ONLY,
+  asr: {
       transport: "none", // "online" | "ws" | "http" | "none"
       online: false,
       speech: {
@@ -1197,6 +1201,7 @@
   function renderAnswerFeedback() {
     const box = $("answer-feedback");
     if (!box) return;
+    if (S.recordMode) { box.hidden = true; return; }
     const q = S.currentQuestion;
     const active = !!(S.sessionStarted && !S.ended && q && q.text);
     box.hidden = !active;
@@ -2193,10 +2198,10 @@
     $("v-event").textContent = $("p-event").value + "%";
 
     const btn = $("btn-start");
-    btn.disabled = missing.length > 0 || !S.asr.modelReady;
+    btn.disabled = missing.length > 0 || (!S.recordMode && !S.asr.modelReady);
     if (missing.length) {
       $("start-hint").textContent = "请先补全：" + missing.join("、");
-    } else if (!S.asr.modelReady) {
+    } else if (!S.recordMode && !S.asr.modelReady) {
       $("start-hint").textContent = "语音识别暂未就绪，正在重连；也可点这里重试。";
     } else {
       $("start-hint").textContent = "";
@@ -2728,7 +2733,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       while (c.preroll.length > ASR_PREROLL_FRAMES) c.preroll.shift();
       return;
     }
-    if (S.asr.transport === "online") {
+    if (S.recordMode || S.asr.transport === "online") {
       // Online recognition gives no usable audio; keep a WAV copy locally so a
       // network failure can be recovered instead of submitting WebM.
       c.recoveryPcm.push(frame.slice());
@@ -2756,7 +2761,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function ensureTap() {
     const c = S.capture;
-    if (c.tap || !c.ctx || (S.asr.transport !== "ws" && S.asr.transport !== "online")) return;
+    if (c.tap || !c.ctx || (!S.recordMode && S.asr.transport !== "ws" && S.asr.transport !== "online")) return;
     const finishWithScript = () => {
       if (c.tap || !c.ctx) return;
       try {
@@ -3104,6 +3109,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   // Drops the current answer's audio and invalidates its async callbacks.
   function resetCapture() {
+    const recInd = $("recording-indicator");
+    if (recInd) recInd.hidden = true;
     const c = S.capture;
     c.active = false;
     c.hadSpeech = false;
@@ -3244,7 +3251,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-finish").disabled = false;
     if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
-    if (S.asr.transport === "online") {
+    if (S.recordMode) {
+      setAsrStatus("录音中，说完后自动转写", "notice");
+      const rec = $("recording-indicator");
+      if (rec) rec.hidden = false;
+    } else if (S.asr.transport === "online") {
       startOnlineRecognition(true);
     } else if (S.asr.transport === "ws" && !S.asr.ready) {
       setAsrStatus(S.asr.warming ? "本地语音模型加载中…" : "正在连接本地语音识别…", "warming");
@@ -3315,6 +3326,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   // time-budget cut-off, or the hard capture cap. Single-flight: a second call
   // while a final is pending is ignored.
   async function finishAnswer(opts = {}) {
+    if (S.recordMode) return finishRecordedAnswer(opts);
     const c = S.capture;
     const reason = opts.reason || "manual";
     if (S.skipAnswerOnNextFinish) {
@@ -3587,6 +3599,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.asr.speech.interimText = "";
     S.asr.speech.finalResultIndex = -1;
     S.asr.speech.ignoreRecognizedResults = true;
+    S.skipAnswerOnNextFinish = false;
     clearPartial();
     const capEl = addCaption("me", text);
     S.lastUserCaption = capEl;
