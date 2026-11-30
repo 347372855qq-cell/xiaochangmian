@@ -2276,3 +2276,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 安全部署：备份 `D:\小场面.backup-20261130-2349`（713.9 MB，含旧版本），staging 哈希校验后切换，health=True；
 - 安装版 app hash=0D6489635181ED22，源码一致；
 - 仍不能保证外部网络 100% 可达；若 DeepSeek 也失败，只能保留录音并手动重试/跳过，不伪造转录。
+
+### 2.82 在线 ASR 兜底最终根因（2026-12-01）
+
+- 最新日志 session 6 仍 `wav=false`，查代码发现 `queuePcmFrame` 的 online recoveryPcm 分支实际没落进文件；已补 `recoveryPcm.push` 和 6 秒无字幕 watchdog。
+- 在线识别连续失败后保留录音，实时兜底 + 结束兜底都使用 WAV；`Live ASR recovery payload` 可验证。
+- 安全部署到 D:\\小场面，备份 `D:\\小场面.backup-20261201-0030`（1068.6 MB），health=True，安装 hash=07DA2AC305259DE2。
+- 仍需真实麦克风复验；外部网络/DeepSeek 同时失败时不会伪造转录。

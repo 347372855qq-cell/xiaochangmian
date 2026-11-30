@@ -198,6 +198,17 @@
         <p class="onb-kicker">题库校准</p>
         <h1>让面试官更懂你</h1>
         <p class="onb-sub">这一步是题库校准，不是面试，不用回答。只评价题目即可，评 5 题可结束，最多 10 题。题目评价将上传用于优化小场面出题逻辑，可在设置关闭上传。</p>
+<div class="cal-real-block">
+          <h3>近期真实面试题 <small>选填</small></h3>
+          <p>用作您的出题参考，也为了小场面能更懂您。上传前会信息脱敏，题目不会直接用于公共题库。</p>
+          <textarea class="yf-input yf-area" id="cal-real-text" rows="3" maxlength="300" placeholder="例如：如果用户留存下降，你会怎么拆解原因？"></textarea>
+          <div class="cal-real-row">
+            <select class="yf-input" id="cal-real-recency"><option value="week">近 1 周</option><option value="month">近 1 个月</option><option value="quarter">近 3 个月</option><option value="older">更久以前</option></select>
+            <button class="yf-btn yf-btn-ghost" id="cal-real-add" type="button">加入真题</button>
+          </div>
+          <ul class="cal-real-list" id="cal-real-list"></ul>
+        </div>
+    
         <div class="cal-actions"><button class="yf-primary" id="cal-start" type="button">开始校准</button><button class="yf-btn yf-btn-ghost" id="cal-skip" type="button">暂时跳过，直接开始</button></div>
       </div>
       <div id="cal-question" hidden>
@@ -212,17 +223,7 @@
           <button class="cal-tag" type="button" data-cal-tag="other">其他</button>
         </div>
         <textarea class="yf-input yf-area cal-note" id="cal-note" rows="3" maxlength="200" placeholder="具体意见（选填，1–200 字）"></textarea>
-        <div class="cal-real-block">
-          <h3>近期真实面试题 <small>选填</small></h3>
-          <p>用作您的出题参考，也为了小场面能更懂您。上传前会信息脱敏，题目不会直接用于公共题库。</p>
-          <textarea class="yf-input yf-area" id="cal-real-text" rows="3" maxlength="300" placeholder="例如：如果用户留存下降，你会怎么拆解原因？"></textarea>
-          <div class="cal-real-row">
-            <select class="yf-input" id="cal-real-recency"><option value="week">近 1 周</option><option value="month">近 1 个月</option><option value="quarter">近 3 个月</option><option value="older">更久以前</option></select>
-            <button class="yf-btn yf-btn-ghost" id="cal-real-add" type="button">加入真题</button>
-          </div>
-          <ul class="cal-real-list" id="cal-real-list"></ul>
-        </div>
-        <div class="cal-actions">
+            <div class="cal-actions">
           <button class="yf-primary" id="cal-next" type="button">提交并生成下一题</button>
           <button class="yf-btn yf-btn-ghost" id="cal-finish" type="button" hidden>结束校准</button>
         </div>

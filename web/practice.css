@@ -825,3 +825,15 @@ body.share-modal-open{overflow:hidden}
 
 .yf-cal-row .yf-cal-entry #btn-calibration{align-self:flex-end;margin-left:auto}
 .yf-questions .yf-qcard{margin-left:14px;margin-right:14px}
+
+/* mic card: same heading rhythm as calibration, no meter rule, tighter hint */
+.yf-mic-entry h3{font-size:14px!important;color:var(--ink)!important;letter-spacing:.01em!important;font-weight:700!important;margin:0 0 8px!important}
+.yf-mic-entry .yf-meter{display:none!important}
+.yf-mic-entry .yf-group{gap:4px!important}
+.yf-mic-entry .yf-hint{margin-top:2px!important;font-size:12px!important;line-height:1.5!important}
+.yf-cal-row .yf-cal-entry{border-radius:14px}
+/* feedback submit matches product primary, not orange pill */
+.feedback-page .primary-btn{background:var(--ink)!important;border-color:var(--ink)!important;border-radius:10px!important;min-height:44px!important;font-size:13px!important;padding:0 20px!important;font-family:var(--sans)!important}
+.feedback-page .primary-btn:hover{background:var(--accent)!important;border-color:var(--accent)!important}
+/* report questions align with section body */
+.yf-questions .yf-qcard{margin-left:18px!important;margin-right:6px!important}

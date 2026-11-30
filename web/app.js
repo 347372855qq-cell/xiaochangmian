@@ -156,6 +156,7 @@
       recMime: "",
       maxTimer: null,
       idleTimer: null,
+  onlineSpeechWatch: null,
       tapWatch: null,
       tapSpeechWatch: null,
       tapRebuilt: false,
@@ -2720,6 +2721,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       while (c.preroll.length > ASR_PREROLL_FRAMES) c.preroll.shift();
       return;
     }
+    if (S.asr.transport === "online") {
+      // Online recognition gives no usable audio; keep a WAV copy locally so a
+      // network failure can be recovered instead of submitting WebM.
+      c.recoveryPcm.push(frame.slice());
+      while (c.recoveryPcm.reduce((n, f) => n + f.length, 0) > 8 * 1024 * 1024) c.recoveryPcm.shift();
+      return;
+    }
     if (canStream()) { sendPcmFrame(frame); return; }
     // Hold frames only while the socket is still becoming ready; never hold
     // muted or interviewer audio for a later upload.
@@ -2978,6 +2986,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     // speech service drops mid-answer, we can still transcribe the blob with
     // the local model instead of telling the candidate they said nothing.
     startRecorder();
+    if (S.asr.transport === "online" && !c.onlineSpeechWatch) {
+      c.onlineSpeechWatch = setTimeout(() => {
+        c.onlineSpeechWatch = null;
+        if (!c.active || !c.hadSpeech || S.ended || !S.listening || S.finalizing) return;
+        if (!onlineTranscript().trim()) scheduleLiveRecovery();
+      }, 6000);
+    }
     const preroll = c.preroll;
     c.preroll = [];
     preroll.forEach((f) => queuePcmFrame(f));
