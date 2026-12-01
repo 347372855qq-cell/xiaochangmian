@@ -10,7 +10,7 @@
 | BC-03 | 静音自动提交 | 提示自动提交但没反应 | `finalizing/pending` 被锁；MediaRecorder onstop 不返回 | 自动结束并转写；800ms 兜底 | 人工；补浏览器 E2E |
 | BC-04 | 转写失败 | 只剩「跳过本题」 | WebM 回退失败 `InvalidDataError` | 已改 WAV-only；无 WAV 时提示重试，不强制跳过 | 待人工 |
 | BC-05 | 转写失败后 | 下一题也不提交 | `skipAnswerOnNextFinish` 残留 | 成功转写后清除跳过状态 | 契约/人工 |
-| BC-06 | 题目反馈 | 点“太难”无反应、下一题还保留选项 | CSS `display:flex!important` 覆盖 hidden；面试中状态机不完整 | 已修：录音模式移除反馈节点；复盘逐题反馈未做 | 待人工 |
+| BC-06 | 题目反馈 | 点“太难”无反应、下一题还保留选项 | CSS `display:flex!important` 覆盖 hidden；面试中状态机不完整 | 面试中移除；复盘逐题反馈已加 | 待人工 |
 | BC-07 | 连续提问 | 同一轮出现两个问题 | 跳过/空回答/旧字幕重复推进组合 | 一次回答只推进一题 | 待补状态机测试 |
 | BC-08 | 最后一道 closing 题 | 跳过之后不结束 | `skip_answer` 误走 `_begin_closing` 返回空 | 已修：closing 跳过直接 finish | 待人工 |
 | BC-09 | 部署后测试 | 实际在测旧 JS | 浏览器缓存旧 app.js | 页面版本/hash 可核对；静态资源 no-store | 待加版本校验 |

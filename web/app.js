@@ -4469,6 +4469,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     </div>`;
   }
 
+  function reportQuestionFeedbackHtml(index, questionText) {
+    const tags = [["realistic", "真实"], ["generic", "太泛"], ["duplicate", "重复"], ["hard", "太难"]];
+    return `<div class="report-qfb" data-index="${escapeHtml(index)}" data-question="${escapeHtml(questionText || "")}">` +
+      `<span>这题怎么样？</span>` +
+      tags.map(([key, label]) => `<button type="button" class="report-qfb-tag" data-tag="${key}">${label}</button>`).join("") +
+      `</div>`;
+  }
+
   function questionHtml(question, pos, report) {
     const index = question.index != null ? question.index : pos + 1;
     const score = intOrNull(question.score);
@@ -4499,6 +4507,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       ${anchor && anchor.text ? `<div class="better-answer yf-better"><div class="ba-label">更好的答法</div><p>${escapeHtml(anchor.text)}</p>${anchorChips(anchor)}</div>` : ""}
       ${missing.length ? `<div class="missing-points yf-missing"><b>缺：</b>${missing.map((m) => escapeHtml(m)).join("、")}</div>` : ""}
       ${question.advice ? `<div class="diag-advice yf-qadvice">${escapeHtml(question.advice)}</div>` : ""}
+      ${reportQuestionFeedbackHtml(index, question.question)}
     </div>`;
   }
 
@@ -4512,6 +4521,29 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (text) text.classList.remove("clamp");
         btn.remove();
       };
+    });
+    reportHost().querySelectorAll(".report-qfb").forEach((box) => {
+      box.querySelectorAll(".report-qfb-tag").forEach((btn) => {
+        btn.onclick = async () => {
+          const sid = (S.report && S.report.session && S.report.session.id) || S.sessionId;
+          if (!sid) return;
+          try {
+            const resp = await fetch("/api/feedback/question", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                session_id: sid,
+                question_index: Number(box.dataset.index),
+                question_text: box.dataset.question,
+                tag: btn.dataset.tag,
+              }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) throw new Error(data.message || "保存失败");
+            box.querySelectorAll(".report-qfb-tag").forEach((b) => b.classList.toggle("on", (data.tags || []).includes(b.dataset.tag)));
+          } catch (e) { toast("题目反馈保存失败"); }
+        };
+      });
     });
   }
 
@@ -4628,8 +4660,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             <div class="score-note">${escapeHtml(report.reason || "")}<br>至少完整回答 2 个问题、通话 90 秒以上才会计分。</div></div>
         </div>
         <div class="sheet-rule"></div>
-        ${questions.length ? `<div class="sheet-section"><h4>先看这几题</h4>${questions.map((q, i) => `<div class="diag-card"><div class="diag-head"><span class="diag-qno">Q${escapeHtml(q.index != null ? q.index : i + 1)}</span><div class="diag-q">${escapeHtml(q.question || "")}</div></div><div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(q.anchor.text)}</p></div></div>`).join("")}</div>` : ""}
-        <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
+        ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4>${questions.map((q, i) => `<div class="diag-card"><div class="diag-head"><span class="diag-qno">Q${escapeHtml(q.index != null ? q.index : i + 1)}</span><div class="diag-q">${escapeHtml(q.question || "")}</div></div><div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(q.anchor.text)}</p></div>${reportQuestionFeedbackHtml(q.index != null ? q.index : i + 1, q.question || "")}</div>`).join("")}</div>` : ""}
         ${sheetFootHtml(date)}
       </div>`;
     bindReportActions(report);

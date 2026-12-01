@@ -1296,6 +1296,10 @@ class Engine:
         return await self._ask_next()
 
     async def _ask_next(self) -> list[dict]:
+        # One question at a time. A duplicate advance must never append a
+        # second question while the candidate is still expected to answer.
+        if self.awaiting_answer or self.awaiting_closing:
+            return []
         if self.qi >= len(self.plan):
             return await self._begin_closing(self._end_intent or "completed")
         q = self.plan[self.qi]
