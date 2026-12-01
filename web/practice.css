@@ -855,3 +855,5 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .report-qfb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--yf-muted)}
 .report-qfb-tag{min-height:30px;padding:0 11px;border:1px solid var(--yf-line);border-radius:999px;background:var(--yf-paper);color:var(--yf-muted);font:inherit;cursor:pointer}
 .report-qfb-tag.on{background:var(--ink);border-color:var(--ink);color:var(--yf-paper)}
+
+#btn-clarify.active{background:var(--yf-accent-ink);border-color:var(--yf-accent-ink);color:#fff}

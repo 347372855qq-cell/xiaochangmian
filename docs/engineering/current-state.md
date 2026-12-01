@@ -1,6 +1,6 @@
 # 小场面 · 当前状态（单一入口）
 
-更新：2026-12-02（录音 PCM tap 修复版）  
+更新：2026-12-02（追问 + 复盘反馈版）  
 用途：接手/续聊先读这里，不要从几十条日志里猜当前状态。
 
 ## 产品阶段
@@ -12,6 +12,7 @@ Windows 本地优先 AI 语音模拟面试，公开版前验证。没有外部�
 - 录音优先（`RECORD_TRANSCRIBE_ONLY`，生产默认 true）；record 模式已初始化 PCM tap，只提交 WAV；
 - 回答期间有录音动画；在线字幕仅做展示预览，不参与提交；录音模式不渲染题目反馈条；
 - 复盘逐题反馈已移到结束后的复盘卡片；
+- 候选人可点「先问一下」，追问不评分、每题最多 1 次；
 - 停 3.5 秒或「说完了」→ 停止录音 → 优先用本机 WAV 调 DeepSeek ASR；
 - 转写成功 → 当前字幕 + 后台 LLM 整理 + 下一题；
 - 转写失败 → 停在本题，重试或手动跳过；
@@ -24,7 +25,7 @@ Windows 本地优先 AI 语音模拟面试，公开版前验证。没有外部�
 - 全量：`pwsh -File tools/check_all.ps1`
 - 部署后：`python tools/verify_install.py`
 - 源码契约：`tests/test_app_contract.py`（13 checks）
-- 最新已部署安装 hash：`B27EFD58E8BBB442`（以 verify_install 输出为准）
+- 最新已部署安装 hash：`0DA76D1A3AB4844A`（以 verify_install 输出为准）
 
 ## 已实现但未真实手测
 

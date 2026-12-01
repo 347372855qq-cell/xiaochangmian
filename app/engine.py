@@ -172,6 +172,8 @@ TASK_HINTS = {
     "ack_resume": "表示知道了，并把话题拉回原来的问题。",
     "closing_question": "询问候选人有没有想问你的问题，然后结束。",
     "closing_ack": "对候选人的反问表示感谢，简短收尾。",
+  "clarification": "候选人追问了题目含义。先用一两句话澄清题目关注点，不要评价候选人。",
+  "question_repeat": "把原问题重新问一遍，不要换题，不要评价。",
 }
 
 # Plan cache: same role/background/JD does not need a fresh LLM plan every time.
@@ -327,6 +329,8 @@ class QA:
     event_ids: list[str] = field(default_factory=list)
     answered: bool = False
     interrupted_pending: bool = False
+    clarification_text: str = ""
+    clarification_count: int = 0
     answer_refined: str = ""
     refine_status: str = "off"
 
@@ -1237,6 +1241,53 @@ class Engine:
 
         # 6) next main question / closing
         return [*actions, *await self._advance_main()]
+
+    async def on_clarification(self, text: str, metrics: dict | None = None) -> list[dict]:
+        """Answer a candidate clarification without recording an answer.
+
+        Clarifications are capped at one per question and never enter QA
+        answers/scoring; after the clarification the original question is
+        asked again.
+        """
+        text = (text or "").strip()
+        if not text or self.ended or self.finished or not self.awaiting_answer:
+            return []
+        qa = self.qa[-1] if self.qa else None
+        if qa is None:
+            return []
+        if qa.clarification_count >= 1:
+            line = await self._say(
+                "clarification",
+                fallback="这道题我们先只追问一次，回到刚才的问题。",
+                context="候选人再次追问，但本题追问次数已用完。",
+                kind="clarification",
+            )
+            repeat = await self._say(
+                "question_repeat",
+                question=qa.question,
+                fallback=qa.question,
+                kind="question_repeat",
+                extra_meta={"question_index": qa.question_index},
+            )
+            return [*line, *repeat, {"type": "listen", "on": True, "awaiting": "answer"}]
+        qa.clarification_count += 1
+        qa.clarification_text = text
+        self._event("clarification", text[:120], source="system", phase="answer")
+        line = await self._say(
+            "clarification",
+            fallback="好，我补充一下这道题关注的重点，然后我们回到原问题。",
+            context=f"候选人追问：{text[:220]}；原问题：{qa.question}",
+            kind="clarification",
+        )
+        repeat = await self._say(
+            "question_repeat",
+            question=qa.question,
+            fallback=qa.question,
+            kind="question_repeat",
+            extra_meta={"question_index": qa.question_index},
+        )
+        self._expect_answer()
+        return [*line, *repeat, {"type": "listen", "on": True, "awaiting": "answer"}]
 
     async def on_skip_answer(self) -> list[dict]:
         """Advance without recording a candidate turn when ASR cannot recover.

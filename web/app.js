@@ -172,6 +172,8 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     // only when SpeechRecognition is unavailable.
     recordMode: RECORD_TRANSCRIBE_ONLY,
   previewOnly: RECORD_TRANSCRIBE_ONLY,
+  pendingClarification: false,
+  clarificationUsed: false,
   asr: {
       transport: "none", // "online" | "ws" | "http" | "none"
       online: false,
@@ -3692,6 +3694,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const msg = { type: "user_utterance", text, metrics: metrics || null, tone: classifyTone(metrics) };
       // Additive per T02's consumer contract (D-29); old clients omit it.
       if (asrObj) msg.asr = asrObj;
+      if (S.pendingClarification && !S.clarificationUsed) {
+        msg.type = "clarification";
+        S.pendingClarification = false;
+        S.clarificationUsed = true;
+        const cb = $("btn-clarify");
+        if (cb) { cb.disabled = true; cb.textContent = "已追问"; cb.classList.remove("active"); }
+      }
       S.ws.send(JSON.stringify(msg));
     }
     refineCaption(text, capEl, qIndex);
@@ -5499,7 +5508,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       };
     });
     $("btn-hangup").onclick = hangup;
-    $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
+    $("btn-clarify").onclick = () => {
+    if (!S.sessionStarted || S.ended || S.clarificationUsed || S.awaiting !== "answer") return;
+    S.pendingClarification = !S.pendingClarification;
+    const cb = $("btn-clarify");
+    cb.classList.toggle("active", S.pendingClarification);
+    cb.textContent = S.pendingClarification ? "取消追问" : "先问一下";
+    if (S.pendingClarification) setAsrStatus("先说你想问的问题，说完自动提交追问", "notice");
+    else setAsrStatus("录音中，说完后自动转写", "notice");
+  };
+  $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
     $("btn-finish").disabled = true;
     document.querySelectorAll("#answer-feedback .fb-tag").forEach((btn) => {
       btn.onclick = async () => {

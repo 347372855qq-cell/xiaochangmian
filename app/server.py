@@ -991,6 +991,16 @@ async def interview_ws(websocket: WebSocket) -> None:
                 if any(a.get("type") == "ended" for a in actions):
                     engine.start_report()
 
+            elif mtype == "clarification" and engine:
+                try:
+                    actions = await engine.on_clarification(str(msg.get("text") or ""), msg.get("metrics") if isinstance(msg.get("metrics"), dict) else None)
+                except Exception as exc:  # noqa: BLE001
+                    logger.exception("on_clarification failed (session %s)", engine.sid)
+                    await websocket.send_json({"type": "error", "message": f"追问处理失败：{exc}"})
+                    continue
+                for action in actions:
+                    await websocket.send_json(action)
+
             elif mtype == "answer_fragment" and engine:
                 text = (msg.get("text") or "").strip()
                 if text:
