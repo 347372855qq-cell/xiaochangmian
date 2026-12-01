@@ -107,4 +107,5 @@ Done（完成）
 | PRD-018 | 错题复习与重答 | **Draft（待批准）** |
 | PRD-019 | 首次使用引导 | **Implemented，待手测** |
 | PRD-021 | 候选人追问（显式入口） | **Implemented，待用户手测** |
+| PRD-022 | 复盘反馈提交与批量上传 | **Draft（待批准）** |
 | PRD-020 | 题库校准 | **Implemented（MVP；待手测）** |

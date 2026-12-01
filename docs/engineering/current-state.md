@@ -13,6 +13,7 @@ Windows 本地优先 AI 语音模拟面试，公开版前验证。没有外部�
 - 回答期间有录音动画；在线字幕仅做展示预览，不参与提交；录音模式不渲染题目反馈条；
 - 复盘逐题反馈已移到结束后的复盘卡片；
 - 候选人可点「先问一下」，追问不评分、每题最多 1 次；
+- 复盘反馈已有标签，提交/输入栏/批量上传待 PRD-022。
 - 停 3.5 秒或「说完了」→ 停止录音 → 优先用本机 WAV 调 DeepSeek ASR；
 - 转写成功 → 当前字幕 + 后台 LLM 整理 + 下一题；
 - 转写失败 → 停在本题，重试或手动跳过；
@@ -25,7 +26,7 @@ Windows 本地优先 AI 语音模拟面试，公开版前验证。没有外部�
 - 全量：`pwsh -File tools/check_all.ps1`
 - 部署后：`python tools/verify_install.py`
 - 源码契约：`tests/test_app_contract.py`（13 checks）
-- 最新已部署安装 hash：`0DA76D1A3AB4844A`（以 verify_install 输出为准）
+- 最新已部署安装 hash：`9D03DA455D3F5AF8`（以 verify_install 输出为准）
 
 ## 已实现但未真实手测
 

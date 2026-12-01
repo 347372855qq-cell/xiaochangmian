@@ -857,3 +857,9 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .report-qfb-tag.on{background:var(--ink);border-color:var(--ink);color:var(--yf-paper)}
 
 #btn-clarify.active{background:var(--yf-accent-ink);border-color:var(--yf-accent-ink);color:#fff}
+
+#screen-call .yf-call-bar{display:grid;grid-template-columns:1fr 1.6fr 1fr 1fr 0.9fr;gap:12px;align-items:center}
+#screen-call .yf-call-bar .pad-btn{width:auto;min-width:0}
+#screen-call .yf-call-bar .pad-btn.primary{width:auto;min-width:0}
+#btn-clarify{font-size:13px}
+@media(max-width:760px){#screen-call .yf-call-bar{grid-template-columns:1fr 1fr;}#screen-call .yf-call-bar .pad-btn.primary{grid-column:1/-1;order:-1}}

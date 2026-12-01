@@ -1144,6 +1144,9 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     S.sessionStarted = false;
     S.currentQuestion = null;
     S.questionTags = [];
+    S.pendingClarification = false;
+    S.clarificationUsed = false;
+    if ($("btn-clarify")) { $("btn-clarify").disabled = false; $("btn-clarify").textContent = "先问一下"; $("btn-clarify").classList.remove("active"); }
     const fb = $("answer-feedback");
     if (fb) fb.hidden = true;
     S.awaiting = null;
@@ -3394,17 +3397,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       sendUtterance(text, metrics, null);
       resetCapture();
     } catch (e) {
-      clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
+      clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}; msg=${e && e.message ? e.message : ""}`);
       resetCapture();
       clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
-      setAsrStatus("转写失败，面试已暂停；可重试或跳过", "error");
-      if (S.awaiting && !S.ended) {
-        startListening(true);
-        S.skipAnswerOnNextFinish = true;
-        $("btn-finish").textContent = "跳过本题";
-      }
+      S.skipAnswerOnNextFinish = false;
+      setAsrStatus("转写失败，请重新说一遍再点「说完了」", "error");
+      if (S.awaiting && !S.ended) startListening(true);
+      $("btn-finish").textContent = "说完了";
+      $("btn-finish").disabled = false;
     }
   }
 
@@ -4366,7 +4368,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       ${focus.why ? `<p>${escapeHtml(focus.why)}</p>` : ""}
       ${focus.drill ? `<p class="next-drill yf-next-drill">${escapeHtml(focus.drill)}</p>` : ""}
       ${evidence.length ? `<div class="next-evidence yf-next-ev">${evidence.map((e) => `<span>${escapeHtml(e)}</span>`).join("")}</div>` : ""}
-      <div class="next-action-foot"><button class="paper-btn yf-next-btn" id="btn-practice-focus" type="button">就练这一句</button></div>
     </div>`;
   }
 

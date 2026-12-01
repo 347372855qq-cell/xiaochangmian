@@ -1194,9 +1194,9 @@ class Engine:
         # "give a concrete example" here makes the interviewer look incoherent.
         weak_answer = len(text) < 18 or bool(re.search(r"^(嗯+|啊+|哦+|不知道|没想好|不清楚|什么意思|随便|没有)", text))
         if weak_answer:
-            actions: list[dict] = []
-            transition = await self._say("ack_resume", fallback="好，我们换一个方向。", kind="ack_resume")
-            return [*actions, *transition, *await self._advance_main()]
+            # Do not utter a transition line and a new question back-to-back:
+            # the candidate should hear exactly one interviewer turn here.
+            return await self._advance_main()
 
         actions: list[dict] = []
 
