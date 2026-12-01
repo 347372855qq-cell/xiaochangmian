@@ -67,6 +67,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "tts": {"voice": tts.DEFAULT_VOICE},
     "calibration": {"upload": True},
     "refine_answers": True,
+    "feedback_upload": {"enabled": True, "interval_days": 7, "last_upload_at": 0},
 }
 
 PROVIDER_PRESETS = {
@@ -222,6 +223,11 @@ def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
         current.setdefault("calibration", {})["upload"] = bool(cal_cfg["upload"])
     if "refine_answers" in payload:
         current["refine_answers"] = bool(payload["refine_answers"])
+    fu = payload.get("feedback_upload")
+    if isinstance(fu, dict):
+        cur_fu = current.setdefault("feedback_upload", {})
+        if "enabled" in fu: cur_fu["enabled"] = bool(fu["enabled"])
+        if "interval_days" in fu: cur_fu["interval_days"] = 3 if int(fu["interval_days"]) == 3 else 7
     # Keep a previous copy, but encrypt any legacy plaintext before writing it.
     try:
         if SETTINGS_PATH.exists():
@@ -252,6 +258,11 @@ def public_settings() -> dict[str, Any]:
         "voices": {k: v["label"] for k, v in tts.VOICES.items()},
         "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", True))},
         "refine_answers": bool(s.get("refine_answers", True)),
+        "feedback_upload": {
+            "enabled": bool((s.get("feedback_upload") or {}).get("enabled", True)),
+            "interval_days": int((s.get("feedback_upload") or {}).get("interval_days", 7)),
+            "last_upload_at": float((s.get("feedback_upload") or {}).get("last_upload_at", 0)),
+        },
     }
 
 
@@ -813,6 +824,35 @@ async def post_feedback_entry(payload: dict[str, Any]) -> dict[str, Any]:
         "detail": "client_relay",
         "summary": db.feedback_summary(),
     }
+
+
+@app.get("/api/feedback/batch")
+async def get_feedback_batch() -> dict[str, Any]:
+    s = load_settings()
+    cfg = s.get("feedback_upload") or {}
+    pending = db.pending_feedback_entries(50)
+    interval = 3 if int(cfg.get("interval_days", 7)) == 3 else 7
+    due = bool(cfg.get("enabled", True)) and bool(pending) and (time.time() - float(cfg.get("last_upload_at", 0) or 0) >= interval * 86400)
+    return {
+        "ok": True, "due": due, "enabled": bool(cfg.get("enabled", True)),
+        "interval_days": interval, "pending": pending,
+        "access_key": FEEDBACK_WEB3FORMS_KEY,
+    }
+
+
+@app.post("/api/feedback/batch/ack")
+async def ack_feedback_batch(payload: dict[str, Any]) -> dict[str, Any]:
+    ids = payload.get("ids") or []
+    if not isinstance(ids, list):
+        return JSONResponse({"ok": False, "message": "ids required"}, status_code=400)
+    marked = db.mark_feedback_entries_uploaded(ids)
+    s = load_settings()
+    s.setdefault("feedback_upload", {})["last_upload_at"] = time.time()
+    try:
+        _write_json_atomic(SETTINGS_PATH, _settings_for_disk(s))
+    except Exception:  # noqa: BLE001
+        pass
+    return {"ok": True, "marked": marked}
 
 
 @app.get("/api/feedback/config")

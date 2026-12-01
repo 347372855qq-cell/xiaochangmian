@@ -1482,6 +1482,8 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     $("set-test-result").textContent = "";
     if ($("set-calibration-upload")) $("set-calibration-upload").checked = !(S.settings && S.settings.calibration && S.settings.calibration.upload === false);
     if ($("set-refine-answers")) $("set-refine-answers").checked = !(S.settings && S.settings.refine_answers === false);
+    if ($("set-feedback-upload")) $("set-feedback-upload").checked = !(S.settings && S.settings.feedback_upload && S.settings.feedback_upload.enabled === false);
+    if ($("set-feedback-interval")) $("set-feedback-interval").value = String((S.settings && S.settings.feedback_upload && S.settings.feedback_upload.interval_days) || 7);
 
     const voice = $("f-voice");
     const voices = (s.voices && Object.keys(s.voices).length) ? s.voices : FALLBACK_VOICES;
@@ -2034,6 +2036,27 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     } catch (e) { /* local record is already saved */ }
   }
 
+  async function maybeUploadFeedbackBatch() {
+    try {
+      const resp = await fetch("/api/feedback/batch");
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.due || !data.access_key || !Array.isArray(data.pending) || !data.pending.length) return;
+      const ids = data.pending.map((e) => e.id);
+      const text = data.pending.map((e) => sanitizeUploadText(e.text)).join("\n---\n").slice(0, 900);
+      const body = {
+        access_key: data.access_key, subject: "小场面 · 批量复盘反馈", from_name: "小场面",
+        content: text, count: String(ids.length), interval_days: String(data.interval_days),
+      };
+      const sent = await fetch("https://api.web3forms.com/submit", {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body),
+      });
+      const result = await sent.json().catch(() => null);
+      if (sent.ok && result && (result.success === true || result.success === "true")) {
+        await fetch("/api/feedback/batch/ack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+      }
+    } catch (e) { /* queue remains local */ }
+  }
+
   function sanitizeUploadText(text) {
     return String(text || "")
       .replace(/1[3-9]\d{9}/g, "[手机号已脱敏]")
@@ -2130,6 +2153,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     hideError();
     updateReady();
     schedulePrewarm(1200);
+    setTimeout(maybeUploadFeedbackBatch, 2500);
   }
 
   function scheduleBootRetry() {

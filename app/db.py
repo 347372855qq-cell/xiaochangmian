@@ -277,8 +277,14 @@ def submit_question_feedback(session_id: int | None, question_index: int | None,
                 "INSERT OR IGNORE INTO question_feedback (session_id, question_index, question_text, tag, created_at) VALUES (?,?,?,?,?)",
                 (session_id, question_index, text, tag, time.time()),
             )
+    labels = {k: v for k, v in FEEDBACK_TAGS.items()}
+    entry_text = "题目：" + text + "\n标签：" + "、".join(labels.get(t, t) for t in clean_tags)
     if note.strip():
-        add_feedback_entry("content", note.strip()[:1000], f"question-feedback:{session_id}:{question_index}", "local")
+        entry_text += "\n补充：" + note.strip()[:500]
+    page = f"question-feedback:{session_id}:{question_index}"
+    with connect() as c:
+        c.execute("DELETE FROM feedback_entries WHERE page=? AND upload_state='local'", (page,))
+    add_feedback_entry("content", entry_text[:1000], page, "local")
     return question_feedback_tags(session_id, question_index)
 
 
@@ -471,6 +477,25 @@ def add_feedback_entry(kind: str, text: str, page: str = "", app_version: str = 
             (kind, text, page, app_version, time.time(), "local"),
         )
         return int(cur.lastrowid)
+
+
+def pending_feedback_entries(limit: int = 50) -> list[dict]:
+    with connect() as c:
+        rows = c.execute(
+            "SELECT id, kind, text, page, app_version, created_at FROM feedback_entries WHERE upload_state='local' ORDER BY id LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def mark_feedback_entries_uploaded(ids: list[int]) -> int:
+    clean = [int(i) for i in ids if str(i).isdigit()][:100]
+    if not clean:
+        return 0
+    with connect() as c:
+        q = "UPDATE feedback_entries SET upload_state='uploaded' WHERE id IN (%s)" % ",".join("?" * len(clean))
+        cur = c.execute(q, clean)
+        return int(cur.rowcount)
 
 
 def feedback_summary() -> dict:
