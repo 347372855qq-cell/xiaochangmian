@@ -106,4 +106,5 @@ Done（完成）
 | PRD-017 | 提交后答案高质量整理 | **Implemented（MVP：LLM 文本整理；待手测）** |
 | PRD-018 | 错题复习与重答 | **Draft（待批准）** |
 | PRD-019 | 首次使用引导 | **Implemented，待手测** |
+| PRD-021 | 候选人追问（显式入口） | **Draft（待批准）** |
 | PRD-020 | 题库校准 | **Implemented（MVP；待手测）** |

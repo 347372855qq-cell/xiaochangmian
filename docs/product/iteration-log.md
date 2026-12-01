@@ -2385,3 +2385,11 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - closing 题跳过原先误走 `_begin_closing` 返回空，导致不结束；改为确认后 `_finish("completed")`；
 - 安装 hash=FC2436F3CECF84AA，health=True，备份 `D:\小场面.backup-20261202-0038`；
 - quick gate 通过（契约 17/17、ASR UI 76/76、flow 155/155）；真实录音仍待手测。
+
+### 2.94 反馈条移除 / 追问 PRD（2026-12-02 02:00）
+
+- 反馈条无法点击：`#screen-call .yf-call-main .yf-feedback{display:flex!important}` 覆盖 `hidden`；
+- 录音模式改为直接移除 `#answer-feedback` 节点，并加高优先级 CSS 兜底；契约 18/18；
+- 安装 hash=3D43D7FAE78C2F7D，health=True，备份 `D:\小场面.backup-20261202-0200`；
+- Q2 追问被当答案：新增 PRD-021 Draft，推荐显式「先问一下」入口，每题最多 1 次、不评分；未实现；
+- quick gate 通过：ASR UI 76/76、flow 155/155。

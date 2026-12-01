@@ -34,6 +34,7 @@ def main() -> int:
     check("record/send-after-transcribe", "sendUtterance(text, metrics, null)" in app)
     check("record/no-hanging-recorder", "Promise.race([stopRecorder()" in app)
     check("record/feedback-hidden", "box.hidden = true" in app and ".record-mode #answer-feedback" in (ROOT / "web" / "practice.css").read_text("utf-8"))
+    check("record/feedback-removed", "feedback.remove()" in app and "html body.record-mode #screen-call .yf-feedback" in (ROOT / "web" / "practice.css").read_text("utf-8"))
     check("record/no-interrupt", "if (S.recordMode) f.params.interrupt_probability = 0" in app)
     check("record/pcm-tap", 'S.recordMode || S.asr.transport === "ws"' in app and "ensureTap();" in app)
     check("record/wav-only", "deepseekTranscribe(wav)" in app and "deepseekTranscribe(wav || blob)" not in app)

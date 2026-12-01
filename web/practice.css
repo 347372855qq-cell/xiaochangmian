@@ -849,3 +849,5 @@ body.share-modal-open{overflow:hidden}
 @keyframes recDots{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
 
 .record-mode #answer-feedback{display:none!important}
+
+html body.record-mode #screen-call .yf-feedback{display:none!important}

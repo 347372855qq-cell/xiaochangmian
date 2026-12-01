@@ -5874,7 +5874,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   async function init() {
     bind();
-    if (S.recordMode) document.body.classList.add("record-mode");
+    if (S.recordMode) {
+      document.body.classList.add("record-mode");
+      const feedback = $("answer-feedback");
+      if (feedback) feedback.remove();
+    }
     setInterval(checkServiceHealth, 5000);
     bindSetup();
     moveMicGroupToCalibrationRow();
