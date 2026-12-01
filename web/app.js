@@ -3322,6 +3322,78 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return new Blob([buf], { type: "audio/wav" });
   }
 
+  function stripVoiceFillers(text) {
+    return String(text || "")
+      .replace(/[嗯呃额]+/g, "")
+      .replace(/[，,、\s]{2,}/g, "，")
+      .replace(/^[，,、\s]+|[，,、\s]+$/g, "")
+      .trim();
+  }
+
+  async function finishRecordedAnswer(opts = {}) {
+    const c = S.capture;
+    const reason = opts.reason || "manual";
+    if (S.ended || S.disconnected) return;
+    if (S.finalizing || S.asr.pending) return;
+    if (!S.listening && !c.active) return;
+    if (S.skipAnswerOnNextFinish) {
+      if (reason === "manual") skipAnswer();
+      return;
+    }
+    playSfx("submit");
+    S.finalizing = true;
+    S.listening = false;
+    S.asr.pending = true;
+    $("btn-finish").disabled = true;
+    if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
+    clearCaptureTimers();
+    clientLog("Recorded finish", `reason=${reason}; active=${!!c.active}; hadSpeech=${!!c.hadSpeech}; pcm=${c.recoveryPcm ? c.recoveryPcm.length : 0}; session=${S.sessionId || "-"}`);
+    stopListening();
+    const wav = (c.recoveryPcm && c.recoveryPcm.length) ? pcm16ToWavBlob(c.recoveryPcm) : null;
+    let blob = null;
+    if (!wav) {
+      blob = await Promise.race([stopRecorder(), new Promise((r) => setTimeout(() => r(null), 800))]);
+    } else {
+      stopRecorder().catch(() => {});
+    }
+    endCapture();
+    const metrics = finalizeProsody();
+    const spoken = !!((c.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS) || wav);
+    if (!spoken) {
+      resetCapture();
+      clearPartial();
+      S.finalizing = false;
+      S.asr.pending = false;
+      flashAsrNotice("没有检测到语音；请再说一遍，或点「跳过本题」。", 7000);
+      if (S.awaiting && !S.ended) startListening(true);
+      return;
+    }
+    setAsrStatus("录音已结束，正在转写…", "warming");
+    try {
+      const text = stripVoiceFillers(await deepseekTranscribe(wav || blob));
+      if (!text) throw new Error("empty transcript");
+      S.finalizing = false;
+      S.asr.pending = false;
+      S.skipAnswerOnNextFinish = false;
+      $("btn-finish").textContent = "说完了";
+      setAsrStatus("");
+      sendUtterance(text, metrics, null);
+      resetCapture();
+    } catch (e) {
+      clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}`);
+      resetCapture();
+      clearPartial();
+      S.finalizing = false;
+      S.asr.pending = false;
+      setAsrStatus("转写失败，面试已暂停；可重试或跳过", "error");
+      if (S.awaiting && !S.ended) {
+        startListening(true);
+        S.skipAnswerOnNextFinish = true;
+        $("btn-finish").textContent = "跳过本题";
+      }
+    }
+  }
+
   // End the current answer: manual "说完了", the VAD silence timer, the 90 s
   // time-budget cut-off, or the hard capture cap. Single-flight: a second call
   // while a final is pending is ignored.
@@ -5790,6 +5862,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   async function init() {
     bind();
+    if (S.recordMode) document.body.classList.add("record-mode");
     setInterval(checkServiceHealth, 5000);
     bindSetup();
     moveMicGroupToCalibrationRow();

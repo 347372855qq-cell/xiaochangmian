@@ -847,3 +847,5 @@ body.share-modal-open{overflow:hidden}
 .recording-indicator i:nth-child(3){animation-delay:.15s}.recording-indicator i:nth-child(4){animation-delay:.3s}
 @keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
 @keyframes recDots{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+
+.record-mode #answer-feedback{display:none!important}
