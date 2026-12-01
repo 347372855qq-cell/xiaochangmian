@@ -2375,3 +2375,13 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - regression 打断用例从 30s/50s 改 65s，匹配 45–60s 强制区间；
 - 全量门禁 1099 checks 全绿；源码/安装 hash=2a4a80ea...；
 - 未改产品功能、未重新打包；录音真实路径仍需用户手测。
+
+### 2.93 录音 PCM tap / 实时预览 / closing 跳过（2026-12-02）
+
+- 日志 session 13 每次 `Recorded finish pcm=0`，确认 record 模式未初始化 PCM tap；
+- 修复 `beginCapture` 在 record 模式也 ensureTap/setTapEnabled；
+- 提交只用 WAV，不再把 WebM 发给 DeepSeek；无 WAV 时提示重试，不强制跳过；
+- 实时字幕恢复为“只预览”：在线结果不进入提交依据；
+- closing 题跳过原先误走 `_begin_closing` 返回空，导致不结束；改为确认后 `_finish("completed")`；
+- 安装 hash=FC2436F3CECF84AA，health=True，备份 `D:\小场面.backup-20261202-0038`；
+- quick gate 通过（契约 17/17、ASR UI 76/76、flow 155/155）；真实录音仍待手测。

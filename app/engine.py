@@ -1251,7 +1251,12 @@ class Engine:
         self.awaiting_repeat = False
         self._answer_fragments = []
         if self.awaiting_closing:
-            return await self._begin_closing("completed")
+            # The closing question is already on screen; _begin_closing would
+            # return [] because awaiting_closing is already true and the
+            # session would hang forever. A skip is a valid close.
+            self.awaiting_closing = False
+            ack = await self._say("closing_ack", fallback=CLOSING_ACK, kind="closing_ack")
+            return [*ack, *await self._finish("completed")]
         return await self._advance_main()
 
     async def _answer_repeat(self, text: str, metrics: dict | None, asr: dict | None) -> list[dict]:

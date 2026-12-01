@@ -171,6 +171,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     // service as the original prototype); local Whisper remains a fallback
     // only when SpeechRecognition is unavailable.
     recordMode: RECORD_TRANSCRIBE_ONLY,
+  previewOnly: RECORD_TRANSCRIBE_ONLY,
   asr: {
       transport: "none", // "online" | "ws" | "http" | "none"
       online: false,
@@ -391,7 +392,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
           interim += text;
         }
       }
-      if (finalText) {
+      if (finalText && !S.previewOnly) {
         S.asr.speech.finalText += finalText;
         restoreFinishButton();
       }
@@ -400,6 +401,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       if (shown) renderPartial(shown, S.asr.speech.finalText.length);
     };
     rec.onerror = (event) => {
+      if (S.previewOnly) return;
       const code = (event && event.error) || "unknown";
       S.asr.lastError = "online_" + code;
       if (!S.asr.onlineFailures) S.asr.onlineFailures = 0;
@@ -3061,7 +3063,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.recorder = null;
     c.recorderActive = false;
     c.stopWaiters = [];
-    if (S.asr.transport === "ws" || S.asr.transport === "online") {
+    if (S.recordMode || S.asr.transport === "ws" || S.asr.transport === "online") {
       ensureTap();
       setTapEnabled(true);
     }
@@ -3255,6 +3257,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       setAsrStatus("录音中，说完后自动转写", "notice");
       const rec = $("recording-indicator");
       if (rec) rec.hidden = false;
+      // Preview only: WAV is the source of truth for submission.
+      startOnlineRecognition(true);
     } else if (S.asr.transport === "online") {
       startOnlineRecognition(true);
     } else if (S.asr.transport === "ws" && !S.asr.ready) {
@@ -3349,13 +3353,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     clearCaptureTimers();
     clientLog("Recorded finish", `reason=${reason}; active=${!!c.active}; hadSpeech=${!!c.hadSpeech}; pcm=${c.recoveryPcm ? c.recoveryPcm.length : 0}; session=${S.sessionId || "-"}`);
     stopListening();
+    if (S.previewOnly) stopOnlineRecognition(200);
     const wav = (c.recoveryPcm && c.recoveryPcm.length) ? pcm16ToWavBlob(c.recoveryPcm) : null;
-    let blob = null;
-    if (!wav) {
-      blob = await Promise.race([stopRecorder(), new Promise((r) => setTimeout(() => r(null), 800))]);
-    } else {
-      stopRecorder().catch(() => {});
-    }
+    if (wav) stopRecorder().catch(() => {});
+    else await Promise.race([stopRecorder(), new Promise((r) => setTimeout(r, 800))]);
     endCapture();
     const metrics = finalizeProsody();
     const spoken = !!((c.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS) || wav);
@@ -3368,9 +3369,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (S.awaiting && !S.ended) startListening(true);
       return;
     }
+    if (!wav) {
+      resetCapture();
+      clearPartial();
+      S.finalizing = false;
+      S.asr.pending = false;
+      S.skipAnswerOnNextFinish = false;
+      $("btn-finish").textContent = "说完了";
+      setAsrStatus("录音没有生成可转写数据，请重说或重试", "error");
+      if (S.awaiting && !S.ended) startListening(true);
+      return;
+    }
     setAsrStatus("录音已结束，正在转写…", "warming");
     try {
-      const text = stripVoiceFillers(await deepseekTranscribe(wav || blob));
+      const text = stripVoiceFillers(await deepseekTranscribe(wav));
       if (!text) throw new Error("empty transcript");
       S.finalizing = false;
       S.asr.pending = false;
