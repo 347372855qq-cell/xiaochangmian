@@ -2365,3 +2365,13 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 录音模式隐藏反馈条；当前字幕整理保留；
 - 安装 hash=2A4A80EAEA60B73A，health=True，备份 `D:\小场面.backup-20261201-2355`；
 - ASR UI 76/76；录音优先真实手测仍未完成。
+
+### 2.92 工程复盘与门禁（2026-12-02）
+
+- 复盘结论：补丁静默 no-op、生产/测试链路分叉、缺函数契约、部署缓存、缺少部署校验；
+- 新增 `tests/test_app_contract.py` 13 项，直接覆盖 `finishRecordedAnswer` 定义/调用/按钮/WAV/反馈隐藏/打断关闭；
+- 新增 `tools/check_quick.ps1`、`check_all.ps1`、`verify_install.py`；
+- 新增 `current-state.md`、`retrospective-2026-12-02.md`、`test-matrix.md`；
+- regression 打断用例从 30s/50s 改 65s，匹配 45–60s 强制区间；
+- 全量门禁 1099 checks 全绿；源码/安装 hash=2a4a80ea...；
+- 未改产品功能、未重新打包；录音真实路径仍需用户手测。

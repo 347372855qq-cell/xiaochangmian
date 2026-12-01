@@ -1,0 +1,52 @@
+"""Static contract checks for the production record-mode interview path.
+
+These catch the class of failure that repeatedly reached the user:
+a handler referenced in UI code but never defined in the shipped file.
+They are deliberately cheap and run before browser/e2e suites.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "web" / "app.js"
+SERVER = ROOT / "app" / "server.py"
+RESULTS: list[tuple[str, bool, str]] = []
+
+
+def check(name: str, cond: bool, detail: str = "") -> None:
+    RESULTS.append((name, bool(cond), detail))
+    print(("[PASS] " if cond else "[FAIL] ") + name + (f" — {detail}" if detail else ""))
+
+
+def main() -> int:
+    app = APP.read_text("utf-8")
+    server = SERVER.read_text("utf-8")
+
+    check("record/production-flag", 'has("asr-test")' in app and "RECORD_TRANSCRIBE_ONLY" in app)
+    check("record/finish-handler-defined", app.count("async function finishRecordedAnswer") == 1,
+          f"count={app.count('async function finishRecordedAnswer')}")
+    check("record/finish-handler-called", "return finishRecordedAnswer(opts)" in app)
+    check("record/button-bound", '$("btn-finish").onclick = () => finishAnswer({ reason: "manual" })' in app)
+    check("record/wav-transcribe", "deepseekTranscribe(wav || blob)" in app)
+    check("record/send-after-transcribe", "sendUtterance(text, metrics, null)" in app)
+    check("record/no-hanging-recorder", "Promise.race([stopRecorder()" in app)
+    check("record/feedback-hidden", "box.hidden = true" in app and ".record-mode #answer-feedback" in (ROOT / "web" / "practice.css").read_text("utf-8"))
+    check("record/no-interrupt", "if (S.recordMode) f.params.interrupt_probability = 0" in app)
+    check("refine/endpoint", "/api/refine-text" in server and "def refine_text" in server)
+    check("refine/ws-roundtrip", 'refined_answer' in app and 'mtype == "refined_answer"' in server and "engine.on_refined_answer" in server)
+    check("asr/deepseek-endpoint", "/api/asr/deepseek" in server)
+    check("server/record-mode-set", '"record"' in app and "S.asr.transport = S.recordMode" in app)
+
+    failed = [r for r in RESULTS if not r[1]]
+    print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} checks passed")
+    if failed:
+        print("FAILED:", ", ".join(r[0] for r in failed))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

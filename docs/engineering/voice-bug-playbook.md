@@ -103,3 +103,16 @@ python tools/diagnose_asr.py
 - `data/logs/server.log` 看 `ASR ws final` 的 `peak/chars/latency` 和 `ASR ws closed`；
 - 如果 `peak` 很高但 `chars` 是乱码：优先查设备/增益/环境，不是模型换没换。
 - 没换模型时，不要用“换模型”掩盖输入问题。
+
+## 2026-12-02：录音优先模式
+
+生产面试不再依赖 Edge 实时字幕：录音动画 → 停 3.5s/说完了 → WAV → DeepSeek ASR → 当前字幕/报告。
+
+排障顺序：
+
+1. 日志 `transport=record` 是否出现；不是 record 说明页面/启动路径旧了。
+2. 点击后是否有 `Recorded finish`，`pcm=` 是否大于 0。
+3. 是否有 `/api/asr/deepseek` 请求；无请求说明卡在 finish 前端，不是 ASR。
+4. 有请求无文本看 DeepSeek 错误；有文本无下一题看 sendUtterance/WS。
+5. 录音模式下不应出现 `Online ASR error`；出现就说明仍在旧链路。
+6. 任何前端补丁后必须跑 `tests/test_app_contract.py`，防止函数/按钮绑定又静默缺失。

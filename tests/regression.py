@@ -451,7 +451,7 @@ async def test_ws_tick_interrupt(mock: MockLLM) -> None:
                 started = True
             if started and msg.get("type") == "listen" and msg.get("on"):
                 break
-        await ws.send(json.dumps({"type": "tick", "elapsed_ms": 30000}))
+        await ws.send(json.dumps({"type": "tick", "elapsed_ms": 65000}))
         while True:
             msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=40))
             if msg.get("type") == "error":
