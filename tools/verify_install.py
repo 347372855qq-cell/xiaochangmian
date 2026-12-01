@@ -18,7 +18,7 @@ HEALTH = "http://127.0.0.1:8765/api/health"
 MARKERS = (
     "async function finishRecordedAnswer",
     "RECORD_TRANSCRIBE_ONLY",
-    "deepseekTranscribe(wav || blob)",
+    "deepseekTranscribe(wav)",
     "refineCaption",
 )
 
