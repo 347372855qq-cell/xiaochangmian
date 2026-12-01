@@ -5117,6 +5117,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   // ----------------------------------------------------------------- start
   function collectConfig() {
     const f = readForm();
+    if (S.recordMode) f.params.interrupt_probability = 0;
     return { role: f.role, background: f.background, jd: f.jd, voice: f.voice, params: f.params };
   }
 
