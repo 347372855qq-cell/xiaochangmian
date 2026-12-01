@@ -5293,6 +5293,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.ws = null;
       if (old) { try { old.close(); } catch (e) { /* noop */ } }
       resetForNewSession();
+      S.pendingClarification = false;
+      S.clarificationUsed = false;
+      if ($("btn-clarify")) { $("btn-clarify").disabled = false; $("btn-clarify").textContent = "先问一下"; $("btn-clarify").classList.remove("active"); }
       S.asr.blocked = false;
       S.asr.modelReady = true;
       S.asr.transport = S.recordMode ? "record" : (S.asr.online ? "online" : chooseTransport(health));
@@ -5609,7 +5612,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       screen("setup");
       updateReady();
     };
-    $("btn-mute").onclick = () => {
+    if ($("btn-mute")) $("btn-mute").onclick = () => {
       S.muted = !S.muted;
       $("btn-mute").classList.toggle("active", S.muted);
       if (S.muted) {

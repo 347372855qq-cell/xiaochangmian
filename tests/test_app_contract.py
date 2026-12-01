@@ -40,6 +40,8 @@ def main() -> int:
     check("record/wav-only", "deepseekTranscribe(wav)" in app and "deepseekTranscribe(wav || blob)" not in app)
     check("record/preview-only", "S.previewOnly" in app and "startOnlineRecognition(true)" in app)
     check("closing/skip-finishes", "A skip is a valid close" in (ROOT / "app" / "engine.py").read_text("utf-8"))
+    check("engine/stress-budget", "self.stress_used >= self.targets[\"stress\"]" in (ROOT / "app" / "engine.py").read_text("utf-8"))
+    check("ui/no-mute", 'id="btn-mute"' not in (ROOT / "web" / "index.html").read_text("utf-8"))
     check("engine/one-question", "One question at a time" in (ROOT / "app" / "engine.py").read_text("utf-8"))
     check("report/feedback-controls", "reportQuestionFeedbackHtml" in app and "report-qfb-tag" in app)
     check("clarify/button", 'id="btn-clarify"' in (ROOT / "web" / "index.html").read_text("utf-8") and 'btn-clarify").onclick' in app)

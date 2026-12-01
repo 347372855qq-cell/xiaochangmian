@@ -1467,6 +1467,9 @@ class Engine:
         return await self._ask_stress(force=True)
 
     async def _ask_stress(self, force: bool = False) -> list[dict]:
+        if self.stress_used >= self.targets["stress"]:
+            self.pending["stress"] = False
+            return []
         if not self._event_allowed("stress"):
             # Only a guaranteed (budget) stress becomes pending; a probabilistic
             # one that the cooldown blocks is simply skipped.
