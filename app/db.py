@@ -265,6 +265,23 @@ def question_feedback_tags(session_id: int | None, question_index: int | None) -
         return [r["tag"] for r in rows]
 
 
+def submit_question_feedback(session_id: int | None, question_index: int | None, question_text: str, tags: list[str], note: str = "") -> list[str]:
+    text = (question_text or "").strip()
+    clean_tags = [t for t in (tags or []) if t in FEEDBACK_TAGS]
+    if not text or not clean_tags:
+        raise ValueError("question text and tags required")
+    with connect() as c:
+        c.execute("DELETE FROM question_feedback WHERE session_id=? AND question_index=?", (session_id, question_index))
+        for tag in clean_tags:
+            c.execute(
+                "INSERT OR IGNORE INTO question_feedback (session_id, question_index, question_text, tag, created_at) VALUES (?,?,?,?,?)",
+                (session_id, question_index, text, tag, time.time()),
+            )
+    if note.strip():
+        add_feedback_entry("content", note.strip()[:1000], f"question-feedback:{session_id}:{question_index}", "local")
+    return question_feedback_tags(session_id, question_index)
+
+
 def recent_quality_context(limit: int = 6) -> str:
     """Local-only context for the next plan.
 

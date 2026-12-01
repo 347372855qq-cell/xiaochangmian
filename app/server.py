@@ -766,6 +766,18 @@ async def post_question_feedback(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "tags": tags, "tag_labels": db.FEEDBACK_TAGS}
 
 
+@app.post("/api/feedback/question/submit")
+async def submit_question_feedback(payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        sid = int(payload["session_id"]) if payload.get("session_id") is not None else None
+        qi = int(payload["question_index"]) if payload.get("question_index") is not None else None
+        tags = [str(t) for t in (payload.get("tags") or [])]
+        saved = db.submit_question_feedback(sid, qi, str(payload.get("question_text") or ""), tags, str(payload.get("note") or ""))
+        return {"ok": True, "tags": saved, "delivery": "queued", "message": "已保存到本机，将按周期批量上传"}
+    except (KeyError, TypeError, ValueError) as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
+
 @app.get("/api/feedback/question")
 async def get_question_feedback(session_id: int, question_index: int) -> dict[str, Any]:
     return {

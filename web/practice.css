@@ -863,3 +863,8 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 #screen-call .yf-call-bar .pad-btn.primary{width:auto;min-width:0}
 #btn-clarify{font-size:13px}
 @media(max-width:760px){#screen-call .yf-call-bar{grid-template-columns:1fr 1fr;}#screen-call .yf-call-bar .pad-btn.primary{grid-column:1/-1;order:-1}}
+
+.report-qfb-note{flex-basis:100%;min-height:64px;border:1px solid var(--yf-line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:13px;padding:8px 10px;resize:vertical}
+.report-qfb-save{min-height:34px;padding:0 14px;border:1px solid var(--yf-accent-ink);border-radius:999px;background:transparent;color:var(--yf-accent-ink);font:inherit;font-size:12px;cursor:pointer}
+.report-qfb-save:disabled{opacity:.6;cursor:default}
+.report-qfb-status{font-size:12px;color:var(--yf-muted)}

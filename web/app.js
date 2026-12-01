@@ -4484,6 +4484,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return `<div class="report-qfb" data-index="${escapeHtml(index)}" data-question="${escapeHtml(questionText || "")}">` +
       `<span>这题怎么样？</span>` +
       tags.map(([key, label]) => `<button type="button" class="report-qfb-tag" data-tag="${key}">${label}</button>`).join("") +
+      `<textarea class="report-qfb-note" maxlength="500" placeholder="可选：具体哪里不好（最多500字）"></textarea>` +
+      `<button type="button" class="report-qfb-save">提交反馈</button>` +
+      `<span class="report-qfb-status" role="status"></span>` +
       `</div>`;
   }
 
@@ -4533,27 +4536,45 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       };
     });
     reportHost().querySelectorAll(".report-qfb").forEach((box) => {
+      const tags = [];
       box.querySelectorAll(".report-qfb-tag").forEach((btn) => {
-        btn.onclick = async () => {
-          const sid = (S.report && S.report.session && S.report.session.id) || S.sessionId;
-          if (!sid) return;
-          try {
-            const resp = await fetch("/api/feedback/question", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                session_id: sid,
-                question_index: Number(box.dataset.index),
-                question_text: box.dataset.question,
-                tag: btn.dataset.tag,
-              }),
-            });
-            const data = await resp.json();
-            if (!resp.ok || !data.ok) throw new Error(data.message || "保存失败");
-            box.querySelectorAll(".report-qfb-tag").forEach((b) => b.classList.toggle("on", (data.tags || []).includes(b.dataset.tag)));
-          } catch (e) { toast("题目反馈保存失败"); }
+        btn.onclick = () => {
+          const tag = btn.dataset.tag;
+          const at = tags.indexOf(tag);
+          if (at >= 0) tags.splice(at, 1); else tags.push(tag);
+          btn.classList.toggle("on", at < 0);
         };
       });
+      const save = box.querySelector(".report-qfb-save");
+      if (save) save.onclick = async () => {
+        const sid = (S.report && S.report.session && S.report.session.id) || S.sessionId;
+        if (!sid) return;
+        if (!tags.length) { toast("至少选一个反馈标签"); return; }
+        save.disabled = true;
+        save.textContent = "提交中…";
+        const status = box.querySelector(".report-qfb-status");
+        try {
+          const resp = await fetch("/api/feedback/question/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: sid,
+              question_index: Number(box.dataset.index),
+              question_text: box.dataset.question,
+              tags,
+              note: (box.querySelector(".report-qfb-note") || {}).value || "",
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.message || "提交失败");
+          save.textContent = "已提交";
+          if (status) status.textContent = data.message || "已提交到本机";
+        } catch (e) {
+          save.disabled = false;
+          save.textContent = "提交反馈";
+          if (status) status.textContent = "提交失败，请重试";
+        }
+      };
     });
   }
 
