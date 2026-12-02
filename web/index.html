@@ -408,7 +408,8 @@
     <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body">
       <div class="settings-nav" aria-label="更多入口">
-        <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
+        <button class="chip-btn" id="btn-review" type="button">错题复习 <span id="review-count" hidden>0</span></button>
+  <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
         <button class="chip-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
         <a class="chip-btn" href="/brand.html">关于小场面</a>
       </div>
@@ -456,6 +457,19 @@
   <aside class="drawer" id="drawer-bank" aria-label="题库">
     <div class="drawer-head"><h3>题库 <span id="bank-total" class="muted"></span></h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body"><ul class="bank-list" id="bank-list"></ul></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-review" aria-label="错题复习">
+    <div class="drawer-head"><h3>错题复习</h3><button class="icon-btn" data-close>×</button></div>
+    <div class="drawer-body">
+      <div class="review-filters" role="group" aria-label="筛选">
+        <button class="chip-btn review-filter on" data-filter="all" type="button">全部</button>
+        <button class="chip-btn review-filter" data-filter="unreviewed" type="button">未复习</button>
+        <button class="chip-btn review-filter" data-filter="reviewed" type="button">已复习</button>
+      </div>
+      <p class="review-empty" id="review-empty" hidden>暂无错题。完成一场面试后，低于 60 分或未回答的题会出现在这里。</p>
+      <div class="review-list" id="review-list"></div>
+    </div>
   </aside>
 
   <aside class="drawer report yf-report-drawer" id="drawer-report" aria-label="面试复盘">

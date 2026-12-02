@@ -4785,6 +4785,54 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       .replace(/abrupt_end/gi, "突然结束");
   }
 
+  // --------------------------------------------------------------- review
+  function reviewCard(item) {
+    const score = item.original_score == null ? "未答" : item.original_score;
+    return `<article class="review-card" data-session="${item.session_id}" data-index="${item.question_index}" data-question="${escapeHtml(item.question_text)}" data-type="${escapeHtml(item.question_type)}">
+      <div class="review-card-head"><span class="review-q">Q${escapeHtml(item.question_index)} · ${item.status === "reviewed" ? "已复习" : "未复习"}</span><b>${escapeHtml(score)}</b></div>
+      <p class="review-question">${escapeHtml(item.question_text)}</p>
+      ${item.original_answer ? `<p class="review-original">原回答：${escapeHtml(item.original_answer)}</p>` : ""}
+      ${item.anchor ? `<p class="review-anchor">更好的答法：${escapeHtml(item.anchor)}</p>` : ""}
+      <textarea class="review-answer" maxlength="2000" placeholder="重新回答这道题…"></textarea>
+      <div class="review-actions"><button class="ghost-btn review-submit" type="button">提交重答</button><span class="review-result"></span></div>
+    </article>`;
+  }
+
+  async function openReviewDrawer(filter = "all") {
+    openDrawer("drawer-review");
+    document.querySelectorAll(".review-filter").forEach((b) => b.classList.toggle("on", b.dataset.filter === filter));
+    const host = $("review-list");
+    const empty = $("review-empty");
+    if (!host) return;
+    host.innerHTML = '<p class="review-empty">正在读取错题…</p>';
+    try {
+      const data = await (await fetch(`/api/review/items?filter=${encodeURIComponent(filter)}`)).json();
+      if (!data.ok) throw new Error("读取失败");
+      host.innerHTML = (data.items || []).map(reviewCard).join("");
+      if (empty) empty.hidden = (data.items || []).length > 0;
+      host.querySelectorAll(".review-submit").forEach((btn) => {
+        btn.onclick = async () => {
+          const card = btn.closest(".review-card");
+          const answer = (card.querySelector(".review-answer").value || "").trim();
+          const result = card.querySelector(".review-result");
+          if (!answer) { result.textContent = "先写回答"; return; }
+          btn.disabled = true; result.textContent = "评分中…";
+          try {
+            const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+              session_id: Number(card.dataset.session), question_index: Number(card.dataset.index),
+              question_text: card.dataset.question, question_type: card.dataset.type, answer,
+            })});
+            const d = await resp.json();
+            if (!resp.ok || !d.ok) throw new Error(d.message || "评分失败");
+            result.textContent = `${d.passed ? "通过" : "未通过"} · ${d.score} 分 · ${d.feedback}`;
+            btn.textContent = d.passed ? "已复习" : "再试一次";
+            btn.disabled = false;
+          } catch (e) { result.textContent = "评分失败，请重试"; btn.disabled = false; }
+        };
+      });
+    } catch (e) { host.innerHTML = '<p class="review-empty">读取错题失败，请重试。</p>'; }
+  }
+
   // --------------------------------------------------------------- history
   // T05 contracts: GET /api/sessions (paginated rows) + GET /api/trend
   // (chronological series, prior-5 baseline, training line). Legacy and
@@ -5457,7 +5505,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
     };
     $("btn-bank").onclick = openBank;
-    $("btn-history").onclick = openHistory;
+    $("btn-review").onclick = () => openReviewDrawer("all");
+  document.querySelectorAll(".review-filter").forEach((b) => { b.onclick = () => openReviewDrawer(b.dataset.filter); });
+  $("btn-history").onclick = openHistory;
   const trendAll = $("btn-trend-all");
   if (trendAll) trendAll.onclick = () => openHistory();
   const focusRefresh = $("btn-focus-refresh");

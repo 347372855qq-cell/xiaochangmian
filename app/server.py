@@ -23,7 +23,7 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import asr, db, tts, share_image, deepseek_asr
+from . import asr, db, tts, share_image, deepseek_asr, scoring
 from . import dpapi
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
@@ -903,6 +903,36 @@ async def get_sessions(limit: int = db.HISTORY_DEFAULT_LIMIT, offset: int = 0) -
 async def get_trend(limit: int = db.HISTORY_DEFAULT_LIMIT) -> dict[str, Any]:
     """Chronological overall + per-block score trend over the newest sessions."""
     return {"ok": True, **db.trend(limit)}
+
+
+@app.get("/api/review/items")
+async def get_review_items(filter: str = "all") -> dict[str, Any]:
+    items = db.review_items()
+    if filter in ("unreviewed", "reviewed"):
+        items = [x for x in items if x["status"] == filter]
+    return {"ok": True, "items": items[:80], "total": len(items)}
+
+
+@app.post("/api/review/attempt")
+async def post_review_attempt(payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        sid = int(payload["session_id"])
+        qi = int(payload["question_index"])
+        question = str(payload.get("question_text") or "").strip()
+        answer = str(payload.get("answer") or "").strip()
+        if not question or len(answer) < 8:
+            raise ValueError("回答太短")
+        item = scoring.AnswerInput(index=qi, question=question, answer=answer, question_type=str(payload.get("question_type") or "unknown"), question_difficulty=2)
+        ev = await scoring.evaluate_answer(item, build_llm())
+        dims = scoring._dim_scores(item, ev, None)
+        score = scoring.entry_score(item, dims) or 0
+        problems = scoring.build_problems(item, ev, dims)
+        feedback = "；".join(problems[:3]) or "回答覆盖了原题要求。"
+        passed = score >= 70
+        db.save_review_attempt(sid, qi, question, answer, score, feedback, passed, payload.get("original_score"))
+        return {"ok": True, "score": score, "passed": passed, "feedback": feedback, "problems": problems}
+    except (KeyError, TypeError, ValueError) as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
 
 @app.get("/api/sessions/{sid}/report")

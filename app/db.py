@@ -134,7 +134,26 @@ def init() -> None:
                 created_at REAL NOT NULL,
                 UNIQUE(run_id, idx)
             );
-            CREATE TABLE IF NOT EXISTS feedback_entries (
+            CREATE TABLE IF NOT EXISTS review_state (
+        session_id INTEGER NOT NULL,
+        question_index INTEGER NOT NULL,
+        question_text TEXT NOT NULL,
+        original_score INTEGER,
+        status TEXT DEFAULT 'unreviewed',
+        reviewed_at REAL,
+        updated_at REAL NOT NULL,
+        PRIMARY KEY(session_id, question_index)
+    );
+    CREATE TABLE IF NOT EXISTS review_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL,
+        question_index INTEGER NOT NULL,
+        answer TEXT NOT NULL,
+        score INTEGER,
+        feedback TEXT,
+        created_at REAL NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS feedback_entries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 kind TEXT NOT NULL,
                 text TEXT NOT NULL,
@@ -286,6 +305,60 @@ def submit_question_feedback(session_id: int | None, question_index: int | None,
         c.execute("DELETE FROM feedback_entries WHERE page=? AND upload_state='local'", (page,))
     add_feedback_entry("content", entry_text[:1000], page, "local")
     return question_feedback_tags(session_id, question_index)
+
+
+def review_items() -> list[dict]:
+    """Derive wrong-question entries from recent reports + local review state."""
+    items: dict[str, dict] = {}
+    for row in recent_report_rows(40):
+        rep = row.get("report") or {}
+        for q in rep.get("per_question") or []:
+            if not isinstance(q, dict):
+                continue
+            question = str(q.get("question") or "").strip()
+            score = q.get("score")
+            unanswered = not (q.get("attempts") or [])
+            low = isinstance(score, (int, float)) and not isinstance(score, bool) and score < 60
+            if not question or not (unanswered or low):
+                continue
+            if q.get("question_type") in ("reverse", "closing"):
+                continue
+            text = question
+            original = ""
+            attempts = q.get("attempts") or []
+            if attempts:
+                original = str((attempts[0] or {}).get("answer") or "")
+            items[text] = {
+                "session_id": row.get("id"),
+                "question_index": q.get("index"),
+                "question_text": text,
+                "question_type": q.get("question_type") or "unknown",
+                "original_score": score if isinstance(score, (int, float)) else None,
+                "original_answer": original,
+                "anchor": (q.get("anchor") or {}).get("text") or "",
+                "problems": q.get("problems") or [],
+            }
+    with connect() as c:
+        states = { (r["session_id"], r["question_index"]): dict(r) for r in c.execute("SELECT * FROM review_state").fetchall() }
+    out = []
+    for key, item in items.items():
+        st = states.get((item["session_id"], item["question_index"]))
+        item["status"] = (st or {}).get("status", "unreviewed")
+        item["reviewed_at"] = (st or {}).get("reviewed_at")
+        out.append(item)
+    out.sort(key=lambda x: (x["status"] != "unreviewed", -(x.get("original_score") or 0)))
+    return out
+
+
+def save_review_attempt(session_id: int, question_index: int, question_text: str, answer: str, score: int, feedback: str, passed: bool, original_score: int | None = None) -> None:
+    now = time.time()
+    with connect() as c:
+        c.execute("INSERT INTO review_attempts (session_id, question_index, answer, score, feedback, created_at) VALUES (?,?,?,?,?,?)", (session_id, question_index, answer, score, feedback, now))
+        c.execute(
+            "INSERT INTO review_state (session_id, question_index, question_text, original_score, status, reviewed_at, updated_at) VALUES (?,?,?,?,?,?,?) "
+            "ON CONFLICT(session_id, question_index) DO UPDATE SET status=excluded.status, reviewed_at=excluded.reviewed_at, updated_at=excluded.updated_at",
+            (session_id, question_index, question_text, original_score, "reviewed" if passed else "unreviewed", now if passed else None, now),
+        )
 
 
 def recent_quality_context(limit: int = 6) -> str:

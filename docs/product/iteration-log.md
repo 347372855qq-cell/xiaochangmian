@@ -2438,3 +2438,14 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - quick gate 首次失败：ASR 旧用例仍点击已删除的静音按钮；
 - 改为断言 `btn-mute` 不存在，ASR UI 76/76；
 - 过去 20 小时无新真实会话；当前安装 hash=6E36A484B00986BA，仍未手测。
+
+### 3.00 PRD-018 错题复习 MVP（2026-12-03）
+
+- 从最近报告自动收集 <60 或未回答题目，跳过 reverse/closing；
+- 新增 review_state / review_attempts 本机表；
+- `/api/review/items`、`/api/review/attempt`，复用 scoring.evaluate_answer + entry_score；
+- 首页设置抽屉新增「错题复习」，支持全部/未复习/已复习筛选和文本框重答；
+- 重答 ≥70 标记已复习，否则保留；
+- **语音重答未做**，当前是文本 MVP；
+- 安装 hash=C19AC39D6DCE41EA，health=True，备份 `D:\小场面.backup-20261203-0355`；
+- 契约 31/31、flow 155/155、brand 245/245、history 124/124。
