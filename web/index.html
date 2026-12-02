@@ -114,6 +114,11 @@
         </div>
       </section>
 
+      <section class="yf-review-invite" id="review-invite" hidden>
+        <div><p class="yf-focus-k">待复习</p><h2 id="review-invite-title">错题复习</h2><p id="review-invite-sub">先语音重答，再看参考。</p></div>
+        <button class="yf-btn yf-btn-ghost" id="btn-review-start" type="button">开始复习</button>
+      </section>
+
       <section class="yf-brief" aria-label="本场资料">
         <div class="yf-brief-main" id="brief-main">面试资料待填写</div>
         <div class="yf-brief-sub" id="brief-sub">标准压力 · 声音默认</div>
@@ -185,6 +190,15 @@
     </footer>
 
 
+  </section>
+
+  <!-- ================= REVIEW ================= -->
+  <section id="screen-review" class="screen yf-review-screen">
+    <header class="yf-topbar"><div class="studio-shell yf-shell yf-topbar-in">
+      <a class="yf-lockup" href="#main" aria-label="小场面练习场"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>错题复习</span></a>
+      <button class="yf-btn yf-btn-ghost" id="review-back" type="button">← 返回首页</button>
+    </div></header>
+    <main class="studio-shell yf-shell review-main" id="review-main"></main>
   </section>
 
   <!-- ================= CALIBRATION ================= -->

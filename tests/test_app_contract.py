@@ -40,6 +40,7 @@ def main() -> int:
     check("record/wav-only", "deepseekTranscribe(wav)" in app and "deepseekTranscribe(wav || blob)" not in app)
     check("record/preview-only", "S.previewOnly" in app and "startOnlineRecognition(true)" in app)
     check("closing/skip-finishes", "A skip is a valid close" in (ROOT / "app" / "engine.py").read_text("utf-8"))
+    check("review/voice", "startReviewRecording" in app and "deepseekTranscribe(wav)" in app)
     check("review/backend", "/api/review/items" in server and "/api/review/attempt" in server and "def review_items" in (ROOT / "app" / "db.py").read_text("utf-8"))
     check("review/ui", "btn-review" in (ROOT / "web" / "index.html").read_text("utf-8") and "openReviewDrawer" in app)
     check("engine/stress-budget", "self.stress_used >= self.targets[\"stress\"]" in (ROOT / "app" / "engine.py").read_text("utf-8"))

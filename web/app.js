@@ -2153,6 +2153,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     hideError();
     updateReady();
     schedulePrewarm(1200);
+    setTimeout(loadReviewInvite, 1200);
     setTimeout(maybeUploadFeedbackBatch, 2500);
   }
 
@@ -4785,6 +4786,131 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       .replace(/abrupt_end/gi, "突然结束");
   }
 
+  // --------------------------------------------------------------- review (voice)
+  const review = { items: [], index: 0, transcript: "", score: null, result: null, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
+
+  async function loadReviewInvite() {
+    try {
+      const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
+      const box = $("review-invite");
+      if (!box) return;
+      const n = (data.items || []).length;
+      box.hidden = !n;
+      if (n) $("review-invite-title").textContent = `${n} 道错题待复习`;
+    } catch (e) { /* review is optional */ }
+  }
+
+  async function startReview() {
+    try {
+      const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
+      review.items = data.items || [];
+      review.index = 0;
+      screen("review");
+      renderReview();
+    } catch (e) { toast("读取错题失败，请重试"); }
+  }
+
+  function reviewResultHtml() {
+    const item = review.items[review.index];
+    const r = review.result;
+    if (!r) return "";
+    return `<div class="review-result-score"><b>${r.score}</b><span>${r.passed ? "已复习" : "未通过"}</span></div>
+      <p class="review-feedback">${escapeHtml(r.feedback || "")}</p>
+      <div class="review-reference"><b>参考答法</b><p>${escapeHtml(item.anchor || "暂无参考答法")}</p></div>
+      <div class="row"><button class="btn primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button></div>`;
+  }
+
+  function renderReview() {
+    const host = $("review-main");
+    if (!host) return;
+    if (!review.items.length || review.index >= review.items.length) {
+      host.innerHTML = `<div class="review-complete"><p class="onb-kicker">复习完成</p><h1>今天的错题练完了。</h1><p>已复习的题不会再默认出现在队列里。</p><button class="btn ink" id="review-done" type="button">返回首页</button></div>`;
+      $("review-done").onclick = () => { screen("setup"); loadReviewInvite(); };
+      return;
+    }
+    const item = review.items[review.index];
+    const recording = !!review.recorder;
+    host.innerHTML = `<div class="review-workspace">
+      <p class="onb-kicker">错题复习 · ${review.index + 1} / ${review.items.length}</p>
+      <h1 class="review-title">${escapeHtml(item.question_text)}</h1>
+      <p class="review-meta">原得分：${item.original_score == null ? "未答" : item.original_score} · ${escapeHtml(item.question_type)}</p>
+      ${review.transcript ? `<div class="review-transcript"><b>你的这次回答</b><p>${escapeHtml(review.transcript)}</p></div>` : ""}
+      ${!review.transcript ? `<div class="review-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : "准备好后用语音重答"}</span></div>
+        <div class="row"><button class="btn primary" id="review-record" type="button" ${recording ? "disabled" : ""}>${recording ? "录音中…" : "开始回答"}</button>${recording ? '<button class="btn ghost" id="review-stop" type="button">说完了</button>' : '<button class="btn ghost" id="review-skip" type="button">跳过这题</button>'}</div>` : ""}
+      ${review.transcript && !review.result ? `<div class="row"><button class="btn primary" id="review-submit" type="button">提交评分</button><button class="btn ghost" id="review-retry" type="button">重新录</button></div>` : ""}
+      ${reviewResultHtml()}
+    </div>`;
+    if ($("review-record")) $("review-record").onclick = startReviewRecording;
+    if ($("review-stop")) $("review-stop").onclick = () => stopReviewRecording(true);
+    if ($("review-skip")) $("review-skip").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; renderReview(); };
+    if ($("review-submit")) $("review-submit").onclick = submitReview;
+    if ($("review-retry")) $("review-retry").onclick = () => { review.transcript = ""; review.result = null; renderReview(); };
+    if ($("review-next")) $("review-next").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; renderReview(); };
+  }
+
+  async function startReviewRecording() {
+    if (review.recorder) return;
+    try {
+      review.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      review.ctx = new AudioContext();
+      const source = review.ctx.createMediaStreamSource(review.stream);
+      const processor = review.ctx.createScriptProcessor(4096, 1, 1);
+      const gain = review.ctx.createGain(); gain.gain.value = 0;
+      review.pcm = []; review.resample = { pos: 0 }; review.lastVoice = 0; review.started = performance.now(); review.closing = false;
+      processor.onaudioprocess = (ev) => {
+        if (review.closing) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        const pcm = floatToPcm16(resampleChunk(input, review.ctx.sampleRate, review.resample));
+        review.pcm.push(pcm);
+        let sum = 0; for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+        const rms = Math.sqrt(sum / input.length);
+        if (rms > 0.02) review.lastVoice = performance.now();
+        if (review.lastVoice && performance.now() - review.lastVoice > 3500) stopReviewRecording(true);
+      };
+      source.connect(processor); processor.connect(gain); gain.connect(review.ctx.destination);
+      review.recorder = { source, processor, gain };
+      renderReview();
+    } catch (e) { toast("麦克风不可用"); review.recorder = null; }
+  }
+
+  async function stopReviewRecording(auto) {
+    if (!review.recorder || review.closing) return;
+    review.closing = true;
+    const { source, processor, gain } = review.recorder;
+    try { source.disconnect(); processor.disconnect(); gain.disconnect(); } catch (e) { /* noop */ }
+    if (review.ctx) { try { await review.ctx.close(); } catch (e) { /* noop */ } }
+    if (review.stream) review.stream.getTracks().forEach((t) => t.stop());
+    review.recorder = null; review.ctx = null; review.stream = null;
+    const wav = review.pcm.length ? pcm16ToWavBlob(review.pcm) : null;
+    if (!wav) { toast("没有录到声音"); renderReview(); return; }
+    renderReview();
+    setAsrStatus("正在转写重答…", "warming");
+    try {
+      const text = stripVoiceFillers(await deepseekTranscribe(wav));
+      if (!text) throw new Error("empty");
+      review.transcript = text;
+      setAsrStatus("");
+      renderReview();
+    } catch (e) { setAsrStatus("转写失败，请重试", "error"); review.transcript = ""; renderReview(); }
+  }
+
+  async function submitReview() {
+    const item = review.items[review.index];
+    const btn = $("review-submit");
+    if (btn) { btn.disabled = true; btn.textContent = "评分中…"; }
+    try {
+      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        session_id: item.session_id, question_index: item.question_index, question_text: item.question_text,
+        question_type: item.question_type, answer: review.transcript, original_score: item.original_score,
+      })});
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.message || "评分失败");
+      review.result = data;
+      renderReview();
+      loadReviewInvite();
+    } catch (e) { toast("评分失败，请重试"); if (btn) { btn.disabled = false; btn.textContent = "提交评分"; } }
+  }
+
   // --------------------------------------------------------------- review
   function reviewCard(item) {
     const score = item.original_score == null ? "未答" : item.original_score;
@@ -5505,7 +5631,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
     };
     $("btn-bank").onclick = openBank;
-    $("btn-history").onclick = openHistory;
+    $("btn-review-start").onclick = () => startReview();
+  $("review-back").onclick = () => { screen("setup"); loadReviewInvite(); };
+  $("btn-history").onclick = openHistory;
   const trendAll = $("btn-trend-all");
   if (trendAll) trendAll.onclick = () => openHistory();
   const focusRefresh = $("btn-focus-refresh");
