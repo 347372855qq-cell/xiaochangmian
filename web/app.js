@@ -5505,9 +5505,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
     };
     $("btn-bank").onclick = openBank;
-    $("btn-review").onclick = () => openReviewDrawer("all");
-  document.querySelectorAll(".review-filter").forEach((b) => { b.onclick = () => openReviewDrawer(b.dataset.filter); });
-  $("btn-history").onclick = openHistory;
+    $("btn-history").onclick = openHistory;
   const trendAll = $("btn-trend-all");
   if (trendAll) trendAll.onclick = () => openHistory();
   const focusRefresh = $("btn-focus-refresh");
