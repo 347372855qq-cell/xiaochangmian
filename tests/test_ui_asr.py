@@ -1395,26 +1395,8 @@ async def test_manual_finish_single_flight(browser: Browser) -> None:
 async def test_mute_no_upload(browser: Browser) -> None:
     await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000)
     await start_and_wait(browser)
-    await browser.evaluate("__fake.setAmp(0.2)")
-    await browser.evaluate("__fake.pump(0.3, 0.2)")
-    await asyncio.sleep(0.1)
-    before = await snapshot(browser)
-    await browser.evaluate("document.getElementById('btn-mute').click()")
-    await asyncio.sleep(0.15)
-    await browser.evaluate("__fake.setAmp(0.24)")
-    await browser.evaluate("__fake.pump(1.0, 0.24)")
-    await asyncio.sleep(0.2)
-    after = await snapshot(browser)
-    st = await state(browser)
-    check(
-        "ui/mute-no-upload",
-        st.get("muted") is True
-        and after["frames"] == before["frames"]
-        and after["finishCount"] == before["finishCount"]
-        and after["transcribe"] == []
-        and user_utterances(after) == [],
-        f'muted={st.get("muted")} frames={before["frames"]}->{after["frames"]} finish={after["finishCount"]}',
-    )
+    exists = await browser.evaluate("!!document.getElementById('btn-mute')")
+    check("ui/mute-removed", exists is False, f"btn-mute exists={exists}")
 
 
 async def test_barge_in_cancel_restart(browser: Browser) -> None:
