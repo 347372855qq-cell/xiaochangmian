@@ -1593,7 +1593,7 @@ class Engine:
         self._event("end", reason, source="system", phase="end")
         return [{"type": "ended", "reason": reason, "duration_sec": round(self.elapsed(), 1)}]
 
-    async def on_tick(self, elapsed_ms: int) -> list[dict]:
+    async def on_tick(self, elapsed_ms: int, live_text: str = "") -> list[dict]:
         """Called by the client while the candidate is speaking (every ~2s)."""
         if self.finished or self.ended:
             return []
@@ -1651,10 +1651,22 @@ class Engine:
             line = await self._say("ack_resume", fallback="这道题先到这。", kind="ack_resume")
             return [*actions, *line, *await self._advance_main()]
 
-        interrupt = await self._maybe_interrupt(elapsed_ms)
+        interrupt = await self._maybe_interrupt(elapsed_ms, live_text)
         return [*actions, *interrupt]
 
-    def _interrupt_due(self, elapsed_ms: int) -> tuple[bool, str]:
+    def _looks_off_topic(self, text: str, qa: QA | None) -> bool:
+        """Conservative live relevance check; None when text is too short."""
+        clean = re.sub(r"\s+", "", text or "")
+        if qa is None or len(clean) < 40:
+            return False
+        qtext = (qa.question or "") + "".join(qa.ask_points or [])
+        qwords = {qtext[i:i + 2] for i in range(max(0, len(qtext) - 1))}
+        hits = sum(1 for w in qwords if w and w in clean)
+        # Many valid answers paraphrase, so only a clearly long answer with
+        # almost no question vocabulary is treated as off-topic.
+        return len(clean) >= 160 and hits == 0
+
+    def _interrupt_due(self, elapsed_ms: int, live_text: str = "") -> tuple[bool, str]:
         if self.targets["interrupt"] <= 0 or self.interrupt_p <= 0:
             return False, ""
         if self.interrupt_used_count >= self.targets["interrupt"]:
@@ -1665,19 +1677,16 @@ class Engine:
         if self.pending.get("interrupt") and elapsed_ms >= MIN_INTERRUPT_ANSWER_MS:
             return True, "budget"
         if self.interrupt_used_count == 0 and elapsed_ms >= self.interrupt_force_ms:
-            return True, "budget"
-        if (
-            elapsed_ms >= MIN_INTERRUPT_ANSWER_MS
-            and self.interrupt_used_count < self.targets["interrupt"]
-            and self.rng.random() < self.interrupt_p * 0.10
-        ):
-            return True, "random"
+            return True, "overtime"
+        qa = self.qa[-1] if self.qa else None
+        if qa is not None and elapsed_ms >= 60_000 and self._looks_off_topic(live_text, qa):
+            return True, "off_topic"
         return False, ""
 
-    async def _maybe_interrupt(self, elapsed_ms: int) -> list[dict]:
+    async def _maybe_interrupt(self, elapsed_ms: int, live_text: str = "") -> list[dict]:
         if elapsed_ms < MIN_INTERRUPT_ANSWER_MS:
             return []
-        due, source = self._interrupt_due(elapsed_ms)
+        due, source = self._interrupt_due(elapsed_ms, live_text)
         if not due:
             return []
         if not self._event_allowed("interrupt"):

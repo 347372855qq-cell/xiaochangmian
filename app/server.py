@@ -1158,7 +1158,7 @@ async def interview_ws(websocket: WebSocket) -> None:
 
             elif mtype == "tick" and engine:
                 try:
-                    actions = await engine.on_tick(int(msg.get("elapsed_ms", 0)))
+                    actions = await engine.on_tick(int(msg.get("elapsed_ms", 0)), str(msg.get("text") or ""))
                 except Exception:  # noqa: BLE001
                     actions = []
                 for action in actions:

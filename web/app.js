@@ -3308,7 +3308,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.tickTimer) clearInterval(S.tickTimer);
     S.tickTimer = setInterval(() => {
       if (S.listening && !S.ended && S.ws && S.ws.readyState === 1) {
-        S.ws.send(JSON.stringify({ type: "tick", elapsed_ms: Date.now() - S.answerStartedAt }));
+        S.ws.send(JSON.stringify({ type: "tick", elapsed_ms: Date.now() - S.answerStartedAt, text: currentSpeechText().slice(-800) }));
       }
     }, 2000);
   }
@@ -4846,7 +4846,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const host = document.querySelector(".review-call-shell");
     if (!host) return;
     const colors = ["#c4532d", "#173f35", "#d9a441", "#8aa39b"];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 42; i++) {
       const bit = document.createElement("i");
       bit.className = "review-confetti";
       bit.style.left = `${40 + Math.random() * 20}%`;
@@ -4854,7 +4854,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       bit.style.animationDelay = `${Math.random() * 0.25}s`;
       bit.style.setProperty("--dx", `${(Math.random() - 0.5) * 260}px`);
       host.appendChild(bit);
-      setTimeout(() => bit.remove(), 1400);
+      setTimeout(() => bit.remove(), 2800);
     }
   }
 
@@ -4966,19 +4966,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("review-delete-title").textContent = question || "这道题怎么样？";
     $("review-delete-note").value = "";
     $("review-delete-status").textContent = "";
+    $("review-delete-tags").querySelectorAll("button").forEach((b) => b.classList.remove("on"));
     modal.hidden = false;
   }
 
   async function sendReviewDeleteFeedback() {
     const modal = $("review-delete-modal");
     const note = ($("review-delete-note").value || "").trim();
-    if (!note) { modal.hidden = true; return; }
+    const tags = Array.from($("review-delete-tags").querySelectorAll("button.on")).map((b) => b.dataset.tag);
+    if (!note && !tags.length) { modal.hidden = true; return; }
+    const text = [tags.length ? "标签：" + tags.join("、") : "", note].filter(Boolean).join("；");
     $("review-delete-status").textContent = "保存中…";
     try {
-      const resp = await fetch("/api/feedback/entry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "content", text: note, page: "review-delete", app_version: "local" }) });
+      const resp = await fetch("/api/feedback/entry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "content", text, page: "review-delete", app_version: "local" }) });
       if (!resp.ok) throw new Error();
       $("review-delete-status").textContent = "已保存到本机";
-      setTimeout(() => { modal.hidden = true; }, 700);
     } catch (e) { $("review-delete-status").textContent = "保存失败，可稍后再试"; }
   }
 
@@ -4990,7 +4992,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     host.innerHTML = '<p class="review-empty">正在读取错题库…</p>';
     try {
       const data = await (await fetch(`/api/review/items?filter=${encodeURIComponent(filter)}`)).json();
-      host.innerHTML = (data.items || []).map((x) => `<div class="review-bank-row" data-session="${x.session_id}" data-index="${x.question_index}" data-question="${escapeHtml(x.question_text)}"><div><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em></div><button class="review-bank-del" type="button" aria-label="移出错题库">删除</button></div>`).join("") || '<p class="review-empty">暂无错题。</p>';
+      host.innerHTML = (data.items || []).map((x) => `<div class="review-bank-row" data-session="${x.session_id}" data-index="${x.question_index}" data-question="${escapeHtml(x.question_text)}"><div><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em><small class="review-bank-tags">${(x.tags || []).map((t) => `<i>${escapeHtml(t)}</i>`).join("")}</small></div><button class="review-bank-del" type="button" aria-label="移出错题库">删除</button></div>`).join("") || '<p class="review-empty">暂无错题。</p>';
       host.querySelectorAll(".review-bank-row").forEach((row) => {
         row.querySelector("div").onclick = () => { closeDrawers(); startReview(); };
         row.querySelector(".review-bank-del").onclick = async (ev) => {
@@ -5727,6 +5729,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   $("review-delete-close").onclick = () => { $("review-delete-modal").hidden = true; };
   $("review-delete-dismiss").onclick = () => { $("review-delete-modal").hidden = true; };
   $("review-delete-send").onclick = sendReviewDeleteFeedback;
+  $("review-delete-tags").querySelectorAll("button").forEach((b) => { b.onclick = () => b.classList.toggle("on"); });
   document.querySelectorAll(".review-bank-filter").forEach((b) => { b.onclick = () => openReviewBank(b.dataset.filter); });
   $("review-back").onclick = () => { screen("setup"); loadReviewInvite(); };
   $("btn-history").onclick = openHistory;

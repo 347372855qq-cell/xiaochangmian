@@ -340,6 +340,7 @@ def review_items() -> list[dict]:
                 "original_answer": original,
                 "anchor": (q.get("anchor") or {}).get("text") or "",
                 "problems": q.get("problems") or [],
+                "tags": [{"self_intro": "自我介绍", "project": "项目", "stress": "压力", "scenario": "场景", "motivation": "动机", "collaboration": "协作", "trap": "陷阱", "technical": "技术", "behavioral": "行为"}.get(str(q.get("question_type") or ""), "综合")],
             }
     with connect() as c:
         states = { (r["session_id"], r["question_index"]): dict(r) for r in c.execute("SELECT * FROM review_state").fetchall() }

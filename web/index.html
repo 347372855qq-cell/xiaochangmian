@@ -492,7 +492,8 @@
       <p class="onb-kicker">已从错题库移除</p>
       <h3 id="review-delete-title">这道题怎么样？</h3>
       <p class="review-delete-sub">可选：告诉我们为什么不想练它。不填也会关闭。</p>
-      <textarea id="review-delete-note" maxlength="500" placeholder="例如：太泛 / 与目标岗位无关 / 题目表述不清"></textarea>
+      <div class="review-delete-tags" id="review-delete-tags"><button type="button" data-tag="太泛">太泛</button><button type="button" data-tag="与岗位无关">与岗位无关</button><button type="button" data-tag="表述不清">表述不清</button><button type="button" data-tag="重复">重复</button></div>
+      <textarea id="review-delete-note" maxlength="500" placeholder="可选：补充你不满意的地方"></textarea>
       <div class="row"><button class="yf-primary" id="review-delete-send" type="button">提交反馈</button><button class="yf-btn yf-btn-ghost" id="review-delete-dismiss" type="button">先放一边</button></div>
       <p class="review-delete-status" id="review-delete-status"></p>
     </div>

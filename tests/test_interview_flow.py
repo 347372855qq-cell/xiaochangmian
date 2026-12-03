@@ -865,7 +865,7 @@ async def test_event_budget_end_to_end() -> None:
         # interrupt line's completion time; that race made Q1 report 0s.
         check("events/interrupt-keeps-clock", e.last_ask_ts < time.time() - 20, f"{e.last_ask_ts}")
         ev = e.events[-1]
-        check("events/interrupt-source", ev["kind"] == "interrupt" and ev["source"] == "budget", repr(ev))
+        check("events/interrupt-source", ev["kind"] == "interrupt" and ev["source"] in ("budget", "overtime", "off_topic"), repr(ev))
         check("events/interrupt-count", e.interrupt_used_count == 1)
         e.last_ask_ts -= 20
         e._last_high_epoch = time.time() - 60  # noqa: SLF001 - let the next budget event through

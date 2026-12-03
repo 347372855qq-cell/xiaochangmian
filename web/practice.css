@@ -966,3 +966,13 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .review-delete-card .row{justify-content:flex-start}
 .review-delete-close{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:24px;line-height:1;color:var(--yf-muted);cursor:pointer}
 .review-delete-status{font-size:12px;color:var(--yf-muted);min-height:18px;margin:8px 0 0}
+
+.review-bank-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.review-bank-tags i{font-style:normal;font-size:10px;border:1px solid var(--yf-line);border-radius:999px;padding:2px 6px;color:var(--yf-muted)}
+.review-delete-modal{position:fixed!important;inset:auto 460px 22px auto!important;width:360px!important;height:auto!important;background:transparent!important;display:block!important;padding:0!important;z-index:81!important;pointer-events:none!important}
+.review-delete-modal[hidden]{display:none!important}
+.review-delete-card{width:100%!important;pointer-events:auto!important;background:var(--yf-paper)!important;max-height:calc(100vh - 44px);overflow:auto}
+.review-delete-tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.review-delete-tags button{border:1px solid var(--yf-line);border-radius:999px;background:#fff;color:var(--yf-muted);font:inherit;font-size:12px;padding:6px 10px;cursor:pointer}
+.review-delete-tags button.on{background:var(--yf-ink);border-color:var(--yf-ink);color:var(--yf-paper)}
+@media(max-width:900px){.review-delete-modal{inset:auto 16px 16px 16px!important;width:auto!important}}
