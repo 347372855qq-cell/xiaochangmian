@@ -442,6 +442,7 @@ class Engine:
         self.bank_size = 0
         self.last_tone: dict | None = None
         self.refine_enabled = bool(cfg.get("refine_answers", False))
+        self.llm_usage_start = dict(getattr(llm, "usage", {}) or {}) if llm else {}
         self.opening_buffer = str(cfg.get("opening_buffer") or "").strip()
         self.refine_tasks: set[asyncio.Task] = set()
         self.report_task: asyncio.Task | None = None
@@ -2181,6 +2182,15 @@ class Engine:
                 scores.append(int(score))
         return scores[-scoring.PERSONAL_WINDOW:]
 
+    def _model_usage(self) -> dict:
+        usage = getattr(self.llm, "usage", {}) if self.llm else {}
+        start = self.llm_usage_start or {}
+        return {
+            "calls": max(0, int(usage.get("calls", 0)) - int(start.get("calls", 0))),
+            "prompt_tokens": max(0, int(usage.get("prompt_tokens", 0)) - int(start.get("prompt_tokens", 0))),
+            "completion_tokens": max(0, int(usage.get("completion_tokens", 0)) - int(start.get("completion_tokens", 0))),
+        }
+
     async def build_report(self) -> dict:
         """Build the v2 report, persist it and return it.
 
@@ -2206,6 +2216,8 @@ class Engine:
             report = await scoring.evaluate_session(ctx, self.llm, prior_scores=self._prior_scores())
         except Exception:  # noqa: BLE001 - a broken report must never break the WS reply
             report = scoring.evaluate_session_rules(ctx)
+        if isinstance(report, dict):
+            report["model_usage"] = self._model_usage()
         try:
             db.finish_session(
                 self.sid,

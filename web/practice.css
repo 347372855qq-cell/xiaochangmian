@@ -979,3 +979,6 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 
 .review-question-context{font-size:12px;line-height:1.6;color:var(--yf-muted);margin:10px 0 0;max-width:36em}
 .review-bank-context{display:block;font-size:11px;color:var(--yf-muted);margin-top:4px;line-height:1.5}
+
+.sheet-usage{font-size:11px;color:var(--muted);opacity:.82;margin-left:auto;white-space:normal;text-align:right}
+.sheet-foot{gap:10px;flex-wrap:wrap}

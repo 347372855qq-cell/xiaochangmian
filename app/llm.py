@@ -51,6 +51,7 @@ class LLM:
         self.model = (model or "").strip() or "deepseek-flash"
         self.timeout = timeout
         self.deepseek = "deepseek" in self.base_url.lower()
+        self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
 
     @property
     def enabled(self) -> bool:
@@ -166,6 +167,11 @@ class LLM:
         if not content.strip():
             hint = "；thinking 模式可能吃掉了 max_tokens" if message.get("reasoning_content") else ""
             raise LLMError(f"模型返回空内容（finish_reason={finish}{hint}）")
+        usage = data.get("usage") if isinstance(data, dict) else None
+        if isinstance(usage, dict):
+            self.usage["calls"] += 1
+            self.usage["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+            self.usage["completion_tokens"] += int(usage.get("completion_tokens") or 0)
         return content
 
     async def chat_json(self, system: str, user: str, temperature: float = 0.4, max_tokens: int = 900) -> Any:

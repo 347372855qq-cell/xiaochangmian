@@ -4348,8 +4348,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return `<div class="sheet-actions"><button class="paper-btn" id="btn-copy-report" type="button">复制复盘</button></div>`;
   }
 
-  function sheetFootHtml(date) {
-    return `<div class="sheet-foot"><span>结果仅作参考</span><span>只存本机 · ${escapeHtml(date)}</span></div>`;
+  function sheetFootHtml(date, report) {
+    const u = report && report.model_usage;
+    const usage = u && (u.calls || u.prompt_tokens || u.completion_tokens)
+      ? `<span class="sheet-usage">本场模型 ${u.calls || 0} 次 · tokens ${u.prompt_tokens || 0}/${u.completion_tokens || 0}（估算，不含 ASR/TTS）</span>`
+      : "";
+    return `<div class="sheet-foot"><span>结果仅作参考</span><span>只存本机 · ${escapeHtml(date)}</span>${usage}</div>`;
   }
 
   function reportSub(report, session, suffix) {
@@ -4638,7 +4642,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       body.innerHTML = `<div class="report-sheet report-unknown">${sheetTopHtml(date)}
         <div class="sheet-title-row"><div><h2 class="sheet-title">面试复盘</h2><div class="sheet-sub">${escapeHtml(reportSub({}, session, "读取异常"))}</div></div></div>
         <div class="unknown-card"><div class="legacy-stamp">无法读取这份复盘</div><p>复盘内容无法显示，记录本身仍然保存在本机。</p></div>
-        ${sheetFootHtml(date)}</div>`;
+        ${sheetFootHtml(date, report)}</div>`;
     }
   }
 
@@ -4666,7 +4670,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4><div class="yf-diag-section">${questions.map((q, i) => questionHtml(q, i, report)).join("")}</div></div>` : ""}
         ${evidence ? `<section class="yf-report-section" aria-label="证据">${evidence}</section>` : ""}
         ${warnings.length ? `<div class="sheet-section yf-warnings"><h4>提醒</h4>${warnings.map((w) => `<p class="fine">${escapeHtml(w.message)}</p>`).join("")}</div>` : ""}
-        ${sheetFootHtml(date)}
+        ${sheetFootHtml(date, report)}
       </div>`;
     animateScore($("report-score"));
     addShareButton();
@@ -4708,7 +4712,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
         <div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${(report.transcript || []).map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("") || "<p>无</p>"}</div></div>
         ${expressionSectionHtml(report)}
-        ${sheetFootHtml(date)}
+        ${sheetFootHtml(date, report)}
       </div>`;
     animateScore($("report-score"));
     bindReportActions(report);
@@ -4731,7 +4735,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         </div>
         <div class="sheet-rule"></div>
         ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4>${questions.map((q, i) => `<div class="diag-card"><div class="diag-head"><span class="diag-qno">Q${escapeHtml(q.index != null ? q.index : i + 1)}</span><div class="diag-q">${escapeHtml(q.question || "")}</div></div><div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(q.anchor.text)}</p></div>${reportQuestionFeedbackHtml(q.index != null ? q.index : i + 1, q.question || "")}</div>`).join("")}</div>` : ""}
-        ${sheetFootHtml(date)}
+        ${sheetFootHtml(date, report)}
       </div>`;
     bindReportActions(report);
   }
@@ -4751,7 +4755,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           ${score !== null ? `<p class="fine">原始分数：${score}</p>` : ""}
           <p class="fine">可以回到面试记录，或稍后再试一次。</p>
         </div>
-        ${sheetFootHtml(date)}
+        ${sheetFootHtml(date, report)}
       </div>`;
   }
 
