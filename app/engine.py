@@ -1571,8 +1571,15 @@ class Engine:
         return [*ack, *ended]
 
     async def _abrupt_end(self) -> list[dict]:
+        # Do not cut to the report with no explanation: the interviewer
+        # explicitly says they have to leave, then the session ends.
+        line = await self._say(
+            "abrupt_end",
+            fallback="我还有事，先到这里，之后再聊吧。",
+            kind="abrupt_end",
+        )
         self._event("abrupt_end", "", source="system", phase="end")
-        return await self._finish("abrupt")
+        return [*line, *await self._finish("abrupt")]
 
     async def _finish(self, reason: str) -> list[dict]:
         """Idempotent: exactly one ``ended`` action and one ``end`` event."""
@@ -1779,8 +1786,7 @@ class Engine:
 
     async def _event_actions(self, kind: str) -> list[dict]:
         if kind == "abrupt":
-            self._event("abrupt_end", "", source="system", phase="end")
-            return await self._finish("abrupt")
+            return await self._abrupt_end()
         if kind == "phone":
             self._event("phone", "interviewer took a call", source="random", phase="answer")
             line = await self._say("phone", fallback=self._template_line("phone"), kind="phone")

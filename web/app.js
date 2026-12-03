@@ -4817,14 +4817,15 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return `<div class="review-result-score"><b>${r.score}</b><span>${r.passed ? "已复习" : "未通过"}</span></div>
       <p class="review-feedback">${escapeHtml(r.feedback || "")}</p>
       <div class="review-reference"><b>参考答法</b><p>${escapeHtml(item.anchor || "暂无参考答法")}</p></div>
-      <div class="row"><button class="btn primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button></div>`;
+      ${item.original_answer ? `<div class="review-original-answer"><b>上次回答</b><p>${escapeHtml(item.original_answer)}</p></div>` : ""}
+      <div class="row"><button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button></div>`;
   }
 
   function renderReview() {
     const host = $("review-main");
     if (!host) return;
     if (!review.items.length || review.index >= review.items.length) {
-      host.innerHTML = `<div class="review-complete"><p class="onb-kicker">复习完成</p><h1>今天的错题练完了。</h1><p>已复习的题不会再默认出现在队列里。</p><button class="btn ink" id="review-done" type="button">返回首页</button></div>`;
+      host.innerHTML = `<div class="review-complete"><p class="onb-kicker">复习完成</p><h1>今天的错题练完了。</h1><p>已复习的题不会再默认出现在队列里。</p><button class="yf-primary" id="review-done" type="button">返回首页</button></div>`;
       $("review-done").onclick = () => { screen("setup"); loadReviewInvite(); };
       return;
     }
@@ -4834,10 +4835,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       <p class="onb-kicker">错题复习 · ${review.index + 1} / ${review.items.length}</p>
       <h1 class="review-title">${escapeHtml(item.question_text)}</h1>
       <p class="review-meta">原得分：${item.original_score == null ? "未答" : item.original_score} · ${escapeHtml(item.question_type)}</p>
+      <div class="review-coach"><b>上次卡在哪</b><p>${escapeHtml((item.problems || []).join("；") || "上次回答没有覆盖题目要求。")}</p><p class="review-suggest">本次建议：先把判断标准说清楚，再补一个具体例子或数据。</p></div>
       ${review.transcript ? `<div class="review-transcript"><b>你的这次回答</b><p>${escapeHtml(review.transcript)}</p></div>` : ""}
       ${!review.transcript ? `<div class="review-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : "准备好后用语音重答"}</span></div>
-        <div class="row"><button class="btn primary" id="review-record" type="button" ${recording ? "disabled" : ""}>${recording ? "录音中…" : "开始回答"}</button>${recording ? '<button class="btn ghost" id="review-stop" type="button">说完了</button>' : '<button class="btn ghost" id="review-skip" type="button">跳过这题</button>'}</div>` : ""}
-      ${review.transcript && !review.result ? `<div class="row"><button class="btn primary" id="review-submit" type="button">提交评分</button><button class="btn ghost" id="review-retry" type="button">重新录</button></div>` : ""}
+        <div class="row"><button class="yf-primary" id="review-record" type="button" ${recording ? "disabled" : ""}>${recording ? "录音中…" : "开始回答"}</button>${recording ? '<button class="yf-btn yf-btn-ghost" id="review-stop" type="button">说完了</button>' : '<button class="yf-btn yf-btn-ghost" id="review-skip" type="button">跳过这题</button>'}</div>` : ""}
+      ${review.transcript && !review.result ? `<div class="row"><button class="yf-primary" id="review-submit" type="button">提交评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button></div>` : ""}
       ${reviewResultHtml()}
     </div>`;
     if ($("review-record")) $("review-record").onclick = startReviewRecording;
@@ -5807,6 +5809,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const shareClose = $("share-modal-close");
     if (shareClose) shareClose.onclick = closeSharePreview;
     $("btn-again").onclick = () => {
+      resetForNewSession();
+      hideError();
+      screen("setup");
+      updateReady();
+      startInterview();
+    };
+    $("btn-ended-home").onclick = () => {
       resetForNewSession();
       hideError();
       screen("setup");

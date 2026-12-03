@@ -880,3 +880,28 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .review-actions{display:flex;gap:10px;align-items:center;margin-top:8px}
 .review-result{font-size:12px;color:var(--yf-muted)}
 .review-empty{font-size:13px;color:var(--yf-muted)}
+
+.yf-review-invite{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--yf-line);border-radius:16px;background:var(--yf-paper-2);padding:18px;margin:14px 0}
+.yf-review-invite h2{margin:4px 0;font-size:18px}
+.yf-review-invite p{margin:0;font-size:12px;color:var(--yf-muted)}
+.review-main{padding:34px 0 60px;max-width:860px}
+.review-workspace{max-width:760px;margin:0 auto}
+.review-title{font-size:32px;line-height:1.35;margin:10px 0}
+.review-meta{font-size:12px;color:var(--yf-muted)}
+.review-coach{border-left:3px solid var(--yf-accent-ink);background:rgba(196,83,45,.06);padding:12px 14px;margin:18px 0;font-size:13px;line-height:1.7}
+.review-coach b{font-size:12px;color:var(--yf-accent-ink)}
+.review-coach p{margin:6px 0 0}
+.review-suggest{color:var(--yf-muted)}
+.review-transcript{border:1px solid var(--yf-line);border-radius:12px;background:#fff;padding:14px;margin:16px 0;font-size:14px;line-height:1.7}
+.review-transcript b{font-size:12px;color:var(--yf-muted);display:block;margin-bottom:6px}
+.review-result-score{display:flex;align-items:baseline;gap:10px;margin:18px 0 8px}
+.review-result-score b{font-size:44px;color:var(--yf-accent-ink)}
+.review-result-score span{font-size:12px;color:var(--yf-muted)}
+.review-feedback{font-size:13px;color:var(--yf-muted);line-height:1.7}
+.review-reference,.review-original-answer{border-left:3px solid var(--yf-accent-ink);background:rgba(196,83,45,.06);padding:12px 14px;margin:14px 0;font-size:13px;line-height:1.7}
+.review-original-answer{border-left-color:var(--yf-line);background:var(--yf-paper-2)}
+.review-reference b,.review-original-answer b{font-size:12px;color:var(--yf-accent-ink);display:block;margin-bottom:4px}
+.review-complete{text-align:center;padding:80px 20px}
+.review-complete h1{font-size:30px;margin:10px 0}
+.review-complete p{color:var(--yf-muted)}
+.review-record{display:flex;align-items:center;gap:10px;border:1px solid var(--yf-line);border-radius:12px;background:var(--yf-paper-2);padding:14px;margin:20px 0 12px;font-size:13px}
