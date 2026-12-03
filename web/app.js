@@ -4794,7 +4794,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   // --------------------------------------------------------------- review (voice)
-  const review = { items: [], index: 0, transcript: "", result: null, coach: null, coachCache: {}, coachLoading: false, failed: false, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
+  const review = { items: [], index: 0, transcript: "", result: null, coach: null, coachCache: {}, coachLoading: false, failed: false, seq: 0, coachSeq: 0, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
 
   async function loadReviewInvite() {
     const box = $("review-invite");
@@ -4817,7 +4817,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
       review.items = data.items || [];
       review.index = 0;
-      review.transcript = ""; review.result = null; review.coach = null;
+      review.transcript = ""; review.result = null; review.coach = null; review.seq += 1; review.coachSeq += 1;
       screen("review");
       renderReview();
       loadReviewCoach();
@@ -4828,18 +4828,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const item = review.items[review.index];
     if (!item || review.coach) return;
     const key = String(item.session_id) + ":" + String(item.question_index);
-    if (review.coachCache[key]) { review.coach = review.coachCache[key]; renderReview(); return; }
+    const seq = ++review.coachSeq;
+    if (review.coachCache[key]) { review.coach = review.coachCache[key]; review.coachLoading = false; renderReview(); return; }
     review.coachLoading = true;
     renderReview();
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
       const resp = await fetch("/api/review/coach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question_text: item.question_text, original_answer: item.original_answer, problems: item.problems, anchor: item.anchor }), signal: ctrl.signal });
       const data = await resp.json();
-      review.coach = (data && data.coach) || { why_wrong: "", how_to_answer: "", reference: item.anchor || "" };
-      review.coachCache[key] = review.coach;
+      const coach = (data && data.coach) || { why_wrong: "", how_to_answer: "", reference: item.anchor || "" };
+      review.coachCache[key] = coach;
+      if (seq === review.coachSeq) review.coach = coach;
     } catch (e) {
-      review.coach = { why_wrong: (item.problems || []).join("；"), how_to_answer: "这道题讲解暂时不可用，先按题目要求作答。", reference: item.anchor || "" };
-    } finally { clearTimeout(timer); review.coachLoading = false; renderReview(); }
+      if (seq === review.coachSeq) review.coach = { why_wrong: (item.problems || []).join("；"), how_to_answer: "这道题讲解暂时不可用，先按题目要求作答。", reference: item.anchor || "" };
+    } finally { clearTimeout(timer); if (seq === review.coachSeq) { review.coachLoading = false; renderReview(); } }
   }
 
   function reviewCelebrate() {
@@ -4876,6 +4878,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           <p class="onb-kicker">错题复习 · ${review.index + 1} / ${review.items.length}</p>
           <div class="review-call-name">面试官 · 重答</div>
           <h1 class="review-call-question">${escapeHtml(item.question_text)}</h1>
+          ${item.question_context ? `<p class="review-question-context">承接上一题：${escapeHtml(item.question_context)}</p>` : ""}
           <p class="review-call-meta">原得分：<b>${item.original_score == null ? "未答" : item.original_score}</b> · ${escapeHtml(item.question_type)}</p>
           <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span></div>
         </main>
@@ -4894,9 +4897,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       </div>
     </div>`;
     if ($("review-main-btn")) $("review-main-btn").onclick = () => review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
-    if ($("review-skip")) $("review-skip").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; review.coach = null; renderReview(); loadReviewCoach(); };
-    if ($("review-retry")) $("review-retry").onclick = () => { review.transcript = ""; review.result = null; renderReview(); };
-    if ($("review-next")) $("review-next").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; review.coach = null; renderReview(); loadReviewCoach(); };
+    if ($("review-skip")) $("review-skip").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
+    if ($("review-retry")) $("review-retry").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; renderReview(); };
+    if ($("review-next")) $("review-next").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
     if (result && result.passed) reviewCelebrate();
   }
 
@@ -4949,14 +4952,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   async function submitReview() {
     const item = review.items[review.index];
+    const submitSeq = review.seq;
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 45000);
     try {
       const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: item.session_id, question_index: item.question_index, question_text: item.question_text, question_type: item.question_type, answer: review.transcript, original_score: item.original_score }), signal: ctrl.signal });
       const data = await resp.json();
       if (!resp.ok || !data.ok) throw new Error(data.message || "评分失败");
+      if (submitSeq !== review.seq) return;
       review.result = data; review.failed = false; review.closing = false;
       renderReview(); loadReviewInvite();
-    } catch (e) { review.failed = true; review.closing = false; toast("评分超时或失败，请重试"); renderReview(); }
+    } catch (e) { if (submitSeq === review.seq) { review.failed = true; review.closing = false; toast("评分超时或失败，请重试"); renderReview(); } }
     finally { clearTimeout(timer); }
   }
 
@@ -4992,7 +4997,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     host.innerHTML = '<p class="review-empty">正在读取错题库…</p>';
     try {
       const data = await (await fetch(`/api/review/items?filter=${encodeURIComponent(filter)}`)).json();
-      host.innerHTML = (data.items || []).map((x) => `<div class="review-bank-row" data-session="${x.session_id}" data-index="${x.question_index}" data-question="${escapeHtml(x.question_text)}"><div><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em><small class="review-bank-tags">${(x.tags || []).map((t) => `<i>${escapeHtml(t)}</i>`).join("")}</small></div><button class="review-bank-del" type="button" aria-label="移出错题库">删除</button></div>`).join("") || '<p class="review-empty">暂无错题。</p>';
+      host.innerHTML = (data.items || []).map((x) => `<div class="review-bank-row" data-session="${x.session_id}" data-index="${x.question_index}" data-question="${escapeHtml(x.question_text)}"><div><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em>${x.question_context ? `<small class="review-bank-context">承接：${escapeHtml(x.question_context)}</small>` : ""}<small class="review-bank-tags">${(x.tags || []).map((t) => `<i>${escapeHtml(t)}</i>`).join("")}</small></div><button class="review-bank-del" type="button" aria-label="移出错题库">删除</button></div>`).join("") || '<p class="review-empty">暂无错题。</p>';
       host.querySelectorAll(".review-bank-row").forEach((row) => {
         row.querySelector("div").onclick = () => { closeDrawers(); startReview(); };
         row.querySelector(".review-bank-del").onclick = async (ev) => {

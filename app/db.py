@@ -307,12 +307,29 @@ def submit_question_feedback(session_id: int | None, question_index: int | None,
     return question_feedback_tags(session_id, question_index)
 
 
+def _review_canonical(text: str) -> str:
+    import re
+    t = str(text or "").strip()
+    t = re.sub(r"这次|本次|你觉得|你认为", "", t)
+    t = re.sub(r"没有通过|没通过|没过|未通过|失败了|失败", "未通过", t)
+    t = re.sub(r"最主要|最可能|主要|可能", "主要", t)
+    t = re.sub(r"会是什么|是什么", "是什么", t)
+    return "".join(ch for ch in t if ch.isalnum())
+
+
+def _review_similar(a: str, b: str) -> float:
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, a, b).ratio()
+
+
 def review_items() -> list[dict]:
     """Derive wrong-question entries from recent reports + local review state."""
-    items: dict[str, dict] = {}
+    raw: list[dict] = []
     for row in recent_report_rows(40):
         rep = row.get("report") or {}
-        for q in rep.get("per_question") or []:
+        per = rep.get("per_question") or []
+        by_index = {q.get("index"): q for q in per if isinstance(q, dict) and q.get("index") is not None}
+        for q in per:
             if not isinstance(q, dict):
                 continue
             question = str(q.get("question") or "").strip()
@@ -323,38 +340,56 @@ def review_items() -> list[dict]:
                 continue
             if q.get("question_type") in ("reverse", "closing"):
                 continue
-            text = question
+            parent = by_index.get(q.get("parent_index"))
+            context = str((parent or {}).get("question") or "").strip()
+            layer = int(q.get("layer") or 0)
+            if layer > 0 and not context:
+                # A follow-up without its parent is unreadable in the review
+                # bank; do not surface a context-free fragment.
+                continue
             original = ""
             attempts = q.get("attempts") or []
             if attempts:
                 original = str((attempts[0] or {}).get("answer") or "")
-            key = "".join(ch for ch in text if ch.isalnum())
-            if not key:
-                continue
-            items[key] = {
+            raw.append({
                 "session_id": row.get("id"),
                 "question_index": q.get("index"),
-                "question_text": text,
+                "question_text": question,
+                "question_context": context,
                 "question_type": q.get("question_type") or "unknown",
                 "original_score": score if isinstance(score, (int, float)) else None,
                 "original_answer": original,
                 "anchor": (q.get("anchor") or {}).get("text") or "",
                 "problems": q.get("problems") or [],
                 "tags": [{"self_intro": "自我介绍", "project": "项目", "stress": "压力", "scenario": "场景", "motivation": "动机", "collaboration": "协作", "trap": "陷阱", "technical": "技术", "behavioral": "行为"}.get(str(q.get("question_type") or ""), "综合")],
-            }
+            })
+    # Strict semantic clustering: same type + canonical near-identical only.
+    out: list[dict] = []
+    for item in raw:
+        canon = _review_canonical(item["question_text"])
+        duplicate = False
+        for kept in out:
+            if kept["question_type"] != item["question_type"]:
+                continue
+            if canon == _review_canonical(kept["question_text"]) or _review_similar(canon, _review_canonical(kept["question_text"])) >= 0.90:
+                duplicate = True
+                break
+        if duplicate:
+            continue
+        out.append(item)
     with connect() as c:
         states = { (r["session_id"], r["question_index"]): dict(r) for r in c.execute("SELECT * FROM review_state").fetchall() }
-    out = []
-    for key, item in items.items():
+    final = []
+    for item in out:
         st = states.get((item["session_id"], item["question_index"]))
         status = (st or {}).get("status", "unreviewed")
         if status == "dismissed":
             continue
         item["status"] = status
         item["reviewed_at"] = (st or {}).get("reviewed_at")
-        out.append(item)
-    out.sort(key=lambda x: (x["status"] != "unreviewed", -(x.get("original_score") or 0)))
-    return out
+        final.append(item)
+    final.sort(key=lambda x: (x["status"] != "unreviewed", -(x.get("original_score") or 0)))
+    return final
 
 
 def save_review_attempt(session_id: int, question_index: int, question_text: str, answer: str, score: int, feedback: str, passed: bool, original_score: int | None = None) -> None:
