@@ -486,6 +486,18 @@
     </div>
   </aside>
 
+  <div class="review-delete-modal" id="review-delete-modal" hidden role="dialog" aria-modal="true" aria-labelledby="review-delete-title">
+    <div class="review-delete-card">
+      <button class="review-delete-close" id="review-delete-close" type="button" aria-label="关闭">×</button>
+      <p class="onb-kicker">已从错题库移除</p>
+      <h3 id="review-delete-title">这道题怎么样？</h3>
+      <p class="review-delete-sub">可选：告诉我们为什么不想练它。不填也会关闭。</p>
+      <textarea id="review-delete-note" maxlength="500" placeholder="例如：太泛 / 与目标岗位无关 / 题目表述不清"></textarea>
+      <div class="row"><button class="yf-primary" id="review-delete-send" type="button">提交反馈</button><button class="yf-btn yf-btn-ghost" id="review-delete-dismiss" type="button">先放一边</button></div>
+      <p class="review-delete-status" id="review-delete-status"></p>
+    </div>
+  </div>
+
   <aside class="drawer" id="drawer-review-bank" aria-label="错题库">
     <div class="drawer-head"><h3>错题库</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body">

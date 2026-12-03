@@ -328,7 +328,10 @@ def review_items() -> list[dict]:
             attempts = q.get("attempts") or []
             if attempts:
                 original = str((attempts[0] or {}).get("answer") or "")
-            items[text] = {
+            key = "".join(ch for ch in text if ch.isalnum())
+            if not key:
+                continue
+            items[key] = {
                 "session_id": row.get("id"),
                 "question_index": q.get("index"),
                 "question_text": text,
@@ -343,7 +346,10 @@ def review_items() -> list[dict]:
     out = []
     for key, item in items.items():
         st = states.get((item["session_id"], item["question_index"]))
-        item["status"] = (st or {}).get("status", "unreviewed")
+        status = (st or {}).get("status", "unreviewed")
+        if status == "dismissed":
+            continue
+        item["status"] = status
         item["reviewed_at"] = (st or {}).get("reviewed_at")
         out.append(item)
     out.sort(key=lambda x: (x["status"] != "unreviewed", -(x.get("original_score") or 0)))
@@ -358,6 +364,16 @@ def save_review_attempt(session_id: int, question_index: int, question_text: str
             "INSERT INTO review_state (session_id, question_index, question_text, original_score, status, reviewed_at, updated_at) VALUES (?,?,?,?,?,?,?) "
             "ON CONFLICT(session_id, question_index) DO UPDATE SET status=excluded.status, reviewed_at=excluded.reviewed_at, updated_at=excluded.updated_at",
             (session_id, question_index, question_text, original_score, "reviewed" if passed else "unreviewed", now if passed else None, now),
+        )
+
+
+def dismiss_review_item(session_id: int, question_index: int, question_text: str) -> None:
+    now = time.time()
+    with connect() as c:
+        c.execute(
+            "INSERT INTO review_state (session_id, question_index, question_text, original_score, status, reviewed_at, updated_at) "
+            "VALUES (?,?,?,?,?,?,?) ON CONFLICT(session_id, question_index) DO UPDATE SET status='dismissed', updated_at=excluded.updated_at",
+            (session_id, question_index, question_text, None, "dismissed", None, now),
         )
 
 

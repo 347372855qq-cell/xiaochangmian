@@ -947,3 +947,22 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .review-bank-row span{display:block;font-size:11px;color:var(--yf-muted);margin-bottom:5px}
 .review-bank-row em{display:block;font-style:normal;font-size:13px;line-height:1.6}
 .review-bank-row:hover{border-color:var(--yf-accent-ink)}
+
+.yf-focus-foot,.yf-brief,.yf-review-cta,.yf-row{justify-content:flex-end}
+.yf-focus-foot .yf-btn,.yf-brief .yf-btn,.yf-review-cta .yf-btn,.yf-row .yf-btn,#btn-test-llm{min-width:132px;justify-content:center;text-align:center}
+#btn-test-llm{display:inline-flex;align-items:center}
+.review-bank-row{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--yf-line);border-radius:10px;background:#fff;padding:12px;margin:0 0 10px}
+.review-bank-row>div{flex:1;min-width:0;cursor:pointer}
+.review-bank-row span{display:block;font-size:11px;color:var(--yf-muted);margin-bottom:5px}
+.review-bank-row em{display:block;font-style:normal;font-size:13px;line-height:1.6}
+.review-bank-del{flex:none;border:1px solid var(--yf-line);border-radius:8px;background:transparent;color:var(--yf-muted);font:inherit;font-size:11px;padding:6px 9px;cursor:pointer}
+.review-bank-del:hover{color:var(--yf-accent-ink);border-color:var(--yf-accent-ink)}
+.review-delete-modal{position:fixed;inset:0;z-index:80;background:rgba(23,63,53,.26);display:flex;align-items:flex-end;justify-content:center;padding:20px}
+.review-delete-modal[hidden]{display:none}
+.review-delete-card{position:relative;width:min(520px,100%);background:var(--yf-paper);border-radius:16px;padding:20px;box-shadow:0 18px 50px rgba(23,63,53,.24)}
+.review-delete-card h3{margin:6px 0;font-size:19px;line-height:1.5}
+.review-delete-sub{font-size:12px;color:var(--yf-muted);margin:0 0 10px}
+.review-delete-card textarea{width:100%;min-height:84px;border:1px solid var(--yf-line);border-radius:10px;padding:10px;font:inherit;font-size:13px;background:#fff;color:var(--ink);resize:vertical}
+.review-delete-card .row{justify-content:flex-start}
+.review-delete-close{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:24px;line-height:1;color:var(--yf-muted);cursor:pointer}
+.review-delete-status{font-size:12px;color:var(--yf-muted);min-height:18px;margin:8px 0 0}
