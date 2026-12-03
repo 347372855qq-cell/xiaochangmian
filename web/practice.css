@@ -905,3 +905,22 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .review-complete h1{font-size:30px;margin:10px 0}
 .review-complete p{color:var(--yf-muted)}
 .review-record{display:flex;align-items:center;gap:10px;border:1px solid var(--yf-line);border-radius:12px;background:var(--yf-paper-2);padding:14px;margin:20px 0 12px;font-size:13px}
+
+.yf-review-invite .yf-primary{flex:none;min-height:56px;background:var(--yf-accent-ink);color:#fff;border-color:var(--yf-accent-ink);box-shadow:0 10px 24px -14px rgba(190,67,21,.9)}
+#screen-review .review-main{max-width:1200px;margin:0 auto;padding:8px 40px 30px;height:calc(100vh - 96px);display:flex;flex-direction:column}
+.review-call-shell{height:100%;display:flex;flex-direction:column;min-height:0}
+.review-call-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.66fr);gap:48px;min-height:0;flex:1}
+.review-call-main{min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;padding:0}
+.review-call-name{font-size:13px;letter-spacing:.1em;color:var(--yf-muted);font-weight:700;margin:0 0 16px}
+.review-call-question{font-size:46px;line-height:1.28;letter-spacing:-.025em;font-weight:800;max-width:16em;margin:0}
+.review-call-meta{font-size:13px;color:var(--yf-muted-2);margin:14px 0 0}
+.review-call-record{display:flex;align-items:center;gap:10px;border:1px solid var(--yf-line);border-radius:12px;background:var(--yf-paper-2);padding:14px;margin:22px 0 12px;font-size:13px}
+.review-call-actions{display:flex;gap:10px;flex-wrap:wrap}
+.review-call-side{height:100%;min-height:0;overflow-y:auto;border-left:1px solid var(--yf-line);padding:8px 0 8px 32px;display:flex;flex-direction:column;gap:14px}
+.review-caption{border:0;border-bottom:1px solid var(--yf-line-soft);padding:0 0 14px;background:transparent}
+.review-caption b{display:block;font-size:12px;color:var(--yf-muted);letter-spacing:.04em;margin-bottom:6px}
+.review-caption p{margin:0;font-size:16px;line-height:1.8;color:var(--yf-ink-2)}
+.review-caption-warn{border-left:3px solid var(--yf-accent-ink);padding-left:14px;background:rgba(196,83,45,.05)}
+.review-caption-result b{color:var(--yf-accent-ink)}
+.review-caption-result p{font-size:15px}
+@media(max-width:900px){#screen-review .review-main{height:auto;padding:12px 16px 30px}.review-call-stage{grid-template-columns:1fr;gap:20px}.review-call-side{border-left:0;border-top:1px solid var(--yf-line);padding:16px 0 0;max-height:40vh}.review-call-question{font-size:28px}}

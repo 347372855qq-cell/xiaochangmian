@@ -4831,16 +4831,30 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     const item = review.items[review.index];
     const recording = !!review.recorder;
-    host.innerHTML = `<div class="review-workspace">
-      <p class="onb-kicker">错题复习 · ${review.index + 1} / ${review.items.length}</p>
-      <h1 class="review-title">${escapeHtml(item.question_text)}</h1>
-      <p class="review-meta">原得分：${item.original_score == null ? "未答" : item.original_score} · ${escapeHtml(item.question_type)}</p>
-      <div class="review-coach"><b>上次卡在哪</b><p>${escapeHtml((item.problems || []).join("；") || "上次回答没有覆盖题目要求。")}</p><p class="review-suggest">本次建议：先把判断标准说清楚，再补一个具体例子或数据。</p></div>
-      ${review.transcript ? `<div class="review-transcript"><b>你的这次回答</b><p>${escapeHtml(review.transcript)}</p></div>` : ""}
-      ${!review.transcript ? `<div class="review-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : "准备好后用语音重答"}</span></div>
-        <div class="row"><button class="yf-primary" id="review-record" type="button" ${recording ? "disabled" : ""}>${recording ? "录音中…" : "开始回答"}</button>${recording ? '<button class="yf-btn yf-btn-ghost" id="review-stop" type="button">说完了</button>' : '<button class="yf-btn yf-btn-ghost" id="review-skip" type="button">跳过这题</button>'}</div>` : ""}
-      ${review.transcript && !review.result ? `<div class="row"><button class="yf-primary" id="review-submit" type="button">提交评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button></div>` : ""}
-      ${reviewResultHtml()}
+    const result = review.result;
+    host.innerHTML = `<div class="review-call-shell">
+      <div class="review-call-stage">
+        <main class="review-call-main">
+          <p class="onb-kicker">错题复习 · ${review.index + 1} / ${review.items.length}</p>
+          <div class="review-call-name">面试官 · 重答</div>
+          <h1 class="review-call-question">${escapeHtml(item.question_text)}</h1>
+          <p class="review-call-meta">原得分：${item.original_score == null ? "未答" : item.original_score} · ${escapeHtml(item.question_type)}</p>
+          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : review.transcript ? "已转写，等待评分" : "准备好后用语音重答"}</span></div>
+          <div class="review-call-actions">
+            ${!review.transcript ? `<button class="yf-primary" id="review-record" type="button" ${recording ? "disabled" : ""}>${recording ? "录音中…" : "开始回答"}</button>${recording ? '<button class="yf-btn yf-btn-ghost" id="review-stop" type="button">说完了</button>' : '<button class="yf-btn yf-btn-ghost" id="review-skip" type="button">跳过这题</button>'}` : ""}
+            ${review.transcript && !result ? `<button class="yf-primary" id="review-submit" type="button">提交评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button>` : ""}
+            ${result ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>` : ""}
+          </div>
+        </main>
+        <aside class="review-call-side" aria-live="polite">
+          <div class="review-caption"><b>上次回答</b><p>${escapeHtml(item.original_answer || "（未回答）")}</p></div>
+          <div class="review-caption review-caption-warn"><b>上次不足</b><p>${escapeHtml((item.problems || []).join("；") || "没有覆盖题目要求。")}</p></div>
+          <div class="review-caption"><b>改正建议</b><p>先把判断标准说清楚，再补一个具体例子或数据。</p></div>
+          ${review.transcript ? `<div class="review-caption review-caption-answer"><b>本次回答</b><p>${escapeHtml(review.transcript)}</p></div>` : ""}
+          ${result ? `<div class="review-caption review-caption-result"><b>本轮评价 · ${result.score} 分</b><p>${escapeHtml(result.feedback || "")}</p></div>
+            <div class="review-caption review-caption-answer"><b>参考答法</b><p>${escapeHtml(item.anchor || "暂无参考答法")}</p></div>` : ""}
+        </aside>
+      </div>
     </div>`;
     if ($("review-record")) $("review-record").onclick = startReviewRecording;
     if ($("review-stop")) $("review-stop").onclick = () => stopReviewRecording(true);
