@@ -114,9 +114,9 @@
         </div>
       </section>
 
-      <section class="yf-review-invite" id="review-invite" hidden>
+      <section class="yf-review-invite" id="review-invite">
         <div><p class="yf-focus-k">待复习</p><h2 id="review-invite-title">错题复习</h2><p id="review-invite-sub">先语音重答，再看参考。</p></div>
-        <button class="yf-btn yf-btn-ghost" id="btn-review-start" type="button">错题复习</button>
+        <div class="yf-review-cta"><button class="yf-primary" id="btn-review-start" type="button">错题复习</button><button class="yf-btn yf-btn-ghost" id="btn-review-bank" type="button">错题库</button></div>
       </section>
 
       <section class="yf-brief" aria-label="本场资料">
@@ -483,6 +483,14 @@
       </div>
       <p class="review-empty" id="review-empty" hidden>暂无错题。完成一场面试后，低于 60 分或未回答的题会出现在这里。</p>
       <div class="review-list" id="review-list"></div>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="drawer-review-bank" aria-label="错题库">
+    <div class="drawer-head"><h3>错题库</h3><button class="icon-btn" data-close>×</button></div>
+    <div class="drawer-body">
+      <div class="review-filters"><button class="chip-btn review-bank-filter on" data-filter="all" type="button">全部</button><button class="chip-btn review-bank-filter" data-filter="unreviewed" type="button">未复习</button><button class="chip-btn review-bank-filter" data-filter="reviewed" type="button">已复习</button></div>
+      <div class="review-list" id="review-bank-list"></div>
     </div>
   </aside>
 

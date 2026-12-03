@@ -905,6 +905,40 @@ async def get_trend(limit: int = db.HISTORY_DEFAULT_LIMIT) -> dict[str, Any]:
     return {"ok": True, **db.trend(limit)}
 
 
+REVIEW_COACH_SYSTEM = (
+    "你是面试教练。只针对当前这道题和候选人的原回答做具体分析，禁止套用通用模板。"
+    "输出 JSON：{\"why_wrong\":\"具体指出原回答缺了什么、哪一句造成失分\","
+    "\"how_to_answer\":\"针对这道题的可执行作答步骤，包含要点和例子方向\","
+    "\"reference\":\"一段完整参考答法\"}。中文，每项 2-5 句，不要提评分规则。"
+)
+
+
+@app.post("/api/review/coach")
+async def review_coach(payload: dict[str, Any]) -> dict[str, Any]:
+    question = str(payload.get("question_text") or "").strip()
+    original = str(payload.get("original_answer") or "").strip()
+    problems = [str(x) for x in (payload.get("problems") or []) if str(x).strip()]
+    anchor = str(payload.get("anchor") or "").strip()
+    fallback = {
+        "why_wrong": "；".join(problems) or "原回答没有覆盖这道题要求的具体判断依据和结果。",
+        "how_to_answer": "先直接回答题目问的判断标准，再补一个当时的具体场景和结果。",
+        "reference": anchor or "先给结论，再补判断依据和一个具体例子。",
+    }
+    llm = build_llm()
+    if not llm or not llm.enabled:
+        return {"ok": True, "coach": fallback}
+    user = f"题目：{question}\n原回答：{original or '（未回答）'}\n原报告问题：{'；'.join(problems) or '无'}\n已有参考：{anchor or '无'}"
+    try:
+        data = await asyncio.wait_for(llm.chat_json(REVIEW_COACH_SYSTEM, user, temperature=0.3, max_tokens=450), timeout=25)
+        coach = {}
+        for key in ("why_wrong", "how_to_answer", "reference"):
+            value = str(data.get(key) or "").strip()
+            coach[key] = value or fallback[key]
+        return {"ok": True, "coach": coach}
+    except Exception:  # noqa: BLE001
+        return {"ok": True, "coach": fallback}
+
+
 @app.get("/api/review/items")
 async def get_review_items(filter: str = "all") -> dict[str, Any]:
     items = db.review_items()
@@ -929,8 +963,29 @@ async def post_review_attempt(payload: dict[str, Any]) -> dict[str, Any]:
         problems = scoring.build_problems(item, ev, dims)
         feedback = "；".join(problems[:3]) or "回答覆盖了原题要求。"
         passed = score >= 70
+        llm = build_llm()
+        candidate_feedback = ""
+        candidate_reference = ""
+        if llm and llm.enabled:
+            prompt = f"题目：{question}\n本次重答：{answer}\n规则评分：{score}\n规则问题：{'；'.join(problems) or '无'}"
+            try:
+                detail = await asyncio.wait_for(
+                    llm.chat_json(
+                        "你是面试教练。基于这道题和本次回答，输出 JSON：{feedback: 2-4句具体评价，reference: 一段针对这道题的参考答法}。不要套用通用模板。",
+                        prompt,
+                        temperature=0.3,
+                        max_tokens=500,
+                    ),
+                    timeout=25,
+                )
+                candidate_feedback = str(detail.get("feedback") or "").strip()
+                candidate_reference = str(detail.get("reference") or "").strip()
+            except Exception:  # noqa: BLE001
+                pass
+        if candidate_feedback:
+            feedback = candidate_feedback
         db.save_review_attempt(sid, qi, question, answer, score, feedback, passed, payload.get("original_score"))
-        return {"ok": True, "score": score, "passed": passed, "feedback": feedback, "problems": problems}
+        return {"ok": True, "score": score, "passed": passed, "feedback": feedback, "reference": candidate_reference, "problems": problems}
     except (KeyError, TypeError, ValueError) as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 

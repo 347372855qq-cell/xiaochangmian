@@ -924,3 +924,26 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .review-caption-result b{color:var(--yf-accent-ink)}
 .review-caption-result p{font-size:15px}
 @media(max-width:900px){#screen-review .review-main{height:auto;padding:12px 16px 30px}.review-call-stage{grid-template-columns:1fr;gap:20px}.review-call-side{border-left:0;border-top:1px solid var(--yf-line);padding:16px 0 0;max-height:40vh}.review-call-question{font-size:28px}}
+
+.yf-review-cta{display:flex;gap:10px;align-items:center;flex:none}
+.yf-review-cta .yf-primary{min-height:56px;min-width:180px}
+.yf-review-cta .yf-btn{min-height:56px;background:#fff;color:var(--ink);border-color:var(--yf-line);font-weight:700}
+.review-call-bar{display:flex;gap:12px;align-items:center;padding:14px 0 0;flex:none}
+.review-call-bar .yf-primary{min-width:200px;min-height:56px}
+.review-call-bar .yf-btn{min-height:56px;min-width:120px}
+.review-call-bar .yf-btn[disabled]{opacity:.38;cursor:not-allowed}
+.review-result-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 0 14px;border-bottom:1px solid var(--yf-line-soft)}
+.review-score-pair{display:flex;align-items:center;gap:14px}
+.review-score-pair div:not(.review-arrow){display:flex;align-items:baseline;gap:6px}
+.review-score-pair span{font-size:11px;color:var(--yf-muted)}
+.review-score-pair b{font-size:30px;line-height:1;color:var(--yf-ink)}
+.review-current b{font-size:58px!important;color:var(--yf-accent-ink)!important}
+.review-arrow{font-size:24px;color:var(--yf-muted)}
+.review-pass{font-size:12px;border:1px solid var(--yf-line);border-radius:999px;padding:6px 10px;color:var(--yf-muted)}
+.review-pass.ok{background:var(--yf-ink);border-color:var(--yf-ink);color:var(--yf-paper)}
+.review-confetti{position:absolute;top:10%;width:7px;height:11px;border-radius:2px;animation:review-fall 1.1s ease-in forwards;z-index:20;pointer-events:none}
+@keyframes review-fall{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),240px) rotate(280deg)}}
+.review-bank-row{display:block;width:100%;text-align:left;border:1px solid var(--yf-line);border-radius:10px;background:#fff;padding:12px;margin:0 0 10px;font:inherit;cursor:pointer;color:var(--ink)}
+.review-bank-row span{display:block;font-size:11px;color:var(--yf-muted);margin-bottom:5px}
+.review-bank-row em{display:block;font-style:normal;font-size:13px;line-height:1.6}
+.review-bank-row:hover{border-color:var(--yf-accent-ink)}

@@ -2153,7 +2153,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     hideError();
     updateReady();
     schedulePrewarm(1200);
-    setTimeout(loadReviewInvite, 1200);
+    loadReviewInvite();
     setTimeout(maybeUploadFeedbackBatch, 2500);
   }
 
@@ -4787,17 +4787,22 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   // --------------------------------------------------------------- review (voice)
-  const review = { items: [], index: 0, transcript: "", score: null, result: null, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
+  const review = { items: [], index: 0, transcript: "", result: null, coach: null, coachLoading: false, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
 
   async function loadReviewInvite() {
+    const box = $("review-invite");
+    if (!box) return;
     try {
       const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
-      const box = $("review-invite");
-      if (!box) return;
       const n = (data.items || []).length;
-      box.hidden = !n;
-      if (n) $("review-invite-title").textContent = `${n} 道错题待复习`;
-    } catch (e) { /* review is optional */ }
+      $("review-invite-title").textContent = n ? `${n} 道错题待复习` : "暂无待复习错题";
+      $("review-invite-sub").textContent = n ? "语音重答，答完立刻评价。" : "完成面试后会出现在这里。";
+      const btn = $("btn-review-start");
+      if (btn) btn.disabled = !n;
+    } catch (e) {
+      $("review-invite-title").textContent = "错题复习";
+      $("review-invite-sub").textContent = "读取失败，点开始复习重试。";
+    }
   }
 
   async function startReview() {
@@ -4805,20 +4810,43 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
       review.items = data.items || [];
       review.index = 0;
+      review.transcript = ""; review.result = null; review.coach = null;
       screen("review");
       renderReview();
+      loadReviewCoach();
     } catch (e) { toast("读取错题失败，请重试"); }
   }
 
-  function reviewResultHtml() {
+  async function loadReviewCoach() {
     const item = review.items[review.index];
-    const r = review.result;
-    if (!r) return "";
-    return `<div class="review-result-score"><b>${r.score}</b><span>${r.passed ? "已复习" : "未通过"}</span></div>
-      <p class="review-feedback">${escapeHtml(r.feedback || "")}</p>
-      <div class="review-reference"><b>参考答法</b><p>${escapeHtml(item.anchor || "暂无参考答法")}</p></div>
-      ${item.original_answer ? `<div class="review-original-answer"><b>上次回答</b><p>${escapeHtml(item.original_answer)}</p></div>` : ""}
-      <div class="row"><button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button></div>`;
+    if (!item || review.coach) return;
+    review.coachLoading = true;
+    renderReview();
+    try {
+      const resp = await fetch("/api/review/coach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question_text: item.question_text, original_answer: item.original_answer, problems: item.problems, anchor: item.anchor }) });
+      const data = await resp.json();
+      review.coach = (data && data.coach) || { why_wrong: "", how_to_answer: "", reference: item.anchor || "" };
+    } catch (e) {
+      review.coach = { why_wrong: (item.problems || []).join("；"), how_to_answer: "先给判断标准，再补一个具体场景和结果。", reference: item.anchor || "" };
+    }
+    review.coachLoading = false;
+    renderReview();
+  }
+
+  function reviewCelebrate() {
+    const host = document.querySelector(".review-call-shell");
+    if (!host) return;
+    const colors = ["#c4532d", "#173f35", "#d9a441", "#8aa39b"];
+    for (let i = 0; i < 18; i++) {
+      const bit = document.createElement("i");
+      bit.className = "review-confetti";
+      bit.style.left = `${40 + Math.random() * 20}%`;
+      bit.style.background = colors[i % colors.length];
+      bit.style.animationDelay = `${Math.random() * 0.25}s`;
+      bit.style.setProperty("--dx", `${(Math.random() - 0.5) * 260}px`);
+      host.appendChild(bit);
+      setTimeout(() => bit.remove(), 1400);
+    }
   }
 
   function renderReview() {
@@ -4832,36 +4860,35 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const item = review.items[review.index];
     const recording = !!review.recorder;
     const result = review.result;
+    const coach = review.coach || {};
     host.innerHTML = `<div class="review-call-shell">
       <div class="review-call-stage">
         <main class="review-call-main">
           <p class="onb-kicker">错题复习 · ${review.index + 1} / ${review.items.length}</p>
           <div class="review-call-name">面试官 · 重答</div>
           <h1 class="review-call-question">${escapeHtml(item.question_text)}</h1>
-          <p class="review-call-meta">原得分：${item.original_score == null ? "未答" : item.original_score} · ${escapeHtml(item.question_type)}</p>
-          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : review.transcript ? "已转写，等待评分" : "准备好后用语音重答"}</span></div>
-          <div class="review-call-actions">
-            ${!review.transcript ? `<button class="yf-primary" id="review-record" type="button" ${recording ? "disabled" : ""}>${recording ? "录音中…" : "开始回答"}</button>${recording ? '<button class="yf-btn yf-btn-ghost" id="review-stop" type="button">说完了</button>' : '<button class="yf-btn yf-btn-ghost" id="review-skip" type="button">跳过这题</button>'}` : ""}
-            ${review.transcript && !result ? `<button class="yf-primary" id="review-submit" type="button">提交评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button>` : ""}
-            ${result ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>` : ""}
-          </div>
+          <p class="review-call-meta">原得分：<b>${item.original_score == null ? "未答" : item.original_score}</b> · ${escapeHtml(item.question_type)}</p>
+          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span></div>
         </main>
         <aside class="review-call-side" aria-live="polite">
-          <div class="review-caption"><b>上次回答</b><p>${escapeHtml(item.original_answer || "（未回答）")}</p></div>
-          <div class="review-caption review-caption-warn"><b>上次不足</b><p>${escapeHtml((item.problems || []).join("；") || "没有覆盖题目要求。")}</p></div>
-          <div class="review-caption"><b>改正建议</b><p>先把判断标准说清楚，再补一个具体例子或数据。</p></div>
+          ${review.coachLoading ? '<div class="review-caption"><b>正在准备这道题的讲解…</b></div>' : ""}
+          ${coach.why_wrong ? `<div class="review-caption review-caption-warn"><b>上次具体卡在哪</b><p>${escapeHtml(coach.why_wrong)}</p></div>` : ""}
+          ${coach.how_to_answer ? `<div class="review-caption"><b>这道题怎么答</b><p>${escapeHtml(coach.how_to_answer)}</p></div>` : ""}
           ${review.transcript ? `<div class="review-caption review-caption-answer"><b>本次回答</b><p>${escapeHtml(review.transcript)}</p></div>` : ""}
-          ${result ? `<div class="review-caption review-caption-result"><b>本轮评价 · ${result.score} 分</b><p>${escapeHtml(result.feedback || "")}</p></div>
-            <div class="review-caption review-caption-answer"><b>参考答法</b><p>${escapeHtml(item.anchor || "暂无参考答法")}</p></div>` : ""}
+          ${result ? `<div class="review-result-head"><div class="review-score-pair"><div><span>上次</span><b>${item.original_score == null ? "—" : item.original_score}</b></div><div class="review-arrow">→</div><div class="review-current"><span>本次</span><b>${result.score}</b></div></div><span class="review-pass ${result.passed ? "ok" : ""}">${result.passed ? "通过 · 已复习" : "未通过 · 再练一次"}</span></div>
+            <div class="review-caption review-caption-result"><b>本轮评价</b><p>${escapeHtml(result.feedback || "")}</p></div>
+            <div class="review-caption review-caption-answer"><b>参考答法</b><p>${escapeHtml(result.reference || coach.reference || item.anchor || "")}</p></div>` : ""}
         </aside>
       </div>
+      <div class="review-call-bar">
+        ${result ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>` : `<button class="yf-primary" id="review-main-btn" type="button" ${review.transcript ? "disabled" : ""}>${recording ? "说完了" : review.transcript ? "正在评价…" : "开始回答"}</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button" ${recording || review.transcript ? "disabled" : ""}>跳过这题</button>`}
+      </div>
     </div>`;
-    if ($("review-record")) $("review-record").onclick = startReviewRecording;
-    if ($("review-stop")) $("review-stop").onclick = () => stopReviewRecording(true);
-    if ($("review-skip")) $("review-skip").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; renderReview(); };
-    if ($("review-submit")) $("review-submit").onclick = submitReview;
+    if ($("review-main-btn")) $("review-main-btn").onclick = () => review.recorder ? stopReviewRecording(true) : startReviewRecording();
+    if ($("review-skip")) $("review-skip").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; review.coach = null; renderReview(); loadReviewCoach(); };
     if ($("review-retry")) $("review-retry").onclick = () => { review.transcript = ""; review.result = null; renderReview(); };
-    if ($("review-next")) $("review-next").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; renderReview(); };
+    if ($("review-next")) $("review-next").onclick = () => { review.index += 1; review.transcript = ""; review.result = null; review.coach = null; renderReview(); loadReviewCoach(); };
+    if (result && result.passed) reviewCelebrate();
   }
 
   async function startReviewRecording() {
@@ -4876,20 +4903,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       processor.onaudioprocess = (ev) => {
         if (review.closing) return;
         const input = ev.inputBuffer.getChannelData(0);
-        const pcm = floatToPcm16(resampleChunk(input, review.ctx.sampleRate, review.resample));
-        review.pcm.push(pcm);
+        review.pcm.push(floatToPcm16(resampleChunk(input, review.ctx.sampleRate, review.resample)));
         let sum = 0; for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
-        const rms = Math.sqrt(sum / input.length);
-        if (rms > 0.02) review.lastVoice = performance.now();
+        if (Math.sqrt(sum / input.length) > 0.02) review.lastVoice = performance.now();
         if (review.lastVoice && performance.now() - review.lastVoice > 3500) stopReviewRecording(true);
       };
       source.connect(processor); processor.connect(gain); gain.connect(review.ctx.destination);
       review.recorder = { source, processor, gain };
       renderReview();
-    } catch (e) { toast("麦克风不可用"); review.recorder = null; }
+    } catch (e) { toast("麦克风不可用"); review.recorder = null; renderReview(); }
   }
 
-  async function stopReviewRecording(auto) {
+  async function stopReviewRecording() {
     if (!review.recorder || review.closing) return;
     review.closing = true;
     const { source, processor, gain } = review.recorder;
@@ -4907,24 +4932,34 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       review.transcript = text;
       setAsrStatus("");
       renderReview();
-    } catch (e) { setAsrStatus("转写失败，请重试", "error"); review.transcript = ""; renderReview(); }
+      await submitReview();
+    } catch (e) { setAsrStatus("转写失败，请重试", "error"); review.transcript = ""; review.closing = false; renderReview(); }
   }
 
   async function submitReview() {
     const item = review.items[review.index];
-    const btn = $("review-submit");
-    if (btn) { btn.disabled = true; btn.textContent = "评分中…"; }
     try {
-      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        session_id: item.session_id, question_index: item.question_index, question_text: item.question_text,
-        question_type: item.question_type, answer: review.transcript, original_score: item.original_score,
-      })});
+      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: item.session_id, question_index: item.question_index, question_text: item.question_text, question_type: item.question_type, answer: review.transcript, original_score: item.original_score }) });
       const data = await resp.json();
       if (!resp.ok || !data.ok) throw new Error(data.message || "评分失败");
       review.result = data;
+      review.closing = false;
       renderReview();
       loadReviewInvite();
-    } catch (e) { toast("评分失败，请重试"); if (btn) { btn.disabled = false; btn.textContent = "提交评分"; } }
+    } catch (e) { toast("评分失败，请重试"); review.closing = false; renderReview(); }
+  }
+
+  async function openReviewBank(filter = "all") {
+    openDrawer("drawer-review-bank");
+    document.querySelectorAll(".review-bank-filter").forEach((b) => b.classList.toggle("on", b.dataset.filter === filter));
+    const host = $("review-bank-list");
+    if (!host) return;
+    host.innerHTML = '<p class="review-empty">正在读取错题库…</p>';
+    try {
+      const data = await (await fetch(`/api/review/items?filter=${encodeURIComponent(filter)}`)).json();
+      host.innerHTML = (data.items || []).map((x) => `<button class="review-bank-row" type="button" data-session="${x.session_id}" data-index="${x.question_index}"><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em></button>`).join("") || '<p class="review-empty">暂无错题。</p>';
+      host.querySelectorAll(".review-bank-row").forEach((row) => { row.onclick = () => { closeDrawers(); startReview(); }; });
+    } catch (e) { host.innerHTML = '<p class="review-empty">读取错题库失败。</p>'; }
   }
 
   // --------------------------------------------------------------- review
@@ -5648,6 +5683,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     };
     $("btn-bank").onclick = openBank;
     $("btn-review-start").onclick = () => startReview();
+  $("btn-review-bank").onclick = () => openReviewBank("all");
+  document.querySelectorAll(".review-bank-filter").forEach((b) => { b.onclick = () => openReviewBank(b.dataset.filter); });
   $("review-back").onclick = () => { screen("setup"); loadReviewInvite(); };
   $("btn-history").onclick = openHistory;
   const trendAll = $("btn-trend-all");
