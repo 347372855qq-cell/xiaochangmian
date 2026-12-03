@@ -329,6 +329,7 @@ def review_items() -> list[dict]:
         rep = row.get("report") or {}
         per = rep.get("per_question") or []
         by_index = {q.get("index"): q for q in per if isinstance(q, dict) and q.get("index") is not None}
+        prev_question = ""
         for q in per:
             if not isinstance(q, dict):
                 continue
@@ -343,14 +344,18 @@ def review_items() -> list[dict]:
             parent = by_index.get(q.get("parent_index"))
             context = str((parent or {}).get("question") or "").strip()
             layer = int(q.get("layer") or 0)
-            if layer > 0 and not context:
-                # A follow-up without its parent is unreadable in the review
-                # bank; do not surface a context-free fragment.
+            import re as _re
+            context_dependent = bool(_re.search(r"^(我感觉你的回答|你刚才|你提到|这个功能|那如果|换个角度|如果这次|具体说说|举个例子|有哪些是|为什么这么|继续说说)", question))
+            if context_dependent and not context:
+                # Do not guess from an unrelated previous question; drop the
+                # fragment unless a real parent question exists.
                 continue
             original = ""
             attempts = q.get("attempts") or []
             if attempts:
                 original = str((attempts[0] or {}).get("answer") or "")
+            if question:
+                prev_question = question
             raw.append({
                 "session_id": row.get("id"),
                 "question_index": q.get("index"),
