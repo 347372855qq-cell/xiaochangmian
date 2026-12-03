@@ -44,6 +44,20 @@ def _clean_topic(text: str) -> str:
     return text[:28]
 
 
+def _valid_variant(text: str) -> bool:
+    """A buffer must not ask the candidate a question or contain the opener."""
+    t = str(text or "").strip()
+    if not t or len(t) > 36:
+        return False
+    if "自我介绍" in t or "介绍一下自己" in t:
+        return False
+    if t.endswith(("？", "?")) or re.search(r"^(请|你|能|可以|要不要)", t):
+        return False
+    if re.search(r"(说|讲|谈|介绍).{0,8}(一下|你的|你的经历|项目)", t):
+        return False
+    return True
+
+
 def build_local(role: str, focus: str, recent_topics: list[str]) -> list[str]:
     """Return deterministic local variants; no LLM and no personal details."""
     variants: list[str] = []
@@ -62,7 +76,7 @@ def build_local(role: str, focus: str, recent_topics: list[str]) -> list[str]:
 
 def load(path: Path) -> dict:
     data = _read(path)
-    variants = [str(v).strip() for v in (data.get("variants") or []) if str(v).strip()]
+    variants = [str(v).strip() for v in (data.get("variants") or []) if str(v).strip() and _valid_variant(str(v))]
     return {
         "variants": variants[:8],
         "next_index": int(data.get("next_index", 0) or 0),
@@ -76,7 +90,7 @@ def load(path: Path) -> dict:
 def pick(path: Path, role: str, focus: str, recent_topics: list[str]) -> str:
     """Pick the next local variant and persist usage."""
     data = load(path)
-    variants = data["variants"] or build_local(role, focus, recent_topics)
+    variants = data["variants"] or [v for v in build_local(role, focus, recent_topics) if _valid_variant(v)]
     if not variants:
         return ""
     last = data.get("last_used") or ""
@@ -108,7 +122,7 @@ def should_refresh(path: Path) -> bool:
 
 def save_refresh(path: Path, variants: list[str]) -> None:
     data = load(path)
-    clean = [str(v).strip() for v in variants if str(v).strip()][:6]
+    clean = [str(v).strip() for v in variants if str(v).strip() and _valid_variant(str(v))][:6]
     if clean:
         data["variants"] = clean
     now = time.time()

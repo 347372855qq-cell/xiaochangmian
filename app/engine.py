@@ -743,8 +743,8 @@ class Engine:
             self._record_turn("agent", self.opening_buffer)
             prefix.append(self._line(self.opening_buffer, buffer_audio, kind="opening_buffer"))
         return [
-            *prefix,
             self._line(GREETING, greeting, kind="greeting"),
+            *prefix,
             self._line(
                 FIXED_OPENING,
                 opening,
