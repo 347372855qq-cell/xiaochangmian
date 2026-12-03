@@ -23,7 +23,7 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import asr, db, tts, share_image, deepseek_asr, scoring
+from . import asr, db, tts, share_image, deepseek_asr, scoring, opening
 from . import dpapi
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
@@ -37,6 +37,7 @@ else:
     WEB_DIR = ROOT / "web"
 DATA_DIR = Path(os.environ.get("MIRROR_DATA_DIR", ROOT / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+OPENING_PATH = DATA_DIR / "opening_variants.json"
 SETTINGS_PATH = DATA_DIR / "settings.json"
 LOG_DIR = DATA_DIR / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -68,6 +69,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "calibration": {"upload": True},
     "refine_answers": True,
     "feedback_upload": {"enabled": True, "interval_days": 7, "last_upload_at": 0},
+    "opening_variation": True,
 }
 
 PROVIDER_PRESETS = {
@@ -223,6 +225,8 @@ def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
         current.setdefault("calibration", {})["upload"] = bool(cal_cfg["upload"])
     if "refine_answers" in payload:
         current["refine_answers"] = bool(payload["refine_answers"])
+    if "opening_variation" in payload:
+        current["opening_variation"] = bool(payload["opening_variation"])
     fu = payload.get("feedback_upload")
     if isinstance(fu, dict):
         cur_fu = current.setdefault("feedback_upload", {})
@@ -258,6 +262,7 @@ def public_settings() -> dict[str, Any]:
         "voices": {k: v["label"] for k, v in tts.VOICES.items()},
         "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", True))},
         "refine_answers": bool(s.get("refine_answers", True)),
+        "opening_variation": bool(s.get("opening_variation", True)),
         "feedback_upload": {
             "enabled": bool((s.get("feedback_upload") or {}).get("enabled", True)),
             "interval_days": int((s.get("feedback_upload") or {}).get("interval_days", 7)),
@@ -777,6 +782,39 @@ async def post_question_feedback(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "tags": tags, "tag_labels": db.FEEDBACK_TAGS}
 
 
+@app.get("/api/opening/variants")
+async def get_opening_variants() -> dict[str, Any]:
+    data = opening.load(OPENING_PATH)
+    return {"ok": True, **data}
+
+
+@app.post("/api/opening/refresh")
+async def refresh_opening_variants(payload: dict[str, Any]) -> dict[str, Any]:
+    if not opening.should_refresh(OPENING_PATH):
+        return {"ok": True, "refreshed": False, "reason": "not_due"}
+    llm = build_llm()
+    if not llm or not llm.enabled:
+        return {"ok": True, "refreshed": False, "reason": "no_llm"}
+    topics = [str(x)[:60] for x in (payload.get("topics") or []) if str(x).strip()][:3]
+    try:
+        data = await asyncio.wait_for(
+            llm.chat_json(
+                "为语音模拟面试生成 3 条开场缓冲语，只做一句过渡，不改变固定首题。禁止提及用户隐私、公司名、答案。只输出 JSON：{\"variants\":[\"...\",\"...\",\"...\"]}。每句不超过 28 个汉字。",
+                "最近主题：" + ("；".join(topics) or "无"),
+                temperature=0.6,
+                max_tokens=260,
+            ),
+            timeout=20,
+        )
+        variants = [str(v).strip() for v in (data.get("variants") or []) if str(v).strip()][:3]
+        if not variants:
+            return {"ok": True, "refreshed": False, "reason": "empty"}
+        opening.save_refresh(OPENING_PATH, variants)
+        return {"ok": True, "refreshed": True, "variants": variants}
+    except Exception:  # noqa: BLE001
+        return {"ok": True, "refreshed": False, "reason": "failed"}
+
+
 @app.post("/api/feedback/question/submit")
 async def submit_question_feedback(payload: dict[str, Any]) -> dict[str, Any]:
     try:
@@ -1048,7 +1086,21 @@ async def interview_ws(websocket: WebSocket) -> None:
                     params=cfg.get("params", {}),
                     voice=voice,
                 )
-                engine = Engine(sid, {**cfg, "role": role, "background": background, "jd": jd, "voice": voice, "refine_answers": bool(load_settings().get("refine_answers", True))}, llm)
+                opening_buffer = ""
+                if os.environ.get("MIRROR_TTS") != "off" and bool(load_settings().get("opening_variation", True)):
+                    recent_topics = []
+                    try:
+                        for rr in db.recent_report_rows(3):
+                            rep = rr.get("report") or {}
+                            focus_title = str((rep.get("next_focus") or {}).get("title") or "").strip()
+                            if focus_title:
+                                recent_topics.append(focus_title)
+                            for qq in (rep.get("per_question") or [])[:1]:
+                                recent_topics.append(str((qq or {}).get("question") or ""))
+                    except Exception:  # noqa: BLE001
+                        recent_topics = []
+                    opening_buffer = opening.pick(OPENING_PATH, role, str((cfg.get("focus") or {}).get("title") or ""), recent_topics)
+                engine = Engine(sid, {**cfg, "role": role, "background": background, "jd": jd, "voice": voice, "refine_answers": bool(load_settings().get("refine_answers", True)), "opening_buffer": opening_buffer}, llm)
                 logger.info("session %s started (role=%s, mode=%s)", sid, role, "llm" if (llm and llm.enabled) else "scripted")
                 try:
                     bank_size = db.bank_count(role)

@@ -1482,6 +1482,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     $("set-test-result").textContent = "";
     if ($("set-calibration-upload")) $("set-calibration-upload").checked = !(S.settings && S.settings.calibration && S.settings.calibration.upload === false);
     if ($("set-refine-answers")) $("set-refine-answers").checked = !(S.settings && S.settings.refine_answers === false);
+    if ($("set-opening-variation")) $("set-opening-variation").checked = !(S.settings && S.settings.opening_variation === false);
     if ($("set-feedback-upload")) $("set-feedback-upload").checked = !(S.settings && S.settings.feedback_upload && S.settings.feedback_upload.enabled === false);
     if ($("set-feedback-interval")) $("set-feedback-interval").value = String((S.settings && S.settings.feedback_upload && S.settings.feedback_upload.interval_days) || 7);
 
@@ -2036,6 +2037,11 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     } catch (e) { /* local record is already saved */ }
   }
 
+  async function maybeRefreshOpening() {
+    if (!S.settings || S.settings.opening_variation === false) return;
+    try { await fetch("/api/opening/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topics: [] }) }); } catch (e) { /* local templates remain */ }
+  }
+
   async function maybeUploadFeedbackBatch() {
     try {
       const resp = await fetch("/api/feedback/batch");
@@ -2155,6 +2161,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     schedulePrewarm(1200);
     loadReviewInvite();
     setTimeout(maybeUploadFeedbackBatch, 2500);
+    setTimeout(maybeRefreshOpening, 90000);
   }
 
   function scheduleBootRetry() {

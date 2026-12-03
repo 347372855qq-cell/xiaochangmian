@@ -442,6 +442,7 @@ class Engine:
         self.bank_size = 0
         self.last_tone: dict | None = None
         self.refine_enabled = bool(cfg.get("refine_answers", False))
+        self.opening_buffer = str(cfg.get("opening_buffer") or "").strip()
         self.refine_tasks: set[asyncio.Task] = set()
         self.report_task: asyncio.Task | None = None
         self.report_cache: dict | None = None
@@ -700,6 +701,11 @@ class Engine:
         The plan is generated in the background while the candidate answers the
         self-intro, so the start latency no longer includes the planning LLM.
         """
+        buffer_task = None
+        if self.opening_buffer:
+            buffer_task = asyncio.create_task(
+                self._tts(self.opening_buffer, kind="opening_buffer", budget_s=self.tts_startup_budget_s)
+            )
         greeting_task = asyncio.create_task(
             self._tts(GREETING, kind="greeting", budget_s=self.tts_startup_budget_s)
         )
@@ -715,6 +721,7 @@ class Engine:
         asyncio.create_task(self._warm_backchannels())
 
         greeting, opening = await asyncio.gather(greeting_task, opening_task)
+        buffer_audio = await buffer_task if buffer_task is not None else None
         now = time.time()
         qa = QA(
             question=FIXED_OPENING,
@@ -731,7 +738,12 @@ class Engine:
         self._record_turn("agent", FIXED_OPENING)
         self._expect_answer()
         self._schedule_warm()
+        prefix = []
+        if self.opening_buffer:
+            self._record_turn("agent", self.opening_buffer)
+            prefix.append(self._line(self.opening_buffer, buffer_audio, kind="opening_buffer"))
         return [
+            *prefix,
             self._line(GREETING, greeting, kind="greeting"),
             self._line(
                 FIXED_OPENING,
