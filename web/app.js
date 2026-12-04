@@ -1147,6 +1147,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     S.pendingClarification = false;
     S.clarificationUsed = false;
     if ($("btn-clarify")) { $("btn-clarify").disabled = false; $("btn-clarify").textContent = "先问一下"; $("btn-clarify").classList.remove("active"); }
+      if ($("clarify-hint")) $("clarify-hint").hidden = false;
     const fb = $("answer-feedback");
     if (fb) fb.hidden = true;
     S.awaiting = null;
@@ -3270,6 +3271,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     return true;
   }
 
+  function setAnswerQuestion() {
+    S.answerQuestionIndex = S.currentQuestion ? S.currentQuestion.index : null;
+  }
+
   function startListening(fresh = true) {
     if (S.muted || S.ended || S.playing || S.disconnected) return;
     if (S.asr.blocked) {
@@ -3294,6 +3299,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }, 9000);
     }
     S.listening = true;
+    setAnswerQuestion();
     $("btn-finish").disabled = false;
     if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
@@ -3436,6 +3442,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       sendUtterance(text, metrics, null);
       resetCapture();
     } catch (e) {
+      // One immediate retry with the same WAV; transient ASR failures must not
+      // erase an answer the user already recorded.
+      try {
+        const retryText = stripVoiceFillers(await deepseekTranscribe(wav));
+        if (retryText && retryText.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g, "").length >= 4) {
+          S.finalizing = false;
+          S.asr.pending = false;
+          sendUtterance(retryText, metrics, null);
+          resetCapture();
+          return;
+        }
+      } catch (retryError) { /* fall through to visible retry state */ }
       clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}; msg=${e && e.message ? e.message : ""}`);
       resetCapture();
       clearPartial();
@@ -3741,6 +3759,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         S.clarificationUsed = true;
         const cb = $("btn-clarify");
         if (cb) { cb.disabled = true; cb.textContent = "已追问"; cb.classList.remove("active"); }
+        const hint = $("clarify-hint"); if (hint) hint.hidden = true;
       }
       S.ws.send(JSON.stringify(msg));
     }
@@ -4350,9 +4369,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function sheetFootHtml(date, report) {
     const u = report && report.model_usage;
-    const usage = u && (u.calls || u.prompt_tokens || u.completion_tokens)
-      ? `<span class="sheet-usage">本场模型 ${u.calls || 0} 次 · tokens ${u.prompt_tokens || 0}/${u.completion_tokens || 0}（估算，不含 ASR/TTS）</span>`
-      : "";
+    let usage = "";
+    if (u && (u.calls || u.total_tokens || u.prompt_tokens || u.completion_tokens)) {
+      const total = u.total_tokens || ((u.prompt_tokens || 0) + (u.completion_tokens || 0));
+      const mtok = (total / 1000000).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+      const cny = (u.estimated_cny != null) ? ` · 约 ¥${Number(u.estimated_cny).toFixed(4)}` : "";
+      usage = `<span class="sheet-usage">本场模型 ${u.calls || 0} 次 · ${mtok}M tok（入 ${Math.round((u.prompt_tokens || 0) / 1000)}k / 出 ${Math.round((u.completion_tokens || 0) / 1000)}k）${cny} · 估算，不含 ASR/TTS</span>`;
+    }
     return `<div class="sheet-foot"><span>结果仅作参考</span><span>只存本机 · ${escapeHtml(date)}</span>${usage}</div>`;
   }
 
@@ -4655,7 +4678,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
     const blockRows = blockRowsHtml(report);
     const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
-    const evidence = `${factSectionHtml(report)}${evidenceSectionsHtml(report)}`;
+    const evidence = `${evidenceSectionsHtml(report)}`;
     body.innerHTML = `
       <div class="report-sheet report-v2 yf-report">
         ${sheetTopHtml(date)}
@@ -4708,7 +4731,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         <div class="sheet-rule"></div>
         <div class="dim-list">${dims || '<p class="fine">暂无维度数据</p>'}</div>
         ${report.summary ? `<div class="advice-card"><div class="advice-label">旧版总评</div><p>${escapeHtml(report.summary)}</p></div>` : ""}
-        <div class="sheet-section"><h4>事件</h4><div class="qa-item"><div class="a">${(report.events || []).map((e) => `<p>${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? " · " + escapeHtml(evDetail(e.kind, e.detail)) : ""}</p>`).join("") || "<p>无</p>"}</div></div></div>
         <div class="sheet-section"><h4>逐题</h4>${qaHtml(report)}</div>
         <div class="sheet-section"><h4>逐字稿</h4><div class="transcript">${(report.transcript || []).map((t) => `<p><b>${t.role === "agent" ? "面试官" : "我"}：</b>${escapeHtml(t.text)}</p>`).join("") || "<p>无</p>"}</div></div>
         ${expressionSectionHtml(report)}
@@ -5603,6 +5625,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.pendingClarification = false;
       S.clarificationUsed = false;
       if ($("btn-clarify")) { $("btn-clarify").disabled = false; $("btn-clarify").textContent = "先问一下"; $("btn-clarify").classList.remove("active"); }
+      if ($("clarify-hint")) $("clarify-hint").hidden = false;
       S.asr.blocked = false;
       S.asr.modelReady = true;
       S.asr.transport = S.recordMode ? "record" : (S.asr.online ? "online" : chooseTransport(health));

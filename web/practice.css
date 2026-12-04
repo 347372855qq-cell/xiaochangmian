@@ -982,3 +982,6 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 
 .sheet-usage{font-size:11px;color:var(--muted);opacity:.82;margin-left:auto;white-space:normal;text-align:right}
 .sheet-foot{gap:10px;flex-wrap:wrap}
+
+.clarify-hint{font-size:10px;color:var(--yf-muted);white-space:nowrap;margin-left:4px}
+

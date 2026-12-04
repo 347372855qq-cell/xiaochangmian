@@ -1167,7 +1167,7 @@ async def interview_ws(websocket: WebSocket) -> None:
                         {"type": "filler", "text": filler, "audio_url": engine.backchannels[filler]}
                     )
                 try:
-                    actions = await engine.on_answer(text, msg.get("metrics"), tone, asr)
+                    actions = await engine.on_answer(text, msg.get("metrics"), tone, asr, msg.get("question_index"))
                 except Exception as exc:  # noqa: BLE001
                     logger.exception("on_answer failed (session %s)", engine.sid)
                     await websocket.send_json({"type": "error", "message": f"处理回答失败：{exc}"})

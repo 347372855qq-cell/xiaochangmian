@@ -1140,6 +1140,7 @@ class Engine:
         metrics: dict | None = None,
         tone: dict | None = None,
         asr: dict | None = None,
+        question_index: int | None = None,
     ) -> list[dict]:
         """Handle a candidate utterance. Returns a list of WS actions."""
         if self.ended or self.finished:
@@ -1173,6 +1174,12 @@ class Engine:
         now = time.time()
         dur_ms = max(0, int((now - self.last_ask_ts) * 1000))
         qa = self.qa[-1] if self.qa else None
+        if question_index is not None:
+            try:
+                wanted = int(question_index)
+                qa = next((x for x in reversed(self.qa) if int(x.question_index) == wanted), qa)
+            except (TypeError, ValueError):
+                pass
         over_budget = dur_ms >= TIME_CUTOFF_MS or self.cut_off_sent
         self.awaiting_answer = False
         self._record_turn("user", text, metrics)
@@ -1431,7 +1438,7 @@ class Engine:
         vague = len(text) < 50 or bool(re.search(r"(差不多|还行|挺好的|大概|可能吧)", text))
         due = False
         if depth == 0:
-            due = (vague and self.rng.random() < 0.75) or self.main_since_followup >= 2
+            due = vague and self.rng.random() < 0.75
         else:
             # Guarantee at least one thread reaches layer 2 per session.
             due = (vague and self.rng.random() < 0.6) or (not self.layer2_hit and len(qa.followups) > 1)
@@ -2185,10 +2192,26 @@ class Engine:
     def _model_usage(self) -> dict:
         usage = getattr(self.llm, "usage", {}) if self.llm else {}
         start = self.llm_usage_start or {}
+        prompt = max(0, int(usage.get("prompt_tokens", 0)) - int(start.get("prompt_tokens", 0)))
+        completion = max(0, int(usage.get("completion_tokens", 0)) - int(start.get("completion_tokens", 0)))
+        model = str(getattr(self.llm, "model", "") or "")
+        # Local estimate only; provider billing is authoritative. Unknown
+        # models intentionally get no CNY number.
+        prices = {
+            "deepseek-flash": (0.5, 2.0),
+            "deepseek-v4-pro": (2.0, 8.0),
+            "gpt-4o-mini": (1.1, 4.4),
+            "gpt-4.1-mini": (2.9, 11.6),
+        }
+        rate = prices.get(model.lower(), (0.0, 0.0))
+        estimated = ((prompt * rate[0]) + (completion * rate[1])) / 1_000_000
         return {
             "calls": max(0, int(usage.get("calls", 0)) - int(start.get("calls", 0))),
-            "prompt_tokens": max(0, int(usage.get("prompt_tokens", 0)) - int(start.get("prompt_tokens", 0))),
-            "completion_tokens": max(0, int(usage.get("completion_tokens", 0)) - int(start.get("completion_tokens", 0))),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "total_tokens": prompt + completion,
+            "model": model,
+            "estimated_cny": round(estimated, 4) if rate[0] or rate[1] else None,
         }
 
     async def build_report(self) -> dict:
