@@ -4388,7 +4388,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const total = u.total_tokens || ((u.prompt_tokens || 0) + (u.completion_tokens || 0));
       const mtok = (total / 1000000).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
       const cny = (u.estimated_cny != null) ? ` · 约 ¥${Number(u.estimated_cny).toFixed(4)}` : "";
-      usage = `<span class="sheet-usage">本场模型 ${u.calls || 0} 次 · ${mtok}M tok（入 ${Math.round((u.prompt_tokens || 0) / 1000)}k / 出 ${Math.round((u.completion_tokens || 0) / 1000)}k）${cny} · 估算，不含 ASR/TTS</span>`;
+      usage = `<span class="sheet-usage">本场模型 ${u.calls || 0} 次 · ${mtok}M tok（输入 ${Math.round((u.prompt_tokens || 0) / 1000)}k / 输出 ${Math.round((u.completion_tokens || 0) / 1000)}k）${cny} · 不含 ASR/TTS</span>`;
     }
     return `<div class="sheet-foot"><span>结果仅作参考</span><span>只存本机 · ${escapeHtml(date)}</span>${usage}</div>`;
   }

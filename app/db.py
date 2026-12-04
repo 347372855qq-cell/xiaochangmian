@@ -367,11 +367,18 @@ def review_items() -> list[dict]:
                 "anchor": (q.get("anchor") or {}).get("text") or "",
                 "problems": q.get("problems") or [],
                 "tags": [{"self_intro": "自我介绍", "project": "项目", "stress": "压力", "scenario": "场景", "motivation": "动机", "collaboration": "协作", "trap": "陷阱", "technical": "技术", "behavioral": "行为"}.get(str(q.get("question_type") or ""), "综合")],
-                "coach": {
-                    "why_wrong": "；".join([str(x) for x in (q.get("problems") or []) if str(x).strip()]),
-                    "how_to_answer": ((q.get("anchor") or {}).get("must_cover") or []) and ("覆盖：" + "；".join(str(x) for x in ((q.get("anchor") or {}).get("must_cover") or []))) or "",
+                "coach": (lambda ev: {
+                    "why_wrong": "；".join(dict.fromkeys([
+                        *[str(x) for x in (q.get("problems") or []) if str(x).strip()],
+                        *[str(x) for x in (((ev.get("relevance") or {}).get("missing")) or []) if str(x).strip()],
+                        str((ev.get("relevance") or {}).get("evidence") or "").strip(),
+                    ])) or "原回答没有覆盖这道题要求的具体判断依据和结果。",
+                    "how_to_answer": "；".join(dict.fromkeys([
+                        *[str(x) for x in (((q.get("anchor") or {}).get("must_cover")) or []) if str(x).strip()],
+                        *[str(x) for x in (q.get("ask_points") or []) if str(x).strip()],
+                    ])) or "先给结论，再补判断依据和一个具体场景。",
                     "reference": ((q.get("anchor") or {}).get("text") or ""),
-                } if (q.get("problems") or (q.get("anchor") or {}).get("text")) else None,
+                })(q.get("evaluation") or {}) if (q.get("problems") or q.get("evaluation") or (q.get("anchor") or {}).get("text")) else None,
             })
     # Strict semantic clustering: same type + canonical near-identical only.
     out: list[dict] = []
