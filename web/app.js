@@ -3275,6 +3275,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.answerQuestionIndex = S.currentQuestion ? S.currentQuestion.index : null;
   }
 
+  function setClarifyButton(used) {
+    const cb = $("btn-clarify");
+    if (!cb) return;
+    cb.disabled = used;
+    cb.classList.toggle("used", used);
+    cb.innerHTML = used ? "已追问" : "<span>先问一下</span><small>每题一次</small>";
+  }
+
+  function resetClarifyButton() {
+    S.pendingClarification = false;
+    S.clarificationUsed = false;
+    S.answerQuestionIndex = S.currentQuestion ? S.currentQuestion.index : null;
+    setClarifyButton(false);
+  }
+
   function startListening(fresh = true) {
     if (S.muted || S.ended || S.playing || S.disconnected) return;
     if (S.asr.blocked) {
@@ -3757,9 +3772,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         msg.type = "clarification";
         S.pendingClarification = false;
         S.clarificationUsed = true;
-        const cb = $("btn-clarify");
-        if (cb) { cb.disabled = true; cb.textContent = "已追问"; cb.classList.remove("active"); }
-        const hint = $("clarify-hint"); if (hint) hint.hidden = true;
+        setClarifyButton(true);
       }
       S.ws.send(JSON.stringify(msg));
     }
@@ -3930,6 +3943,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ type: "interrupt_ack", stopped: true }));
         }
         if (msg.text) {
+          if (msg.kind !== "clarification" && msg.kind !== "question_repeat") resetClarifyButton();
           S.currentQuestion = {
             index: Number.isFinite(Number(msg.question_index)) ? Number(msg.question_index) : -1,
             text: String(msg.text),
@@ -4862,6 +4876,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!item || review.coach) return;
     const key = String(item.session_id) + ":" + String(item.question_index);
     const seq = ++review.coachSeq;
+    if (item.coach && (item.coach.why_wrong || item.coach.how_to_answer || item.coach.reference)) {
+      review.coach = item.coach;
+      review.coachLoading = false;
+      renderReview();
+      return;
+    }
     if (review.coachCache[key]) { review.coach = review.coachCache[key]; review.coachLoading = false; renderReview(); return; }
     review.coachLoading = true;
     renderReview();
@@ -5623,9 +5643,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (old) { try { old.close(); } catch (e) { /* noop */ } }
       resetForNewSession();
       S.pendingClarification = false;
-      S.clarificationUsed = false;
-      if ($("btn-clarify")) { $("btn-clarify").disabled = false; $("btn-clarify").textContent = "先问一下"; $("btn-clarify").classList.remove("active"); }
-      if ($("clarify-hint")) $("clarify-hint").hidden = false;
+      resetClarifyButton();
       S.asr.blocked = false;
       S.asr.modelReady = true;
       S.asr.transport = S.recordMode ? "record" : (S.asr.online ? "online" : chooseTransport(health));
@@ -5876,7 +5894,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.pendingClarification = !S.pendingClarification;
     const cb = $("btn-clarify");
     cb.classList.toggle("active", S.pendingClarification);
-    cb.textContent = S.pendingClarification ? "取消追问" : "先问一下";
+    if (S.pendingClarification) cb.innerHTML = "<span>取消追问</span><small>每题一次</small>";
+    else setClarifyButton(false);
     if (S.pendingClarification) setAsrStatus("先说你想问的问题，说完自动提交追问", "notice");
     else setAsrStatus("录音中，说完后自动转写", "notice");
   };

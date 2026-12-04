@@ -985,3 +985,8 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 
 .clarify-hint{font-size:10px;color:var(--yf-muted);white-space:nowrap;margin-left:4px}
 
+
+#btn-clarify{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:120px;min-width:120px;max-width:120px;height:58px;padding:4px 8px;line-height:1.15}
+#btn-clarify small{font-size:9px;font-weight:400;color:var(--yf-muted);letter-spacing:.04em}
+#btn-clarify.used{opacity:.62}
+#btn-clarify.used small{display:none}
