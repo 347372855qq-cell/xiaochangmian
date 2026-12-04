@@ -958,9 +958,9 @@ async def review_coach(payload: dict[str, Any]) -> dict[str, Any]:
     problems = [str(x) for x in (payload.get("problems") or []) if str(x).strip()]
     anchor = str(payload.get("anchor") or "").strip()
     fallback = {
-        "why_wrong": "；".join(problems) or "原回答没有覆盖这道题要求的具体判断依据和结果。",
-        "how_to_answer": "先直接回答题目问的判断标准，再补一个当时的具体场景和结果。",
-        "reference": anchor or "先给结论，再补判断依据和一个具体例子。",
+        "why_wrong": "；".join(problems) or f"原回答没有把这道题的核心要求讲透。题目问的是：{question}。需要先回答题目真正的判断点，再用一个具体场景证明，而不是只给结论或泛泛而谈。",
+        "how_to_answer": "按三步说：第一句先给结论；第二句补判断依据或取舍标准；最后补一个具体项目/场景和结果。回答结束时用一句话收口，不要把话题延伸到无关内容。",
+        "reference": anchor or "先给结论，再补判断依据和一个具体场景；最后用一句话收住。",
     }
     llm = build_llm()
     if not llm or not llm.enabled:

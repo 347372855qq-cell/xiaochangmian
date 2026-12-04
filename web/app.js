@@ -4871,18 +4871,25 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     } catch (e) { toast("读取错题失败，请重试"); }
   }
 
+  function coachLength(c) {
+    return c ? String(c.why_wrong || "").length + String(c.how_to_answer || "").length + String(c.reference || "").length : 0;
+  }
+
   async function loadReviewCoach() {
     const item = review.items[review.index];
-    if (!item || review.coach) return;
+    if (!item) return;
     const key = String(item.session_id) + ":" + String(item.question_index);
     const seq = ++review.coachSeq;
-    if (item.coach && (item.coach.why_wrong || item.coach.how_to_answer || item.coach.reference)) {
-      review.coach = item.coach;
+    const cached = item.coach || review.coachCache[key];
+    if (cached && coachLength(cached) >= 180) {
+      review.coach = cached;
       review.coachLoading = false;
       renderReview();
       return;
     }
-    if (review.coachCache[key]) { review.coach = review.coachCache[key]; review.coachLoading = false; renderReview(); return; }
+    // Show whatever report text exists immediately, then ask the fallback
+    // coach for a richer version when the report only had a few characters.
+    if (cached) review.coach = cached;
     review.coachLoading = true;
     renderReview();
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 30000);
@@ -4890,8 +4897,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const resp = await fetch("/api/review/coach", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question_text: item.question_text, original_answer: item.original_answer, problems: item.problems, anchor: item.anchor }), signal: ctrl.signal });
       const data = await resp.json();
       const coach = (data && data.coach) || { why_wrong: "", how_to_answer: "", reference: item.anchor || "" };
-      review.coachCache[key] = coach;
-      if (seq === review.coachSeq) review.coach = coach;
+      const best = coachLength(coach) > coachLength(review.coach) ? coach : review.coach;
+      review.coachCache[key] = best;
+      if (seq === review.coachSeq) review.coach = best;
     } catch (e) {
       if (seq === review.coachSeq) review.coach = { why_wrong: (item.problems || []).join("；"), how_to_answer: "这道题讲解暂时不可用，先按题目要求作答。", reference: item.anchor || "" };
     } finally { clearTimeout(timer); if (seq === review.coachSeq) { review.coachLoading = false; renderReview(); } }
