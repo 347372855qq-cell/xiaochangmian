@@ -422,6 +422,16 @@
     </aside>
 
 
+  <div class="telemetry-consent" id="telemetry-consent" hidden role="dialog" aria-modal="true" aria-labelledby="telemetry-title">
+    <div class="telemetry-consent-card">
+      <p class="onb-kicker">隐私选择</p>
+      <h3 id="telemetry-title">是否发送匿名使用数据？</h3>
+      <p>只记录版本、功能是否成功、失败类型；<b>不包含面试内容、录音、逐字稿或 API Key。</b></p>
+      <p class="fine">当前版本先只保存在本机；后续联网上报会按隐私政策执行，可随时关闭。</p>
+      <div class="row"><button class="yf-primary" id="telemetry-allow" type="button">允许匿名数据</button><button class="yf-btn yf-btn-ghost" id="telemetry-deny" type="button">不发送</button></div>
+      <p class="fine"><a href="/privacy.html">查看隐私说明</a></p>
+    </div>
+  </div>
   <div class="drawer-mask" id="drawer-mask"></div>
   <aside class="drawer" id="drawer-settings" aria-label="模型设置">
     <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
@@ -448,6 +458,8 @@
         <button class="primary-btn small" id="btn-save-settings">保存</button>
       </div>
       <p class="fine" id="set-test-result"></p>
+      <label class="cal-setting"><input type="checkbox" id="set-telemetry" /> 发送匿名使用数据（只记录功能是否成功；不含面试内容）</label>
+      <p class="fine">当前版本仅保存在本机；联网上报会在后续版本按隐私政策开启。</p>
       <label class="cal-setting"><input type="checkbox" id="set-opening-variation" checked /> 每次开场的缓冲语轻微变化（本地模板为主，低频刷新）</label>
       <label class="cal-setting"><input type="checkbox" id="set-refine-answers" checked /> 提交后自动整理回答（去语气词/补标点，报告与分享使用整理稿）</label>
       <p class="fine">使用你填写的 API 厂商；整理失败保留原始回答，不阻断面试。</p>

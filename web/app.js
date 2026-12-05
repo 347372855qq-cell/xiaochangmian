@@ -1490,6 +1490,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     if ($("set-calibration-upload")) $("set-calibration-upload").checked = !(S.settings && S.settings.calibration && S.settings.calibration.upload === false);
     if ($("set-refine-answers")) $("set-refine-answers").checked = !(S.settings && S.settings.refine_answers === false);
     if ($("set-opening-variation")) $("set-opening-variation").checked = !(S.settings && S.settings.opening_variation === false);
+    if ($("set-telemetry")) $("set-telemetry").checked = !!(S.settings && S.settings.telemetry && S.settings.telemetry.enabled);
     if ($("set-feedback-upload")) $("set-feedback-upload").checked = !(S.settings && S.settings.feedback_upload && S.settings.feedback_upload.enabled === false);
     if ($("set-feedback-interval")) $("set-feedback-interval").value = String((S.settings && S.settings.feedback_upload && S.settings.feedback_upload.interval_days) || 7);
 
@@ -2079,6 +2080,30 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     finally { clearTimeout(timer); }
   }
 
+  function trackEvent(name, props) {
+    if (!S.settings || !S.settings.telemetry || !S.settings.telemetry.enabled) return;
+    try {
+      fetch("/api/telemetry/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, props: props || {} }) }).catch(() => {});
+    } catch (e) { /* telemetry must never affect the app */ }
+  }
+
+  function showTelemetryConsent() {
+    if (!S.settings || !S.settings.telemetry || S.settings.telemetry.decided) return;
+    if (new URLSearchParams(location.search).has("ui-test")) return;
+    const box = $("telemetry-consent");
+    if (box) box.hidden = false;
+  }
+
+  async function answerTelemetry(allow) {
+    const box = $("telemetry-consent");
+    if (box) box.hidden = true;
+    try {
+      await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telemetry: { enabled: !!allow, decided: true } }) });
+      if (S.settings) S.settings.telemetry = { enabled: !!allow, decided: true };
+      if (allow) trackEvent("app_start", { version: "0.1.0" });
+    } catch (e) { /* consent can be retried from settings */ }
+  }
+
   async function maybeRefreshOpening() {
     if (!S.settings || S.settings.opening_variation === false) return;
     try { await fetch("/api/opening/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topics: [] }) }); } catch (e) { /* local templates remain */ }
@@ -2204,6 +2229,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     const av = $("app-version"); if (av) av.textContent = `v${APP_VERSION}`;
     checkForUpdate();
     loadReviewInvite();
+    showTelemetryConsent();
     setTimeout(maybeUploadFeedbackBatch, 2500);
     setTimeout(maybeRefreshOpening, 90000);
   }
@@ -3512,6 +3538,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           return;
         }
       } catch (retryError) { /* fall through to visible retry state */ }
+      trackEvent("asr_failed", { code: (e && e.code) || "error" });
       clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}; msg=${e && e.message ? e.message : ""}`);
       resetCapture();
       clearPartial();
@@ -4903,6 +4930,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   async function startReview() {
+    trackEvent("review_started", {});
     try {
       const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
       review.items = data.items || [];
@@ -5669,6 +5697,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   async function startInterview() {
     if (S.connecting) return;
+    trackEvent("interview_start", {});
     updateReady();
     if ($("btn-start").disabled) { toast($("start-hint").textContent || "请先完善信息"); return; }
     const sfx = soundApi();
@@ -5840,6 +5869,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   $("review-delete-tags").querySelectorAll("button").forEach((b) => { b.onclick = () => b.classList.toggle("on"); });
   document.querySelectorAll(".review-bank-filter").forEach((b) => { b.onclick = () => openReviewBank(b.dataset.filter); });
   $("review-back").onclick = () => { screen("setup"); loadReviewInvite(); };
+  $("telemetry-allow").onclick = () => answerTelemetry(true);
+  $("telemetry-deny").onclick = () => answerTelemetry(false);
   $("update-later").onclick = () => { $("update-banner").hidden = true; localStorage.setItem(UPDATE_DISMISS_KEY, $("update-link").dataset.version || ""); };
   $("btn-history").onclick = openHistory;
   const trendAll = $("btn-trend-all");

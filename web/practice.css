@@ -997,3 +997,11 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .update-banner span{font-size:12px;color:var(--yf-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .update-actions{display:flex;gap:8px;flex:none}
 .app-version{font-size:10px;color:var(--yf-muted);white-space:nowrap}
+
+.telemetry-consent{position:fixed;inset:0;z-index:90;background:rgba(23,63,53,.3);display:flex;align-items:center;justify-content:center;padding:20px}
+.telemetry-consent[hidden]{display:none}
+.telemetry-consent-card{width:min(520px,100%);background:var(--yf-paper);border-radius:16px;padding:22px;box-shadow:0 18px 50px rgba(23,63,53,.25)}
+.telemetry-consent-card h3{margin:8px 0;font-size:22px}
+.telemetry-consent-card p{font-size:13px;line-height:1.7;color:var(--yf-ink-2)}
+.telemetry-consent-card .fine{color:var(--yf-muted);font-size:12px}
+.telemetry-consent-card .row{justify-content:flex-start;margin-top:14px}

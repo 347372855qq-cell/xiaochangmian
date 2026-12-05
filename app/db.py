@@ -153,6 +153,12 @@ def init() -> None:
         feedback TEXT,
         created_at REAL NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS telemetry_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        props TEXT,
+        created_at REAL NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS feedback_entries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 kind TEXT NOT NULL,
@@ -619,6 +625,33 @@ def add_feedback_entry(kind: str, text: str, page: str = "", app_version: str = 
             (kind, text, page, app_version, time.time(), "local"),
         )
         return int(cur.lastrowid)
+
+
+TELEMETRY_NAMES = {
+    "app_start", "onboarding_complete", "key_configured", "mic_test_passed",
+    "interview_start", "interview_complete", "answer_transcribed", "asr_failed",
+    "tts_failed", "report_viewed", "review_started", "second_session", "feedback_submitted",
+}
+
+
+def add_telemetry_event(name: str, props: dict | None = None) -> bool:
+    if name not in TELEMETRY_NAMES:
+        return False
+    clean = {}
+    for key, value in (props or {}).items():
+        if key in ("text", "answer", "transcript", "api_key", "role", "jd", "background", "email", "name"):
+            continue
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            clean[str(key)[:40]] = str(value)[:120] if not isinstance(value, (int, float, bool)) else value
+    with connect() as c:
+        c.execute("INSERT INTO telemetry_events (name, props, created_at) VALUES (?,?,?)", (name, json.dumps(clean, ensure_ascii=False), time.time()))
+    return True
+
+
+def telemetry_counts() -> dict:
+    with connect() as c:
+        rows = c.execute("SELECT name, COUNT(*) AS n FROM telemetry_events GROUP BY name").fetchall()
+    return {r["name"]: int(r["n"]) for r in rows}
 
 
 def pending_feedback_entries(limit: int = 50) -> list[dict]:

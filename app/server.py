@@ -70,6 +70,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "refine_answers": True,
     "feedback_upload": {"enabled": True, "interval_days": 7, "last_upload_at": 0},
     "opening_variation": True,
+    "telemetry": {"enabled": False, "decided": False},
 }
 
 PROVIDER_PRESETS = {
@@ -227,6 +228,11 @@ def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
         current["refine_answers"] = bool(payload["refine_answers"])
     if "opening_variation" in payload:
         current["opening_variation"] = bool(payload["opening_variation"])
+    tel = payload.get("telemetry")
+    if isinstance(tel, dict):
+        cur_tel = current.setdefault("telemetry", {})
+        if "enabled" in tel: cur_tel["enabled"] = bool(tel["enabled"])
+        if "decided" in tel: cur_tel["decided"] = bool(tel["decided"])
     fu = payload.get("feedback_upload")
     if isinstance(fu, dict):
         cur_fu = current.setdefault("feedback_upload", {})
@@ -263,6 +269,10 @@ def public_settings() -> dict[str, Any]:
         "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", True))},
         "refine_answers": bool(s.get("refine_answers", True)),
         "opening_variation": bool(s.get("opening_variation", True)),
+        "telemetry": {
+            "enabled": bool((s.get("telemetry") or {}).get("enabled", False)),
+            "decided": bool((s.get("telemetry") or {}).get("decided", False)),
+        },
         "feedback_upload": {
             "enabled": bool((s.get("feedback_upload") or {}).get("enabled", True)),
             "interval_days": int((s.get("feedback_upload") or {}).get("interval_days", 7)),
@@ -330,6 +340,22 @@ def save_profile(payload: dict[str, Any]) -> dict[str, Any]:
         pass
     PROFILE_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
     return data
+
+
+@app.post("/api/telemetry/event")
+async def post_telemetry_event(payload: dict[str, Any]) -> dict[str, Any]:
+    cfg = load_settings().get("telemetry") or {}
+    if not cfg.get("enabled"):
+        return {"ok": False, "reason": "consent_off"}
+    name = str(payload.get("name") or "")
+    props = payload.get("props") if isinstance(payload.get("props"), dict) else {}
+    ok = db.add_telemetry_event(name, props)
+    return {"ok": bool(ok)}
+
+
+@app.get("/api/telemetry/local-summary")
+async def telemetry_local_summary() -> dict[str, Any]:
+    return {"ok": True, "events": db.telemetry_counts()}
 
 
 @app.get("/api/health")
