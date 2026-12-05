@@ -10,7 +10,7 @@
   const UPDATE_CHECK_KEY = "youpu_update_check_day";
   const UPDATE_DISMISS_KEY = "youpu_update_dismissed";
   // Cloudflare Worker endpoint. Replace after deploying cloudflare/telemetry-worker.
-  const TELEMETRY_ENDPOINT = "https://YOUR_WORKER.workers.dev/v1/events";
+  const TELEMETRY_ENDPOINT = "https://xiaochangmian-telemetry.347372855qq.workers.dev/v1/events";
   const INSTALL_ID_KEY = "youpu_install_id";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
