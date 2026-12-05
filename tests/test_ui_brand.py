@@ -302,13 +302,13 @@ def static_checks() -> None:
 
     # --- privacy page ---
     check("privacy/title", "<title>隐私说明 · 小场面</title>" in privacy_page)
-    check("privacy/h1", "<h1>隐私说明白</h1>" in privacy_page)
+    check("privacy/h1", "<h1>隐私说明</h1>" in privacy_page)
     check(
         "privacy/lead",
-        '<p class="lede">小场面没有云端服务器，我们也不收集你的信息；离开本机的内容只有下面几类，都是为了调用必要的服务。</p>'
+        '<p class="lede">小场面没有云端服务器，我们也不收集你的敏感信息；部分功能会联网调用必要的服务。</p>'
         in privacy_page,
     )
-    check("privacy/dek", "面试记录留在本机；在线语音识别和朗读会联网。" in privacy_page)
+    check("privacy/dek", "面试记录留在本机；在线语音识别和朗读会联网。" not in privacy_page)
     check(
         "privacy/support-removed",
         'class="support"' not in privacy_page and "下面把这套边界写清楚" not in privacy_page,
@@ -553,10 +553,10 @@ async def browser_checks(base: str) -> None:
             }))()"""
         )
         check("browser/privacy-title", privacy_view["title"] == "隐私说明 · 小场面", privacy_view["title"])
-        check("browser/privacy-h1", privacy_view["h1"] == "隐私说明白", privacy_view["h1"])
+        check("browser/privacy-h1", privacy_view["h1"] == "隐私说明", privacy_view["h1"])
         check(
             "browser/privacy-dek",
-            privacy_view["dek"] == "面试记录留在本机；在线语音识别和朗读会联网。",
+            privacy_view["dek"] == "",
             privacy_view["dek"],
         )
         check("browser/privacy-lead-one-line", privacy_view["leadLines"] >= 1, str(privacy_view["leadLines"]))
