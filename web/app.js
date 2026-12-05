@@ -2119,6 +2119,8 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
   async function flushTelemetry() {
     if (!S.settings || !S.settings.telemetry || !S.settings.telemetry.enabled) return;
     if (!TELEMETRY_ENDPOINT || /YOUR_WORKER/.test(TELEMETRY_ENDPOINT)) return;
+    if (S.telemetryFlushing) return;
+    S.telemetryFlushing = true;
     try {
       const data = await (await fetch("/api/telemetry/pending")).json();
       if (!data.ok || !Array.isArray(data.events) || !data.events.length) return;
@@ -2129,6 +2131,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       if (!resp.ok) return;
       await fetch("/api/telemetry/ack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: data.events.map((e) => e.id) }) });
     } catch (e) { /* local queue remains */ }
+    finally { S.telemetryFlushing = false; }
   }
 
   async function maybeRefreshOpening() {
