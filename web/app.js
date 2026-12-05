@@ -3546,6 +3546,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     try {
       const text = stripVoiceFillers(await deepseekTranscribe(wav));
       if (!text) throw new Error("empty transcript");
+      trackEvent("answer_transcribed", { chars: Math.min(2000, text.length), source: "record" });
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
@@ -3559,6 +3560,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       try {
         const retryText = stripVoiceFillers(await deepseekTranscribe(wav));
         if (retryText && retryText.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g, "").length >= 4) {
+          trackEvent("answer_transcribed", { chars: Math.min(2000, retryText.length), source: "retry" });
           S.finalizing = false;
           S.asr.pending = false;
           sendUtterance(retryText, metrics, null);
@@ -4092,6 +4094,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         break;
       case "report":
         invalidateHistory();
+        if (S.sessionId && S.completedSession !== S.sessionId) {
+          S.completedSession = S.sessionId;
+          const r = msg.report || {};
+          const qs = Array.isArray(r.per_question) ? r.per_question.length : 0;
+          trackEvent("interview_complete", { questions: qs, score: Number.isFinite(Number(r.score)) ? Number(r.score) : null });
+        }
         renderReport(msg.report);
         if (!S.ended) openDrawer("drawer-report");
         else endedReportStatus("已生成");
@@ -4765,6 +4773,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       : S.sessionId ? { id: S.sessionId, created_at: null, role: "" } : null;
     const kind = reportKind(report, ctx.error);
     S.report = { kind, session, summary: ctx.summary || null, error: ctx.error || null };
+    const viewedId = session && session.id != null ? String(session.id) : "";
+    if (viewedId && S.reportViewedSession !== viewedId) {
+      S.reportViewedSession = viewedId;
+      trackEvent("report_viewed", { kind });
+    }
     const date = session && session.created_at ? fmtDate(session.created_at) : new Date().toLocaleDateString("zh-CN");
     body.scrollTop = 0;
     try {
@@ -5726,6 +5739,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   async function startInterview() {
     if (S.connecting) return;
     trackEvent("interview_start", {});
+    if (!S.secondSessionChecked) {
+      S.secondSessionChecked = true;
+      fetch("/api/sessions?limit=1").then((r) => r.json()).then((d) => {
+        if ((d.total || 0) > 0) trackEvent("second_session", { history_count: d.total });
+      }).catch(() => {});
+    }
     updateReady();
     if ($("btn-start").disabled) { toast($("start-hint").textContent || "请先完善信息"); return; }
     const sfx = soundApi();
