@@ -353,6 +353,22 @@ async def post_telemetry_event(payload: dict[str, Any]) -> dict[str, Any]:
     return {"ok": bool(ok)}
 
 
+@app.get("/api/telemetry/pending")
+async def telemetry_pending() -> dict[str, Any]:
+    cfg = load_settings().get("telemetry") or {}
+    if not cfg.get("enabled"):
+        return {"ok": False, "reason": "consent_off", "events": []}
+    return {"ok": True, "events": db.pending_telemetry_events(50)}
+
+
+@app.post("/api/telemetry/ack")
+async def telemetry_ack(payload: dict[str, Any]) -> dict[str, Any]:
+    ids = payload.get("ids") or []
+    if not isinstance(ids, list):
+        return JSONResponse({"ok": False, "message": "ids required"}, status_code=400)
+    return {"ok": True, "marked": db.mark_telemetry_uploaded(ids)}
+
+
 @app.get("/api/telemetry/local-summary")
 async def telemetry_local_summary() -> dict[str, Any]:
     return {"ok": True, "events": db.telemetry_counts()}

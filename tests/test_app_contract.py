@@ -41,6 +41,8 @@ def main() -> int:
     check("record/preview-only", "S.previewOnly" in app and "startOnlineRecognition(true)" in app)
     check("closing/skip-finishes", "A skip is a valid close" in (ROOT / "app" / "engine.py").read_text("utf-8"))
     check("review/voice", "startReviewRecording" in app and "deepseekTranscribe(wav)" in app)
+    check("telemetry/upload-bridge", "TELEMETRY_ENDPOINT" in app and "flushTelemetry" in app and "api/telemetry/pending" in server)
+    check("telemetry/worker", (ROOT / "cloudflare" / "telemetry-worker" / "src" / "index.js").exists() and (ROOT / "cloudflare" / "telemetry-worker" / "schema.sql").exists())
     check("update/placeholder", 'const APP_VERSION' in app and 'YOUR_GITHUB_USERNAME' in app and 'checkForUpdate' in app)
     check("update/ui", 'id="update-banner"' in (ROOT / "web" / "index.html").read_text("utf-8") and 'id="app-version"' in (ROOT / "web" / "index.html").read_text("utf-8"))
     check("update/release-doc", (ROOT / "docs" / "RELEASING.md").exists() and (ROOT / "docs" / "updates" / "latest.json").exists())

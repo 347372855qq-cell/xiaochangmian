@@ -9,6 +9,9 @@
   const UPDATE_MANIFEST_URL = "https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO/updates/latest.json";
   const UPDATE_CHECK_KEY = "youpu_update_check_day";
   const UPDATE_DISMISS_KEY = "youpu_update_dismissed";
+  // Cloudflare Worker endpoint. Replace after deploying cloudflare/telemetry-worker.
+  const TELEMETRY_ENDPOINT = "https://YOUR_WORKER.workers.dev/v1/events";
+  const INSTALL_ID_KEY = "youpu_install_id";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ------------------------------------------------------------ UI sound
@@ -2083,7 +2086,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
   function trackEvent(name, props) {
     if (!S.settings || !S.settings.telemetry || !S.settings.telemetry.enabled) return;
     try {
-      fetch("/api/telemetry/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, props: props || {} }) }).catch(() => {});
+      fetch("/api/telemetry/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, props: props || {} }) }).then(() => setTimeout(flushTelemetry, 2500)).catch(() => {});
     } catch (e) { /* telemetry must never affect the app */ }
   }
 
@@ -2102,6 +2105,30 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       if (S.settings) S.settings.telemetry = { enabled: !!allow, decided: true };
       if (allow) trackEvent("app_start", { version: "0.1.0" });
     } catch (e) { /* consent can be retried from settings */ }
+  }
+
+  function installId() {
+    let id = localStorage.getItem(INSTALL_ID_KEY);
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+      localStorage.setItem(INSTALL_ID_KEY, id);
+    }
+    return id;
+  }
+
+  async function flushTelemetry() {
+    if (!S.settings || !S.settings.telemetry || !S.settings.telemetry.enabled) return;
+    if (!TELEMETRY_ENDPOINT || /YOUR_WORKER/.test(TELEMETRY_ENDPOINT)) return;
+    try {
+      const data = await (await fetch("/api/telemetry/pending")).json();
+      if (!data.ok || !Array.isArray(data.events) || !data.events.length) return;
+      const resp = await fetch(TELEMETRY_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        install_id: installId(), version: APP_VERSION, os: navigator.userAgent.slice(0, 160),
+        events: data.events.map((e) => ({ name: e.name, props: JSON.parse(e.props || "{}"), at: e.created_at })),
+      }) });
+      if (!resp.ok) return;
+      await fetch("/api/telemetry/ack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: data.events.map((e) => e.id) }) });
+    } catch (e) { /* local queue remains */ }
   }
 
   async function maybeRefreshOpening() {
@@ -2231,6 +2258,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     loadReviewInvite();
     showTelemetryConsent();
     setTimeout(maybeUploadFeedbackBatch, 2500);
+    setTimeout(flushTelemetry, 6000);
     setTimeout(maybeRefreshOpening, 90000);
   }
 

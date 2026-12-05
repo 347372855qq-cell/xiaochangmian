@@ -157,7 +157,8 @@ def init() -> None:
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         props TEXT,
-        created_at REAL NOT NULL
+        created_at REAL NOT NULL,
+        uploaded INTEGER DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS feedback_entries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -176,6 +177,9 @@ def init() -> None:
             CREATE INDEX IF NOT EXISTS idx_sessions_created ON sessions(created_at DESC, id DESC);
             """
         )
+        cols = [r["name"] for r in c.execute("PRAGMA table_info(telemetry_events)").fetchall()]
+        if cols and "uploaded" not in cols:
+            c.execute("ALTER TABLE telemetry_events ADD COLUMN uploaded INTEGER DEFAULT 0")
         # additive migration: per-turn prosody metrics (JSON)
         cols = [r["name"] for r in c.execute("PRAGMA table_info(turns)").fetchall()]
         if "metrics" not in cols:
@@ -646,6 +650,21 @@ def add_telemetry_event(name: str, props: dict | None = None) -> bool:
     with connect() as c:
         c.execute("INSERT INTO telemetry_events (name, props, created_at) VALUES (?,?,?)", (name, json.dumps(clean, ensure_ascii=False), time.time()))
     return True
+
+
+def pending_telemetry_events(limit: int = 50) -> list[dict]:
+    with connect() as c:
+        rows = c.execute("SELECT id, name, props, created_at FROM telemetry_events WHERE uploaded=0 ORDER BY id LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def mark_telemetry_uploaded(ids: list[int]) -> int:
+    clean = [int(i) for i in ids if str(i).isdigit()][:100]
+    if not clean:
+        return 0
+    with connect() as c:
+        q = "UPDATE telemetry_events SET uploaded=1 WHERE id IN (%s)" % ",".join("?" * len(clean))
+        return int(c.execute(q, clean).rowcount)
 
 
 def telemetry_counts() -> dict:
