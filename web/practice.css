@@ -990,3 +990,10 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 #btn-clarify small{font-size:9px;font-weight:400;color:var(--yf-muted);letter-spacing:.04em}
 #btn-clarify.used{opacity:.62}
 #btn-clarify.used small{display:none}
+
+.update-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1200px;margin:0 auto 12px;padding:12px 16px;border:1px solid var(--yf-line);border-radius:12px;background:var(--yf-paper-2);font-size:13px;color:var(--ink)}
+.update-banner[hidden]{display:none}
+.update-banner>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.update-banner span{font-size:12px;color:var(--yf-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.update-actions{display:flex;gap:8px;flex:none}
+.app-version{font-size:10px;color:var(--yf-muted);white-space:nowrap}

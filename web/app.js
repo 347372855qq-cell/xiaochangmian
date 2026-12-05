@@ -3,6 +3,12 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  // Update bridge: replace these two placeholders when the public GitHub
+  // repository exists. Until then no network request is made.
+  const APP_VERSION = "0.1.0";
+  const UPDATE_MANIFEST_URL = "https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO/updates/latest.json";
+  const UPDATE_CHECK_KEY = "youpu_update_check_day";
+  const UPDATE_DISMISS_KEY = "youpu_update_dismissed";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ------------------------------------------------------------ UI sound
@@ -2038,6 +2044,41 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     } catch (e) { /* local record is already saved */ }
   }
 
+  function versionNewer(latest, current) {
+    const a = String(latest || "").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+    const b = String(current || "").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  }
+
+  async function checkForUpdate() {
+    if (!UPDATE_MANIFEST_URL || /YOUR_GITHUB|YOUR_REPO/.test(UPDATE_MANIFEST_URL)) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem(UPDATE_CHECK_KEY) === today) return;
+    localStorage.setItem(UPDATE_CHECK_KEY, today);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const resp = await fetch(UPDATE_MANIFEST_URL, { cache: "no-store", signal: ctrl.signal });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const latest = String(data.version || "").replace(/^v/i, "");
+      if (!latest || !versionNewer(latest, APP_VERSION)) return;
+      if (localStorage.getItem(UPDATE_DISMISS_KEY) === latest) return;
+      const url = (data.downloads && (data.downloads.github || data.downloads.mirror)) || "";
+      if (!url) return;
+      $("update-title").textContent = `发现新版本 v${latest}`;
+      $("update-notes").textContent = String(data.notes || "").slice(0, 120);
+      $("update-link").href = url;
+      $("update-link").dataset.version = latest;
+      $("update-banner").hidden = false;
+    } catch (e) { /* update check never blocks the app */ }
+    finally { clearTimeout(timer); }
+  }
+
   async function maybeRefreshOpening() {
     if (!S.settings || S.settings.opening_variation === false) return;
     try { await fetch("/api/opening/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topics: [] }) }); } catch (e) { /* local templates remain */ }
@@ -2160,6 +2201,8 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     hideError();
     updateReady();
     schedulePrewarm(1200);
+    const av = $("app-version"); if (av) av.textContent = `v${APP_VERSION}`;
+    checkForUpdate();
     loadReviewInvite();
     setTimeout(maybeUploadFeedbackBatch, 2500);
     setTimeout(maybeRefreshOpening, 90000);
@@ -5797,6 +5840,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   $("review-delete-tags").querySelectorAll("button").forEach((b) => { b.onclick = () => b.classList.toggle("on"); });
   document.querySelectorAll(".review-bank-filter").forEach((b) => { b.onclick = () => openReviewBank(b.dataset.filter); });
   $("review-back").onclick = () => { screen("setup"); loadReviewInvite(); };
+  $("update-later").onclick = () => { $("update-banner").hidden = true; localStorage.setItem(UPDATE_DISMISS_KEY, $("update-link").dataset.version || ""); };
   $("btn-history").onclick = openHistory;
   const trendAll = $("btn-trend-all");
   if (trendAll) trendAll.onclick = () => openHistory();

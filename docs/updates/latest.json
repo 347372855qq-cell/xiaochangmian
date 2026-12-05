@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "min_version": "0.1.0",
+  "published_at": "2026-12-10",
+  "notes": "替换成真实版本说明：修复、优化、已知问题。",
+  "downloads": {
+    "github": "https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO/releases/download/v0.2.0/XiaoChangMian-Setup-0.2.0.exe",
+    "mirror": ""
+  },
+  "sha256": "REPLACE_WITH_INSTALLER_SHA256",
+  "mandatory": false
+}
