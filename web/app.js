@@ -6,6 +6,7 @@
   // Update bridge: replace these two placeholders when the public GitHub
   // repository exists. Until then no network request is made.
   const APP_VERSION = "0.1.0";
+  const FIRST_RUN_KEY = "youpu_first_run_pending";
   const UPDATE_MANIFEST_URL = "https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO/updates/latest.json";
   const UPDATE_CHECK_KEY = "youpu_update_check_day";
   const UPDATE_DISMISS_KEY = "youpu_update_dismissed";
@@ -1746,6 +1747,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     if (p.voice) $("f-voice").value = p.voice;
     syncSetupDetails(true);
     renderBrief();
+    renderFirstRunCheck();
   }
 
   function saveProfile() {
@@ -1870,6 +1872,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       await saveOnbProfile({ onboarding_completed: true, onboarding_skipped: false });
       S.userDirty = false;
       trackEvent("onboarding_complete", {});
+      setFirstRunPending(true);
       screen("setup");
       updateReady();
       toast("资料已保存，可以直接开始第一场；题库校准可稍后在首页进入。");
@@ -1887,6 +1890,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     try {
       await saveOnbProfile({ onboarding_completed: false, onboarding_skipped: true });
       S.userDirty = false;
+      setFirstRunPending(true);
       screen("setup");
       updateReady();
       toast("已跳过。稍后可自行在设置内填写。");
@@ -2314,6 +2318,34 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     const dot = $(`chk-${name}-dot`);
     if (label) label.textContent = text;
     if (dot) dot.className = "yf-dot" + (done ? " ok" : "");
+  }
+
+  function firstRunPending() {
+    try { return localStorage.getItem(FIRST_RUN_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function setFirstRunPending(on) {
+    try { localStorage.setItem(FIRST_RUN_KEY, on ? "1" : "0"); } catch (e) { /* noop */ }
+    document.body.classList.toggle("first-run-simple", !!on);
+  }
+
+  function renderFirstRunCheck() {
+    const box = $("first-run-check");
+    if (!box) return;
+    if (!firstRunPending()) { box.hidden = true; document.body.classList.remove("first-run-simple"); return; }
+    box.hidden = false;
+    document.body.classList.add("first-run-simple");
+    const f = readForm();
+    const profileReady = !!(f.role && f.background.length >= 10 && f.jd.length >= 10);
+    const keyReady = !!(S.settings && S.settings.llm && S.settings.llm.has_key);
+    const micReady = !!S.micTestPassed;
+    const item = (id, ready) => { const el = $(id); if (el) el.classList.toggle("ready", ready); };
+    item("frc-profile", profileReady); item("frc-key", keyReady); item("frc-mic", micReady);
+    const pf = $("frc-profile-btn"); if (pf) pf.textContent = profileReady ? "已填写" : "填写资料";
+    const kf = $("frc-key-btn"); if (kf) kf.textContent = keyReady ? "已配置" : "去配置";
+    const mf = $("frc-mic-btn"); if (mf) mf.textContent = micReady ? "已测试" : "测试麦克风";
+    const note = $("frc-note");
+    if (note) note.textContent = profileReady && keyReady ? "准备好了，点右下角「开始练习」。" : "先完成标红的项目，再开始。";
   }
 
   function updateReady() {
@@ -4100,6 +4132,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         invalidateHistory();
         if (S.sessionId && S.completedSession !== S.sessionId) {
           S.completedSession = S.sessionId;
+          setFirstRunPending(false);
           const r = msg.report || {};
           const qs = Array.isArray(r.per_question) ? r.per_question.length : 0;
           trackEvent("interview_complete", { questions: qs, score: Number.isFinite(Number(r.score)) ? Number(r.score) : null });
@@ -5934,6 +5967,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("drawer-mask").onclick = closeDrawers;
     document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeDrawers));
     $("btn-start").onclick = startInterview;
+  $("frc-key-btn").onclick = () => { loadSettings(); openDrawer("drawer-settings"); };
+  $("frc-profile-btn").onclick = () => { document.body.classList.remove("first-run-simple"); $("btn-first-run-advanced").hidden = true; const el = document.querySelector(".yf-settings"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  $("frc-mic-btn").onclick = () => { const el = $("btn-mic-test"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.click(); } };
+  $("btn-first-run-advanced").onclick = () => { document.body.classList.remove("first-run-simple"); $("btn-first-run-advanced").hidden = true; };
     $("btn-preview").onclick = async () => {
       const btn = $("btn-preview");
       const seq = ++S.previewSeq;
