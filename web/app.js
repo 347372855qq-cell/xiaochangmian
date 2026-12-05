@@ -1869,14 +1869,15 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       }
       await saveOnbProfile({ onboarding_completed: true, onboarding_skipped: false });
       S.userDirty = false;
-      screen("calibration");
-      showCalibrationIntro();
-      toast("资料已保存。先校准题库，也可以跳过直接开始。");
+      trackEvent("onboarding_complete", {});
+      screen("setup");
+      updateReady();
+      toast("资料已保存，可以直接开始第一场；题库校准可稍后在首页进入。");
     } catch (e) {
       if (status) status.textContent = e.message || "保存失败，请重试";
     } finally {
       finish.disabled = false;
-      finish.textContent = "完成，进入首页";
+      finish.textContent = "完成，开始第一场";
     }
   }
 
