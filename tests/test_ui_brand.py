@@ -314,7 +314,7 @@ def static_checks() -> None:
         'class="support"' not in privacy_page and "下面把这套边界写清楚" not in privacy_page,
     )
     check("privacy/no-kicker", "小场面 · 隐私说明" not in privacy_page)
-    check("privacy/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in privacy_page)
+    check("privacy/back-link", '<a class="page-back privacy-back" href="/">返回首页</a>' in privacy_page)
     check("privacy/no-cloud-server", "小场面没有云端服务器" in privacy_page)
     check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
     check(

@@ -1005,3 +1005,5 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .telemetry-consent-card p{font-size:13px;line-height:1.7;color:var(--yf-ink-2)}
 .telemetry-consent-card .fine{color:var(--yf-muted);font-size:12px}
 .telemetry-consent-card .row{justify-content:flex-start;margin-top:14px}
+
+.telemetry-consent-card .row button{min-width:160px;min-height:48px;width:auto;font-size:14px;padding:0 18px}

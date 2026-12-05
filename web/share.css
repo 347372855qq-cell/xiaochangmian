@@ -306,3 +306,6 @@ body{
 .share-empty-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase}
 .share-empty h2{font-family:var(--serif);font-size:clamp(28px,4vw,44px);line-height:1.2;margin:14px 0 12px;color:var(--ink);font-weight:500}
 .share-empty p{color:var(--muted);font-size:13px;line-height:1.8;margin:0 auto 12px}
+
+.page-back.privacy-back{height:44px;padding:0 18px;border:1px solid var(--rule-2);border-radius:12px;background:#fff;color:var(--ink);font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.page-back.privacy-back:hover{background:#fff;color:var(--accent);border-color:var(--accent)}
