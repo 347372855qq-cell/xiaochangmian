@@ -57,6 +57,15 @@
 2. 验证单飞修复：新一场本机事件数 = D1 事件数，不应重复。
 3. 等用户给 GitHub 仓库 URL 后做真实 Release/升级验证；这是公开发布硬门槛。
 
+## 2026-12-07 首个公开 Beta Release
+
+- 公开仓库：https://github.com/347372855qq-cell/xiaochangmian
+- Release：v0.1.1 — Unsigned Beta（Pre-release）
+- installer：XiaoChangMian-Setup-0.1.1.exe，101,285,101 bytes
+- SHA-256：089243D1AB855BAE6E4B05B6DF0FAE0BCA2D522A895D7249444688EB7BC1A6F2
+- 代码签名：NotSigned；发布页已标注未签名 Beta
+- 下一步：申请 SignPath Foundation；通过后发布签名版。
+
 ## 2026-12-07 P0 修复
 
 **触发**：用户批准修发布前 P0。按“先证据、再最小修复、同路径验证”处理，未改架构。
