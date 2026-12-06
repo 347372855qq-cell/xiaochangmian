@@ -76,7 +76,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "feedback_upload": {"enabled": False, "interval_days": 7, "last_upload_at": 0},
     "opening_variation": True,
     "telemetry": {"enabled": False, "decided": False},
-    "privacy_choice_version": 2,
+    "privacy_choice_version": 3,
 }
 
 PROVIDER_PRESETS = {
@@ -178,11 +178,15 @@ def migrate_privacy_choices() -> None:
         return
     try:
         data = json.loads(SETTINGS_PATH.read_text("utf-8"))
-        if int(data.get("privacy_choice_version") or 0) >= 2:
+        if int(data.get("privacy_choice_version") or 0) >= 3:
             return
-        data["privacy_choice_version"] = 2
+        # v3: the three uploads are one unified "improvement plan" choice.
+        # Disable all once so the single checkbox cannot imply a partial grant.
+        data["privacy_choice_version"] = 3
         data.setdefault("calibration", {})["upload"] = False
         data.setdefault("feedback_upload", {})["enabled"] = False
+        data.setdefault("telemetry", {})["enabled"] = False
+        data.setdefault("telemetry", {})["decided"] = True
         if SETTINGS_PATH.exists():
             _write_json_atomic(SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak"), _settings_for_disk(data))
         _write_json_atomic(SETTINGS_PATH, _settings_for_disk(data))

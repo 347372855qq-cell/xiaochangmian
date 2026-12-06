@@ -1039,3 +1039,14 @@ body.first-run-simple #btn-first-run-advanced{display:inline-block}
 .settings-section .cal-setting{margin-top:10px}
 .settings-section .settings-nav{margin:0 0 10px;padding:0;border:0}
 .settings-section .settings-utility{margin:0;padding:0;border:0}
+
+.key-guide-fallback{margin:8px 0 0}
+.key-guide-button{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--yf-line);border-radius:9px;background:#fff;color:var(--yf-ink);font-size:12px;font-weight:600;text-decoration:none}
+.key-guide-button:hover{border-color:var(--yf-accent-ink);color:var(--yf-accent-ink)}
+.improvement-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.improvement-row .cal-setting{margin:0}
+.improvement-link{font-size:12px;color:var(--yf-accent-ink);text-decoration:underline}
+.settings-support-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.settings-action-btn{appearance:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:1px solid var(--yf-line);border-radius:9px;background:#fff;color:var(--yf-ink-2);font:inherit;font-size:12px;font-weight:600;text-decoration:none}
+.settings-action-btn:hover{border-color:var(--yf-accent-ink);color:var(--yf-accent-ink)}
+.settings-section .settings-divider{margin:14px 0}

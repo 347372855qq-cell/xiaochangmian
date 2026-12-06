@@ -471,20 +471,10 @@
           <a class="ghost-btn" href="/guide-api-key.html">看教程</a>
           <button class="key-guide-close" id="key-guide-close" type="button" aria-label="关闭教程提示" title="关闭">×</button>
         </div>
-        <p class="fine key-guide-fallback" id="key-guide-fallback"><a href="/guide-api-key.html">第一次用？看申请教程 →</a></p>
+        <p class="key-guide-fallback" id="key-guide-fallback"><a class="key-guide-button" href="/guide-api-key.html">看 API Key 申请教程 →</a></p>
         <div class="drawer-actions"><button class="ghost-btn" id="btn-test-llm">测试连接</button><button class="primary-btn small" id="btn-save-settings">保存</button></div>
         <p class="fine" id="set-test-result"></p>
         <p class="fine">测试使用当前填写内容；模型列表获取失败时可用自定义模型名。</p>
-      </div>
-
-      <div class="settings-section">
-        <h4>数据与隐私</h4>
-        <label class="cal-setting"><input type="checkbox" id="set-telemetry" /> 发送匿名使用数据</label>
-        <p class="fine">只记录功能是否成功；不含面试内容或 Key。</p>
-        <label class="cal-setting"><input type="checkbox" id="set-calibration-upload" /> 匿名上传题库校准记录</label>
-        <label class="cal-setting"><input type="checkbox" id="set-feedback-upload" /> 定期上传复盘反馈</label>
-        <label class="field"><span>上传周期</span><select id="set-feedback-interval"><option value="3">每 3 天</option><option value="7" selected>每 7 天</option></select></label>
-        <p class="fine">以上上传默认关闭，可随时修改。<a href="/privacy.html">隐私说明</a></p>
       </div>
 
       <div class="settings-section">
@@ -495,20 +485,30 @@
       </div>
 
       <div class="settings-section">
+        <h4>数据与隐私</h4>
+        <div class="improvement-row">
+          <label class="cal-setting improvement-check"><input type="checkbox" id="set-improvement" /> 参与</label>
+          <a class="improvement-link" href="/improvement-plan.html" target="_blank" rel="noopener">共享改进计划</a>
+        </div>
+        <p class="fine">关闭时不上传匿名使用数据、校准记录和复盘反馈；默认关闭。</p>
+      </div>
+
+      <div class="settings-section">
         <h4>记录与支持</h4>
         <div class="settings-nav" aria-label="更多入口">
           <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
           <button class="chip-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
           <a class="chip-btn" href="/brand.html">关于小场面</a>
         </div>
-        <div class="settings-utility topbar-actions">
-          <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
-          <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
-          <button class="chip-btn" id="btn-diagnostics" type="button">导出诊断包</button>
-          <span class="fine" id="diag-status"></span>
-          <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
-          <span class="fine app-version" id="app-version"></span>
+        <div class="settings-divider" aria-hidden="true"></div>
+        <div class="settings-support-actions topbar-actions">
+          <a class="settings-action-btn chip-btn privacy-chip" href="/privacy.html">隐私</a>
+          <a class="settings-action-btn chip-btn" href="/feedback.html?from=start">反馈</a>
+          <button class="settings-action-btn chip-btn" id="btn-diagnostics" type="button">导出诊断包</button>
+          <button class="settings-action-btn chip-btn" id="btn-sound" type="button" aria-pressed="true">音效</button>
         </div>
+        <p class="fine" id="diag-status"></p>
+        <p class="fine app-version" id="app-version"></p>
       </div>
     </div></div>
   </aside>

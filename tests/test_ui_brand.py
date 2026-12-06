@@ -234,7 +234,18 @@ def static_checks() -> None:
         ),
     )
     check("index/no-old-name", "面镜" not in visible_index and "MIRROR INTERVIEW" not in index)
-    check("index/privacy-link", '<a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>' in index)
+    check("index/privacy-link", 'class="settings-action-btn chip-btn privacy-chip"' in index and 'href="/privacy.html">隐私</a>' in index)
+    check(
+        "index/improvement-unified",
+        'id="set-improvement"' in index
+        and "共享改进计划" in index
+        and 'id="set-telemetry"' not in index
+        and 'href="/improvement-plan.html"' in index,
+        )
+    check(
+        "index/support-buttons",
+        index.count("settings-action-btn") >= 4 and 'id="btn-diagnostics"' in index and 'id="btn-sound"' in index,
+        )
     check(
         "index/key-privacy-copy",
         'id="set-key-privacy"' in index
@@ -255,7 +266,7 @@ def static_checks() -> None:
     )
     check("index/settings-provider-label", "<span>厂商</span>" in index and "模型（Provider）" not in index)
     check("index/settings-no-fee-copy", "约可练 20–40 场" not in index)
-    check("index/feedback-link", '<a class="chip-btn" href="/feedback.html?from=start">反馈</a>' in index)
+    check("index/feedback-link", 'settings-action-btn chip-btn" href="/feedback.html?from=start">反馈</a>' in index)
     check("index/ended-feedback-link", 'id="ended-feedback-link"' in index and 'from=ended' in index)
     check("index/answer-feedback", 'id="answer-feedback"' in index and 'data-tag="generic"' in index)
     check("app/feedback-toggle", "toggleQuestionFeedback" in app_js and "renderAnswerFeedback" in app_js)
@@ -315,7 +326,7 @@ def static_checks() -> None:
     )
     check("privacy/no-kicker", "小场面 · 隐私说明" not in privacy_page)
     check("privacy/back-link", '<a class="page-back privacy-back" href="/">返回首页</a>' in privacy_page)
-    check("privacy/telemetry-disclosure", "匿名使用数据（用户改进计划）" in privacy_page and "只有你明确同意" in privacy_page)
+    check("privacy/telemetry-disclosure", "共享改进计划" in privacy_page and "只有你明确同意" in privacy_page)
     check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
     check(
         "privacy/remote-services",

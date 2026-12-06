@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>共享改进计划 · 小场面</title>
+<meta name="description" content="小场面共享改进计划说明：收集什么、用途、频率、退出方式和敏感数据边界。" />
+<meta name="theme-color" content="#f3efe7" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="stylesheet" href="/share.css" />
+</head>
+<body class="brand-page">
+<main class="page" id="page">
+  <a class="page-back" href="/">← 返回小场面</a>
+  <header class="masthead brand-hero">
+    <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" width="132" height="132" alt="小场面" /></div>
+    <h1>共享改进计划</h1>
+    <p class="dek brand-slogan">默认关闭。只在你主动勾选后，才帮助小场面改进。</p>
+  </header>
+
+  <section class="brand-intro">
+    <p class="lede">这个计划用于判断功能是否正常、哪一步失败，以及题库和复盘是否真的有帮助。它不是面试内容云存储。</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-index">01</span><h2>会收集什么</h2></div>
+    <ul class="claim-list">
+      <li class="claim"><span class="claim-tag net">匿名</span><div><b>使用事件。</b><p>随机安装 ID、版本、系统、功能是否成功、失败类型、耗时和功能日志摘要。</p></div></li>
+      <li class="claim"><span class="claim-tag net">可选</span><div><b>题库校准与复盘反馈。</b><p>角色、题目、备注等用于改进题库；每 7 天最多合并上传一次。</p></div></li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-index">02</span><h2>不会收集什么</h2></div>
+    <ul class="claim-list">
+      <li class="claim"><span class="claim-tag yes">不收集</span><div><b>录音、逐字稿、回答内容。</b><p>也不会收集姓名、邮箱、完整 JD/简历或 API Key。</p></div></li>
+      <li class="claim"><span class="claim-tag yes">不广告</span><div><b>不做用户画像、广告投放或数据交易。</b><p>数据只用于产品改进和故障分析。</p></div></li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-index">03</span><h2>频率、存储与退出</h2></div>
+    <ul class="claim-list">
+      <li class="claim"><span class="claim-tag net">频率</span><div><b>约每 7 天。</b><p>校准/反馈合并上传；失败事件会随事件队列发送。</p></div></li>
+      <li class="claim"><span class="claim-tag net">处理方</span><div><b>Cloudflare Worker / D1。</b><p>仅用于接收和保存匿名事件；不是面试内容数据库。</p></div></li>
+      <li class="claim"><span class="claim-tag yes">退出</span><div><b>设置 → 数据与隐私 → 取消勾选。</b><p>关闭后不再新增上传；本机已有记录可删除 <code>%LOCALAPPDATA%\Youpu\data</code>。</p></div></li>
+    </ul>
+  </section>
+
+  <section class="brand-intro">
+    <p class="lede">完整的数据流向、第三方服务和删除方式见 <a href="/privacy.html">隐私说明</a>。关闭改进计划不影响面试、复盘和本地记录。</p>
+  </section>
+</main>
+</body>
+</html>

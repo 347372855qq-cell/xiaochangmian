@@ -1492,12 +1492,9 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       $("set-key-hint").textContent = s.llm.has_key ? `已保存 ${s.llm.key_hint}` : "必填";
     }
     $("set-test-result").textContent = "";
-    if ($("set-calibration-upload")) $("set-calibration-upload").checked = !(S.settings && S.settings.calibration && S.settings.calibration.upload === false);
     if ($("set-refine-answers")) $("set-refine-answers").checked = !(S.settings && S.settings.refine_answers === false);
     if ($("set-opening-variation")) $("set-opening-variation").checked = !(S.settings && S.settings.opening_variation === false);
-    if ($("set-telemetry")) $("set-telemetry").checked = !!(S.settings && S.settings.telemetry && S.settings.telemetry.enabled);
-    if ($("set-feedback-upload")) $("set-feedback-upload").checked = !(S.settings && S.settings.feedback_upload && S.settings.feedback_upload.enabled === false);
-    if ($("set-feedback-interval")) $("set-feedback-interval").value = String((S.settings && S.settings.feedback_upload && S.settings.feedback_upload.interval_days) || 7);
+    if ($("set-improvement")) $("set-improvement").checked = !!(S.settings && S.settings.telemetry && S.settings.telemetry.enabled);
 
     const voice = $("f-voice");
     const voices = (s.voices && Object.keys(s.voices).length) ? s.voices : FALLBACK_VOICES;
@@ -1601,6 +1598,12 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       tts: { voice: $("f-voice").value },
     };
     if (key) payload.llm.api_key = key;
+    const improvement = !!($("set-improvement") && $("set-improvement").checked);
+    payload.telemetry = { enabled: improvement, decided: true };
+    payload.calibration = { upload: improvement };
+    payload.feedback_upload = { enabled: improvement, interval_days: 7 };
+    payload.opening_variation = !!($("set-opening-variation") && $("set-opening-variation").checked);
+    payload.refine_answers = !!($("set-refine-answers") && $("set-refine-answers").checked);
     try {
       const resp = await fetch("/api/settings", {
         method: "POST",
@@ -2109,8 +2112,17 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     const box = $("telemetry-consent");
     if (box) box.hidden = true;
     try {
-      await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telemetry: { enabled: !!allow, decided: true } }) });
-      if (S.settings) S.settings.telemetry = { enabled: !!allow, decided: true };
+      await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        telemetry: { enabled: !!allow, decided: true },
+        calibration: { upload: !!allow },
+        feedback_upload: { enabled: !!allow, interval_days: 7 },
+      }) });
+      if (S.settings) {
+        S.settings.telemetry = { enabled: !!allow, decided: true };
+        S.settings.calibration = { upload: !!allow };
+        S.settings.feedback_upload = { enabled: !!allow, interval_days: 7 };
+      }
+      if ($("set-improvement")) $("set-improvement").checked = !!allow;
       if (allow) trackEvent("app_start", { version: APP_VERSION });
     } catch (e) { /* consent can be retried from settings */ }
   }
@@ -6076,6 +6088,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     };
     $("btn-save-settings").onclick = saveSettings;
   $("btn-diagnostics").onclick = exportDiagnostics;
+  const improvementToggle = $("set-improvement");
+  if (improvementToggle) improvementToggle.onchange = () => saveSettings();
   $("survey-submit").onclick = submitSessionSurvey;
     $("btn-test-llm").onclick = testLLM;
     $("set-provider").onchange = () => {
