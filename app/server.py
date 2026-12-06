@@ -6,13 +6,18 @@ Run from the project root:
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
 import os
+import platform
 import random
+import re
+import sqlite3
 import sys
 import time
 import traceback
+import zipfile
 from logging.handlers import RotatingFileHandler
 
 import httpx
@@ -372,6 +377,80 @@ async def telemetry_ack(payload: dict[str, Any]) -> dict[str, Any]:
 @app.get("/api/telemetry/local-summary")
 async def telemetry_local_summary() -> dict[str, Any]:
     return {"ok": True, "events": db.telemetry_counts()}
+
+
+def _redact_diagnostics(text: str) -> str:
+    text = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "[REDACTED_KEY]", text)
+    text = re.sub(r"(?i)(api[_-]?key|authorization|bearer)[=: ]+[^\s,]+", r"\1=[REDACTED]", text)
+    return text
+
+
+@app.post("/api/diagnostics/export")
+async def export_diagnostics() -> Response:
+    """Build a local-only diagnostic bundle with no interview content or secrets."""
+    import datetime
+    stats = {}
+    latest = None
+    try:
+        c = sqlite3.connect(str(db.DB_PATH))
+        c.row_factory = sqlite3.Row
+        for table in ("sessions", "turns", "events", "questions", "feedback_entries", "telemetry_events"):
+            try:
+                stats[table] = int(c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+            except Exception:
+                stats[table] = None
+        row = c.execute("SELECT id, created_at, end_reason, length(coalesce(report,'')) AS report_chars FROM sessions ORDER BY id DESC LIMIT 1").fetchone()
+        if row:
+            latest = {"id": row["id"], "created_at": row["created_at"], "end_reason": row["end_reason"], "report_chars": row["report_chars"]}
+        c.close()
+    except Exception as exc:
+        stats["error"] = type(exc).__name__
+    settings = load_settings()
+    llm = settings.get("llm") or {}
+    payload = {
+        "app_version": app.version,
+        "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "data_dir": str(DATA_DIR),
+        "db_counts": stats,
+        "latest_session": latest,
+        "settings": {
+            "provider": llm.get("provider"),
+            "base_url": llm.get("base_url"),
+            "has_key": bool(llm.get("api_key")),
+            "telemetry": bool((settings.get("telemetry") or {}).get("enabled")),
+            "calibration_upload": bool((settings.get("calibration") or {}).get("upload")),
+            "feedback_upload": bool((settings.get("feedback_upload") or {}).get("enabled")),
+        },
+        "telemetry_counts": db.telemetry_counts(),
+    }
+    log_path = LOG_DIR / "server.log"
+    logs = ""
+    if log_path.exists():
+        logs = _redact_diagnostics("\n".join(log_path.read_text("utf-8", errors="replace").splitlines()[-300:]))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("diagnostics.json", json.dumps(payload, ensure_ascii=False, indent=2))
+        z.writestr("server.log.tail.txt", logs)
+        z.writestr("README.txt", "小场面诊断包\n不含录音/逐字稿/回答内容/API Key。\nserver.log.tail.txt 可能包含设备名、岗位和错误码。\n")
+    name = "xiaochangmian-diagnostics-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + ".zip"
+    return Response(content=buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.post("/api/feedback/survey")
+async def submit_survey(payload: dict[str, Any]) -> dict[str, Any]:
+    audio = str(payload.get("audio") or "").strip()[:20]
+    report = str(payload.get("report") or "").strip()[:20]
+    again = str(payload.get("again") or "").strip()[:20]
+    if not audio or not report or not again:
+        return JSONResponse({"ok": False, "message": "请完成三项评分"}, status_code=400)
+    note = str(payload.get("note") or "").strip()[:1000]
+    record = {"audio": audio, "report": report, "again": again, "note": note, "session_id": payload.get("session_id")}
+    db.add_feedback_entry("survey", json.dumps(record, ensure_ascii=False), "ended", app.version)
+    if (load_settings().get("telemetry") or {}).get("enabled"):
+        db.add_telemetry_event("feedback_submitted", {"audio": audio, "report": report, "again": again, "has_note": bool(note)})
+    return {"ok": True}
 
 
 @app.get("/api/health")

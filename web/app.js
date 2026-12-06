@@ -1612,7 +1612,9 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
         $("set-test-result").textContent = data.message || "保存失败";
         return;
       }
+      const hadKey = !!(S.settings && S.settings.llm && S.settings.llm.has_key);
       S.settings = data;
+      if (!hadKey && data.llm && data.llm.has_key) trackEvent("key_configured", {});
       renderSettings();
       updateReady();
       $("set-test-result").textContent = "已保存";
@@ -2330,6 +2332,46 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     document.body.classList.toggle("first-run-simple", !!on);
   }
 
+  async function exportDiagnostics() {
+    const status = $("diag-status");
+    if (status) status.textContent = "正在生成…";
+    try {
+      const resp = await fetch("/api/diagnostics/export", { method: "POST" });
+      if (!resp.ok) throw new Error("diagnostics failed");
+      const blob = await resp.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "xiaochangmian-diagnostics.zip";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      if (status) status.textContent = "已导出，请把 zip 发给开发者";
+    } catch (e) {
+      if (status) status.textContent = "导出失败，请稍后重试";
+    }
+  }
+
+  async function submitSessionSurvey() {
+    const status = $("survey-status");
+    const btn = $("survey-submit");
+    if (btn) btn.disabled = true;
+    if (status) status.textContent = "提交中…";
+    try {
+      const resp = await fetch("/api/feedback/survey", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        session_id: S.sessionId || null,
+        audio: $("survey-audio").value,
+        report: $("survey-report").value,
+        again: $("survey-again").value,
+        note: $("survey-note").value.trim(),
+      }) });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.message || "提交失败");
+      if (status) status.textContent = "已保存，谢谢";
+    } catch (e) {
+      if (status) status.textContent = e.message || "提交失败";
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function renderFirstRunCheck() {
     const box = $("first-run-check");
     if (!box) return;
@@ -2734,6 +2776,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             toast("没有检测到麦克风声音");
           } else {
             localStorage.setItem(MIC_STORAGE_KEY, S.micDeviceId || "");
+            S.micTestPassed = true;
+            trackEvent("mic_test_passed", {});
+            updateReady();
+            renderFirstRunCheck();
             updateMicHint(`检测到声音：${label}。可以开始面试。`);
             toast("麦克风有声音");
           }
@@ -6029,6 +6075,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }
     };
     $("btn-save-settings").onclick = saveSettings;
+  $("btn-diagnostics").onclick = exportDiagnostics;
+  $("survey-submit").onclick = submitSessionSurvey;
     $("btn-test-llm").onclick = testLLM;
     $("set-provider").onchange = () => {
       const provider = $("set-provider").value;

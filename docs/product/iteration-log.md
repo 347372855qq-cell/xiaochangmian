@@ -57,6 +57,15 @@
 2. 验证单飞修复：新一场本机事件数 = D1 事件数，不应重复。
 3. 等用户给 GitHub 仓库 URL 后做真实 Release/升级验证；这是公开发布硬门槛。
 
+## 2026-12-07 测试基础设施
+
+- 新增设置页「导出诊断包」：版本/系统/数据库计数/脱敏日志；不含录音、逐字稿、Key；
+- 结束页新增赛后 3 项结构化反馈 + 可选一句问题；
+- 补齐 `key_configured`、`mic_test_passed` 事件；
+- 验证：诊断 zip 807 bytes，无 API Key/反馈文本；survey API 正常；
+- 部署：health=True、history=105、hash `36F067FC249B2581`；contract 44/44、regression 32/32、brand 245/245、e2e 35/35；
+- 注意：这是内部构建，尚未重新发 GitHub Release；朋友测试前需先完成 P1 并生成统一 Beta 包。
+
 ## 2026-12-07 首个公开 Beta Release
 
 - 公开仓库：https://github.com/347372855qq-cell/xiaochangmian

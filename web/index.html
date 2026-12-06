@@ -388,6 +388,16 @@
           </div>
         </div>
               </aside>
+      <section class="session-survey" id="session-survey" aria-labelledby="survey-title">
+        <div class="survey-head"><p class="yf-focus-k">赛后反馈</p><h3 id="survey-title">这轮体验怎么样？</h3></div>
+        <div class="survey-grid">
+          <label>音频<select id="survey-audio"><option value="ok">正常</option><option value="lag">卡顿</option><option value="none">没声音</option></select></label>
+          <label>复盘<select id="survey-report"><option value="useful">有用</option><option value="ok">一般</option><option value="useless">没用</option></select></label>
+          <label>再用<select id="survey-again"><option value="yes">愿意</option><option value="maybe">不确定</option><option value="no">不愿意</option></select></label>
+        </div>
+        <textarea id="survey-note" rows="2" maxlength="1000" placeholder="可选：用一句话说最卡的一点"></textarea>
+        <div class="survey-foot"><button class="yf-primary" id="survey-submit" type="button">提交反馈</button><span id="survey-status"></span></div>
+      </section>
       <section class="ended-report-panel yf-report-panel" aria-label="面试复盘">
         <div class="ended-report-head">
           <span>面试复盘</span>
@@ -489,6 +499,8 @@
       <div class="settings-utility topbar-actions">
         <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
         <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
+        <button class="chip-btn" id="btn-diagnostics" type="button">导出诊断包</button>
+        <span class="fine" id="diag-status"></span>
         <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
         <span class="fine app-version" id="app-version"></span>
       </div>
