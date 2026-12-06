@@ -76,6 +76,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "feedback_upload": {"enabled": False, "interval_days": 7, "last_upload_at": 0},
     "opening_variation": True,
     "telemetry": {"enabled": False, "decided": False},
+    "privacy_choice_version": 2,
 }
 
 PROVIDER_PRESETS = {
@@ -163,6 +164,31 @@ def migrate_settings() -> None:
                 logger.info("settings: migrated plaintext API key in %s", path.name)
         except Exception as exc:  # noqa: BLE001
             logger.error("settings: DPAPI migration failed for %s: %s", path.name, type(exc).__name__)
+    migrate_privacy_choices()
+
+
+def migrate_privacy_choices() -> None:
+    """One-time migration: old defaults had calibration/feedback uploads on.
+
+    Users never explicitly opted in to those old defaults. Disable both once,
+    then let them decide in Settings. The marker prevents re-disabling a later
+    explicit opt-in.
+    """
+    if not SETTINGS_PATH.exists():
+        return
+    try:
+        data = json.loads(SETTINGS_PATH.read_text("utf-8"))
+        if int(data.get("privacy_choice_version") or 0) >= 2:
+            return
+        data["privacy_choice_version"] = 2
+        data.setdefault("calibration", {})["upload"] = False
+        data.setdefault("feedback_upload", {})["enabled"] = False
+        if SETTINGS_PATH.exists():
+            _write_json_atomic(SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak"), _settings_for_disk(data))
+        _write_json_atomic(SETTINGS_PATH, _settings_for_disk(data))
+        logger.info("settings: migrated legacy upload defaults to opt-in")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("settings: privacy migration skipped: %s", type(exc).__name__)
 
 
 def load_settings() -> dict[str, Any]:

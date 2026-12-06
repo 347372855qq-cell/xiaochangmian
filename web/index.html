@@ -452,59 +452,65 @@
     </div>
   </div>
   <div class="drawer-mask" id="drawer-mask"></div>
-  <aside class="drawer" id="drawer-settings" aria-label="模型设置">
-    <div class="drawer-head"><h3>模型设置</h3><button class="icon-btn" data-close>×</button></div>
+  <aside class="drawer" id="drawer-settings" aria-label="设置">
+    <div class="drawer-head"><h3>设置</h3><button class="icon-btn" data-close>×</button></div>
     <div class="drawer-body">
-      <div class="settings-nav" aria-label="更多入口">
-        <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
-        <button class="chip-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
-        <a class="chip-btn" href="/brand.html">关于小场面</a>
-      </div>
-      <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
-      <p class="fine" id="set-key-privacy">Key 用 Windows DPAPI 加密保存在本机设置文件，不写日志；只作为请求凭证发送给你填写的 API 厂商。</p>
-      <p class="fine" id="set-key-hint"></p>
-      <div class="key-guide-callout" id="key-guide-callout" hidden>
-        <div class="key-guide-copy">
-          <b>还没有 API Key？</b>
-          <span>先看 3 分钟申请教程。</span>
+      <div class="settings-section">
+        <h4>模型连接</h4>
+        <label class="field"><span>厂商</span><select id="set-provider"></select></label>
+        <label class="field"><span>模型名</span>
+          <select id="set-model"></select>
+          <input id="set-model-custom" type="text" placeholder="输入自定义模型名" hidden />
+        </label>
+        <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
+        <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+        <p class="fine" id="set-key-privacy">Key 仅存本机（DPAPI 加密），只发给你配置的厂商。</p>
+        <p class="fine" id="set-key-hint"></p>
+        <div class="key-guide-callout" id="key-guide-callout" hidden>
+          <div class="key-guide-copy"><b>还没有 API Key？</b><span>先看 3 分钟申请教程。</span></div>
+          <a class="ghost-btn" href="/guide-api-key.html">看教程</a>
+          <button class="key-guide-close" id="key-guide-close" type="button" aria-label="关闭教程提示" title="关闭">×</button>
         </div>
-        <a class="ghost-btn" href="/guide-api-key.html">看教程</a>
-        <button class="key-guide-close" id="key-guide-close" type="button" aria-label="关闭教程提示" title="关闭">×</button>
+        <p class="fine key-guide-fallback" id="key-guide-fallback"><a href="/guide-api-key.html">第一次用？看申请教程 →</a></p>
+        <div class="drawer-actions"><button class="ghost-btn" id="btn-test-llm">测试连接</button><button class="primary-btn small" id="btn-save-settings">保存</button></div>
+        <p class="fine" id="set-test-result"></p>
+        <p class="fine">测试使用当前填写内容；模型列表获取失败时可用自定义模型名。</p>
       </div>
-      <p class="fine key-guide-fallback" id="key-guide-fallback"><a href="/guide-api-key.html">第一次用？看申请教程 →</a></p>
-      <div class="drawer-actions">
-        <button class="ghost-btn" id="btn-test-llm">测试连接</button>
-        <button class="primary-btn small" id="btn-save-settings">保存</button>
-      </div>
-      <p class="fine" id="set-test-result"></p>
-      <label class="cal-setting"><input type="checkbox" id="set-telemetry" /> 发送匿名使用数据（只记录功能是否成功；不含面试内容）</label>
-      <p class="fine">当前版本仅保存在本机；联网上报会在后续版本按隐私政策开启。</p>
-      <label class="cal-setting"><input type="checkbox" id="set-opening-variation" checked /> 每次开场的缓冲语轻微变化（本地模板为主，低频刷新）</label>
-      <label class="cal-setting"><input type="checkbox" id="set-refine-answers" checked /> 提交后自动整理回答（去语气词/补标点，报告与分享使用整理稿）</label>
-      <p class="fine">使用你填写的 API 厂商；整理失败保留原始回答，不阻断面试。</p>
-      <label class="cal-setting"><input type="checkbox" id="set-calibration-upload" /> 匿名上传题库校准记录（用于优化出题）</label>
-      <p class="fine">关闭后校准记录只保存在本机；上传不含 API Key、录音或完整简历。</p>
-      <label class="cal-setting"><input type="checkbox" id="set-feedback-upload" /> 周期批量上传复盘反馈（合并成一封，省邮件额度）</label>
-      <label class="field"><span>上传周期</span><select id="set-feedback-interval"><option value="3">每 3 天</option><option value="7" selected>每 7 天</option></select></label>
 
-      <div class="settings-divider" aria-hidden="true"></div>
-      <label class="field"><span>厂商</span><select id="set-provider"></select></label>
-      <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
-      <label class="field"><span>模型名</span>
-        <select id="set-model"></select>
-        <input id="set-model-custom" type="text" placeholder="输入自定义模型名" hidden />
-      </label>
-      <p class="fine">测试成功后会尝试获取当前厂商的模型列表；获取不到时使用预设模型，可手动选择「自定义模型名」。</p>
-      <p class="fine">Key 只保存在本机。DeepSeek 申请：platform.deepseek.com → API Keys。测试连接使用当前填写内容（不必先保存）。</p>
-      <div class="settings-utility topbar-actions">
-        <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
-        <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
-        <button class="chip-btn" id="btn-diagnostics" type="button">导出诊断包</button>
-        <span class="fine" id="diag-status"></span>
-        <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
-        <span class="fine app-version" id="app-version"></span>
+      <div class="settings-section">
+        <h4>数据与隐私</h4>
+        <label class="cal-setting"><input type="checkbox" id="set-telemetry" /> 发送匿名使用数据</label>
+        <p class="fine">只记录功能是否成功；不含面试内容或 Key。</p>
+        <label class="cal-setting"><input type="checkbox" id="set-calibration-upload" /> 匿名上传题库校准记录</label>
+        <label class="cal-setting"><input type="checkbox" id="set-feedback-upload" /> 定期上传复盘反馈</label>
+        <label class="field"><span>上传周期</span><select id="set-feedback-interval"><option value="3">每 3 天</option><option value="7" selected>每 7 天</option></select></label>
+        <p class="fine">以上上传默认关闭，可随时修改。<a href="/privacy.html">隐私说明</a></p>
       </div>
-    </div>
+
+      <div class="settings-section">
+        <h4>面试偏好</h4>
+        <label class="cal-setting"><input type="checkbox" id="set-opening-variation" checked /> 开场缓冲语偶尔变化</label>
+        <label class="cal-setting"><input type="checkbox" id="set-refine-answers" checked /> 自动整理回答（去语气词、补标点）</label>
+        <p class="fine">整理失败时保留原始回答。</p>
+      </div>
+
+      <div class="settings-section">
+        <h4>记录与支持</h4>
+        <div class="settings-nav" aria-label="更多入口">
+          <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
+          <button class="chip-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
+          <a class="chip-btn" href="/brand.html">关于小场面</a>
+        </div>
+        <div class="settings-utility topbar-actions">
+          <a class="chip-btn privacy-chip" href="/privacy.html">隐私</a>
+          <a class="chip-btn" href="/feedback.html?from=start">反馈</a>
+          <button class="chip-btn" id="btn-diagnostics" type="button">导出诊断包</button>
+          <span class="fine" id="diag-status"></span>
+          <button class="chip-btn sound-toggle" id="btn-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+          <span class="fine app-version" id="app-version"></span>
+        </div>
+      </div>
+    </div></div>
   </aside>
 
   <aside class="drawer" id="drawer-bank" aria-label="题库">

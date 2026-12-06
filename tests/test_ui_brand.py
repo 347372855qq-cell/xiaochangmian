@@ -238,13 +238,13 @@ def static_checks() -> None:
     check(
         "index/key-privacy-copy",
         'id="set-key-privacy"' in index
-        and "Key 用 Windows DPAPI 加密保存在本机设置文件" in index
-        and "API 厂商" in index,
+        and "DPAPI 加密" in index
+        and "厂商" in index,
     )
     check(
         "index/settings-api-first",
-        index.find('id="set-key"') < index.find('id="btn-test-llm"') < index.find('id="set-provider"'),
-        "API Key and test/save must precede provider/model fields",
+        index.find('id="set-provider"') < index.find('id="set-key"') < index.find('id="btn-test-llm"'),
+        "provider/model, then API key, then test/save",
     )
     check(
         "index/settings-model-select",
