@@ -240,7 +240,8 @@ def static_checks() -> None:
         'id="set-improvement"' in index
         and "共享改进计划" in index
         and 'id="set-telemetry"' not in index
-        and 'href="/improvement-plan.html"' in index,
+        and 'id="btn-improvement-details"' in index
+        and 'id="improvement-modal"' in index,
         )
     check(
         "index/support-buttons",

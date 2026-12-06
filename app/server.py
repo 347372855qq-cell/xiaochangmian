@@ -76,7 +76,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "feedback_upload": {"enabled": False, "interval_days": 7, "last_upload_at": 0},
     "opening_variation": True,
     "telemetry": {"enabled": False, "decided": False},
-    "privacy_choice_version": 3,
+    "privacy_choice_version": 4,
 }
 
 PROVIDER_PRESETS = {
@@ -178,15 +178,18 @@ def migrate_privacy_choices() -> None:
         return
     try:
         data = json.loads(SETTINGS_PATH.read_text("utf-8"))
-        if int(data.get("privacy_choice_version") or 0) >= 3:
+        if int(data.get("privacy_choice_version") or 0) >= 4:
             return
-        # v3: the three uploads are one unified "improvement plan" choice.
-        # Disable all once so the single checkbox cannot imply a partial grant.
-        data["privacy_choice_version"] = 3
-        data.setdefault("calibration", {})["upload"] = False
-        data.setdefault("feedback_upload", {})["enabled"] = False
-        data.setdefault("telemetry", {})["enabled"] = False
-        data.setdefault("telemetry", {})["decided"] = True
+        # v4: the initial onboarding asked for consent. If the user already
+        # decided, the unified checkbox should reflect that; otherwise keep
+        # everything off until they answer the consent prompt.
+        decided = bool((data.get("telemetry") or {}).get("decided"))
+        data["privacy_choice_version"] = 4
+        data.setdefault("calibration", {})["upload"] = decided
+        data.setdefault("feedback_upload", {})["enabled"] = decided
+        data.setdefault("telemetry", {})["enabled"] = decided
+        if not decided:
+            data.setdefault("telemetry", {})["decided"] = False
         if SETTINGS_PATH.exists():
             _write_json_atomic(SETTINGS_PATH.with_name(SETTINGS_PATH.name + ".bak"), _settings_for_disk(data))
         _write_json_atomic(SETTINGS_PATH, _settings_for_disk(data))

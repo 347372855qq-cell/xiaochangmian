@@ -1050,3 +1050,17 @@ body.first-run-simple #btn-first-run-advanced{display:inline-block}
 .settings-action-btn{appearance:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:1px solid var(--yf-line);border-radius:9px;background:#fff;color:var(--yf-ink-2);font:inherit;font-size:12px;font-weight:600;text-decoration:none}
 .settings-action-btn:hover{border-color:var(--yf-accent-ink);color:var(--yf-accent-ink)}
 .settings-section .settings-divider{margin:14px 0}
+
+.improvement-link{appearance:none;cursor:pointer;border:0;background:transparent;padding:0;font:inherit;font-size:12px;color:var(--yf-accent-ink);text-decoration:underline}
+.improvement-modal{position:fixed;inset:0;z-index:95;background:rgba(23,63,53,.32);display:flex;align-items:center;justify-content:center;padding:20px}
+.improvement-modal[hidden]{display:none}
+.improvement-modal-card{width:min(560px,100%);max-height:min(720px,90vh);overflow:auto;background:var(--yf-paper);border-radius:16px;padding:22px;box-shadow:0 18px 50px rgba(23,63,53,.25)}
+.improvement-modal-head{display:flex;align-items:center;justify-content:space-between}
+.improvement-modal-card h3{font-size:23px;margin:4px 0 8px}
+.improvement-intro{font-size:13px;line-height:1.7;color:var(--yf-muted);margin:0 0 16px}
+.improvement-points{display:grid;gap:10px;padding:14px;border:1px solid var(--yf-line-soft);border-radius:12px;background:var(--yf-paper-2)}
+.improvement-points div{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start}
+.improvement-points b{font-size:12px;color:var(--yf-ink)}
+.improvement-points span{font-size:12px;line-height:1.6;color:var(--yf-muted)}
+.improvement-modal-card .fine{margin:14px 0 0}
+.improvement-modal-card .yf-primary{margin-top:16px;width:100%;min-height:44px}
