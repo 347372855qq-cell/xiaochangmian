@@ -6,6 +6,13 @@
 
 当前界面采用「练习场」主题：场地灰白、深墨绿、训练橙；第一眼先看“今天只练一件事”，设置收在可展开区，复盘先给行动再看分数。设计过程与三屏原型见 [docs/design/worklog-round1-3.md](docs/design/worklog-round1-3.md) 与 [docs/design/prototype/index.html](docs/design/prototype/index.html)。
 
+## 下载与代码签名
+
+- 最新版本：[v0.1.1 Unsigned Beta](https://github.com/347372855qq-cell/xiaochangmian/releases/tag/v0.1.1)
+- **当前 Beta 未签名**：Windows 可能提示“未知发布者”；请核对 Release 页的 SHA-256。
+- 代码签名政策：[CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)
+- 免费签名由 SignPath.io 提供，证书由 SignPath Foundation 提供。
+
 ## 视觉与动效
 
 - **开始页**：目标卡来自上一场复盘（`next_focus`），下面是趋势、准备清单和「开始练习」；面试资料/声音/压力收进可展开的「面试资料与设置」。
@@ -131,10 +138,10 @@ tests/          端到端与校验测试
 
 ## 隐私与数据安全
 
-- 无账号、无云端数据库。API Key 用 Windows DPAPI 加密后存在本机 `data/settings.json`；会话和题库存在本机 SQLite（`data/youpu.db`，旧 `mirror.db` 首次启动自动备份迁移）。
+- 无账号、无保存面试内容的云端数据库。API Key 用 Windows DPAPI 加密后存在本机 `data/settings.json`；会话和题库存在本机 SQLite（`data/youpu.db`，旧 `mirror.db` 首次启动自动备份迁移）。
 - 完整隐私说明：[web/privacy.html](web/privacy.html)（产品内也可从首页「隐私」进入）。
-- 面试记录、题库和复盘在本机 SQLite；小场面不保存录音。
-- 在线语音识别会把音频交给 Edge 的语音服务，小场面只接收文字，不接收、不保存、不中转录音；回答文字会发给你自己配置的模型服务。
+- 面试记录、题库和复盘在本机 SQLite；小场面不保存录音。匿名使用数据默认关闭，只有你同意后才会发送版本、功能状态和失败类型。
+- 录音模式的整段 WAV 会先发给本机服务，再上传到 DeepSeek 语音接口转写；不保存录音。回答文字会发给你自己配置的模型服务。校准/反馈上传默认关闭。详见 [隐私说明](web/privacy.html)。
 - 每次保存配置都会保留上一版 `profile.json.bak` / `settings.json.bak`；如果 profile 丢失或损坏，会从备份或最近一场会话恢复。
 - 页面启动时如果本地服务正好在重启，会显示「配置加载失败，自动重试」，**不会把空表单当成已加载配置**；重试成功后自动回填。
 - 回归测试使用临时数据目录 + 模拟模型，不会读写你的真实配置。命名与数据迁移记录见 [docs/design/naming-audit.md](docs/design/naming-audit.md)。
