@@ -48,6 +48,16 @@
 | D-020 | 首次路径做减法：引导完成直接回首页，首次用户收起校准/高级设置，首场完成后再展开。 | 2026-12-06 | Implemented，待真实新用户手测 |
 
 
+## 2026-12-06 搁置：GitHub Issue / 用户反馈自动化
+
+状态：`deferred`，等真实 issue 出现后再评估，不进入开发。
+
+**想法**：用 GitHub 原生 Issue Forms + Actions 做第一层分类/补充信息；有量后再用 Cloudflare Worker + GitHub App 做验签、去重、AI 摘要/重复检测；维护者侧可选用 botmux 把 issue 变成飞书话题并驱动 AI 编程 Agent 调查，但必须人工审批后才回复/改代码。
+
+**为什么搁置**：当前外部 issue 为 0，先做自动化会优化一个不存在的流程；botmux 需要 WSL2/常开机器、飞书应用和公网入口，运维成本高于现阶段收益。
+
+**重启条件**：GitHub 公开后累计 ≥10 个真实 issue，或每周新 issue ≥5 个；先做 Phase 1（Issue Forms + Actions），再考虑 AI/botmux。
+
 ## 2026-12-06 周更
 
 **一句话**：本地产品开始具备“分发 + 观测”能力，但真实用户验证仍为 0；这周最大的技术教训是 Cloudflare 数据链路通了但会重复。
