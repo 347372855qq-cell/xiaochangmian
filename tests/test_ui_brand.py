@@ -241,7 +241,9 @@ def static_checks() -> None:
         and "共享改进计划" in index
         and 'id="set-telemetry"' not in index
         and 'id="btn-improvement-details"' in index
-        and 'id="improvement-modal"' in index,
+        and "data-improvement-open" in index
+        and "/improvement-modal.js" in index
+        and "/improvement-modal.css" in index,
         )
     check(
         "index/support-buttons",
@@ -327,7 +329,7 @@ def static_checks() -> None:
     )
     check("privacy/no-kicker", "小场面 · 隐私说明" not in privacy_page)
     check("privacy/back-link", '<a class="page-back privacy-back" href="/">返回首页</a>' in privacy_page)
-    check("privacy/telemetry-disclosure", "共享改进计划" in privacy_page and "只有你明确同意" in privacy_page)
+    check("privacy/telemetry-disclosure", "共享改进计划" in privacy_page and "随机安装 ID" in privacy_page)
     check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
     check(
         "privacy/remote-services",

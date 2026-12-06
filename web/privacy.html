@@ -11,6 +11,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
 <link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
 <link rel="stylesheet" href="/share.css" />
+<link rel="stylesheet" href="/improvement-modal.css" />
+<style>.inline-plan-link{appearance:none;border:0;background:transparent;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}</style>
 </head>
 <body class="brand-page">
 <main class="page" id="page">
@@ -85,8 +87,8 @@
       <li class="claim">
         <span class="claim-tag net">可选</span>
         <div>
-          <b>匿名使用数据（<a href="/improvement-plan.html">共享改进计划</a>）。</b>
-          <p>只有你明确同意后才发送到 Cloudflare Worker/D1：随机安装 ID、版本、系统、功能是否成功、失败类型、功能日志摘要；不包含录音、逐字稿、回答内容、岗位/JD、姓名或 API Key。可随时在设置里关闭。</p>
+          <b><button type="button" class="inline-plan-link" data-improvement-open>共享改进计划</button>。</b>
+          <p>随机安装 ID、版本、系统、功能是否成功、失败类型、功能日志摘要等脱敏数据，用于小场面优化和修复产品，可随时在设置里关闭。</p>
         </div>
       </li>
       <li class="claim">
@@ -204,6 +206,7 @@
     <span>本地优先 · 无需账号 · <a href="/">回到开始页</a> · <a href="/brand.html">关于小场面</a></span>
   </footer>
 </main>
+<script src="/improvement-modal.js"></script>
 <script src="/brand.js"></script>
 </body>
 </html>

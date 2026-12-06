@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
 <link rel="stylesheet" href="/style.css" />
 <link rel="stylesheet" href="/practice.css" />
+<link rel="stylesheet" href="/improvement-modal.css" />
 </head>
 <body data-screen="setup">
 <div class="error-banner" id="error-banner">
@@ -451,20 +452,6 @@
       <p class="fine"><a href="/privacy.html">查看隐私说明</a></p>
     </div>
   </div>
-  <div class="improvement-modal" id="improvement-modal" hidden role="dialog" aria-modal="true" aria-labelledby="improvement-modal-title">
-    <div class="improvement-modal-card">
-      <div class="improvement-modal-head"><p class="onb-kicker">数据与隐私</p><button class="icon-btn" id="improvement-close" type="button" aria-label="关闭">×</button></div>
-      <h3 id="improvement-modal-title">共享改进计划</h3>
-      <p class="improvement-intro">默认勾选。你可以在设置里随时关闭，不影响面试和本地记录。</p>
-      <div class="improvement-points">
-        <div><b>会收集</b><span>版本、功能是否成功、失败原因、题库校准与复盘反馈。</span></div>
-        <div><b>不会收集</b><span>面试内容、录音、逐字稿、API Key。</span></div>
-        <div><b>频率</b><span>约每 7 天一次，仅用于产品改进。</span></div>
-      </div>
-      <p class="fine">关闭后不再新增上传。详见 <a href="/privacy.html">隐私说明</a>。</p>
-      <button class="yf-primary" id="improvement-done" type="button">知道了</button>
-    </div>
-  </div>
   <div class="drawer-mask" id="drawer-mask"></div>
   <aside class="drawer" id="drawer-settings" aria-label="设置">
     <div class="drawer-head"><h3>设置</h3><button class="icon-btn" data-close>×</button></div>
@@ -502,7 +489,7 @@
         <h4>数据与隐私</h4>
         <div class="improvement-row">
           <label class="cal-setting improvement-check"><input type="checkbox" id="set-improvement" /> 参与</label>
-          <button class="improvement-link" id="btn-improvement-details" type="button">共享改进计划</button>
+          <button class="improvement-link" id="btn-improvement-details" type="button" data-improvement-open>共享改进计划</button>
         </div>
       </div>
 
@@ -582,6 +569,7 @@
   <div class="toast" id="toast"></div>
 </div>
 <script src="/sfx.js"></script>
+<script src="/improvement-modal.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

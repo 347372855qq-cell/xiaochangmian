@@ -6090,12 +6090,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   $("btn-diagnostics").onclick = exportDiagnostics;
   const improvementToggle = $("set-improvement");
   if (improvementToggle) improvementToggle.onchange = () => saveSettings();
-  const improvementModal = $("improvement-modal");
-  const closeImprovement = () => { if (improvementModal) improvementModal.hidden = true; };
-  if ($("btn-improvement-details")) $("btn-improvement-details").onclick = () => { if (improvementModal) improvementModal.hidden = false; };
-  if ($("improvement-close")) $("improvement-close").onclick = closeImprovement;
-  if ($("improvement-done")) $("improvement-done").onclick = closeImprovement;
-  if (improvementModal) improvementModal.addEventListener("click", (e) => { if (e.target === improvementModal) closeImprovement(); });
   $("survey-submit").onclick = submitSessionSurvey;
     $("btn-test-llm").onclick = testLLM;
     $("set-provider").onchange = () => {
