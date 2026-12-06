@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   // Update bridge: replace these two placeholders when the public GitHub
   // repository exists. Until then no network request is made.
-  const APP_VERSION = "0.1.0";
+  const APP_VERSION = "0.1.1";
   const FIRST_RUN_KEY = "youpu_first_run_pending";
   const UPDATE_MANIFEST_URL = "https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO/updates/latest.json";
   const UPDATE_CHECK_KEY = "youpu_update_check_day";
@@ -1096,6 +1096,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
   }
 
   function screen(name) {
+    if (document.body.dataset.screen === "review" && name !== "review") teardownReviewCapture();
     if (name !== "call") {
       const fb = $("answer-feedback");
       if (fb) fb.hidden = true;
@@ -2108,7 +2109,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     try {
       await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telemetry: { enabled: !!allow, decided: true } }) });
       if (S.settings) S.settings.telemetry = { enabled: !!allow, decided: true };
-      if (allow) trackEvent("app_start", { version: "0.1.0" });
+      if (allow) trackEvent("app_start", { version: APP_VERSION });
     } catch (e) { /* consent can be retried from settings */ }
   }
 
@@ -2371,9 +2372,13 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     $("v-event").textContent = $("p-event").value + "%";
 
     const btn = $("btn-start");
-    btn.disabled = missing.length > 0 || (!S.recordMode && !S.asr.modelReady);
+    const llmCfg = (S.settings && S.settings.llm) || {};
+    const canRecordAsr = !S.recordMode || /deepseek/i.test(String(llmCfg.base_url || "")) || llmCfg.provider === "deepseek";
+    btn.disabled = missing.length > 0 || !canRecordAsr || (!S.recordMode && !S.asr.modelReady);
     if (missing.length) {
       $("start-hint").textContent = "请先补全：" + missing.join("、");
+    } else if (!canRecordAsr) {
+      $("start-hint").textContent = "语音转写目前仅支持 DeepSeek Key；请到设置切换模型。";
     } else if (!S.recordMode && !S.asr.modelReady) {
       $("start-hint").textContent = "语音识别暂未就绪，正在重连；也可点这里重试。";
     } else {
@@ -3452,7 +3457,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
     if (S.recordMode) {
-      setAsrStatus("录音中，说完后自动转写", "notice");
+      setAsrStatus("录音中，说完后自动转写；录音会发送 DeepSeek 语音接口", "notice");
       const rec = $("recording-indicator");
       if (rec) rec.hidden = false;
       // Preview only: WAV is the source of truth for submission.
@@ -3532,6 +3537,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       .trim();
   }
 
+  function armRecordSkip() {
+    if (!S.recordMode) return;
+    S.skipAnswerOnNextFinish = true;
+    const btn = $("btn-finish");
+    if (btn) { btn.textContent = "跳过本题"; btn.disabled = false; }
+  }
+
   async function finishRecordedAnswer(opts = {}) {
     const c = S.capture;
     const reason = opts.reason || "manual";
@@ -3563,7 +3575,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
-      flashAsrNotice("没有检测到语音；请再说一遍，或点「跳过本题」。", 7000);
+      flashAsrNotice("没有检测到语音；可以再说一遍，或点「跳过本题」。", 7000);
+      armRecordSkip();
       if (S.awaiting && !S.ended) startListening(true);
       return;
     }
@@ -3575,6 +3588,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.skipAnswerOnNextFinish = false;
       $("btn-finish").textContent = "说完了";
       setAsrStatus("录音没有生成可转写数据，请重说或重试", "error");
+      armRecordSkip();
       if (S.awaiting && !S.ended) startListening(true);
       return;
     }
@@ -3612,6 +3626,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
       setAsrStatus("转写失败，请重新说一遍再点「说完了」", "error");
+      armRecordSkip();
       if (S.awaiting && !S.ended) startListening(true);
       $("btn-finish").textContent = "说完了";
       $("btn-finish").disabled = false;
@@ -5008,6 +5023,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   async function startReview() {
+    teardownReviewCapture();
     trackEvent("review_started", {});
     try {
       const data = await (await fetch("/api/review/items?filter=unreviewed")).json();
@@ -5070,6 +5086,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
   }
 
+  function teardownReviewCapture() {
+    const rec = review.recorder;
+    if (rec) {
+      try { rec.source.disconnect(); rec.processor.disconnect(); rec.gain.disconnect(); } catch (e) { /* noop */ }
+    }
+    if (review.ctx) { try { review.ctx.close(); } catch (e) { /* noop */ } }
+    if (review.stream) { try { review.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* noop */ } }
+    review.recorder = null;
+    review.ctx = null;
+    review.stream = null;
+    review.closing = false;
+    review.pcm = [];
+    review.lastVoice = 0;
+  }
+
   function renderReview() {
     const host = $("review-main");
     if (!host) return;
@@ -5080,6 +5111,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     const item = review.items[review.index];
     const recording = !!review.recorder;
+    const busy = !!review.closing && !recording;
     const result = review.result;
     const coach = review.coach || {};
     host.innerHTML = `<div class="review-call-shell">
@@ -5090,7 +5122,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           <h1 class="review-call-question">${escapeHtml(item.question_text)}</h1>
           ${item.question_context ? `<p class="review-question-context">承接上一题：${escapeHtml(item.question_context)}</p>` : ""}
           <p class="review-call-meta">原得分：<b>${item.original_score == null ? "未答" : item.original_score}</b> · ${escapeHtml(item.question_type)}</p>
-          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span></div>
+          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : busy ? "正在转写/评价，请稍候" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span></div>
         </main>
         <aside class="review-call-side" aria-live="polite">
           ${review.coachLoading ? '<div class="review-caption"><b>正在准备这道题的讲解…</b></div>' : ""}
@@ -5103,7 +5135,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         </aside>
       </div>
       <div class="review-call-bar">
-        ${result ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>` : review.failed ? `<button class="yf-primary" id="review-main-btn" type="button">重新评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button>` : `<button class="yf-primary" id="review-main-btn" type="button" ${review.transcript ? "disabled" : ""}>${recording ? "说完了" : review.transcript ? "正在评价…" : "开始回答"}</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button" ${recording || review.transcript ? "disabled" : ""}>跳过这题</button>`}
+        ${result ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>` : review.failed ? `<button class="yf-primary" id="review-main-btn" type="button">重新评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button>` : `<button class="yf-primary" id="review-main-btn" type="button" ${review.transcript || busy ? "disabled" : ""}>${recording ? "说完了" : busy ? "正在评价…" : review.transcript ? "正在评价…" : "开始回答"}</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button" ${recording || review.transcript || busy ? "disabled" : ""}>跳过这题</button>`}
       </div>
     </div>`;
     if ($("review-main-btn")) $("review-main-btn").onclick = () => review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
@@ -5139,33 +5171,38 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   async function stopReviewRecording() {
     if (!review.recorder || review.closing) return;
     review.closing = true;
+    const stopSeq = review.seq;
     const { source, processor, gain } = review.recorder;
     try { source.disconnect(); processor.disconnect(); gain.disconnect(); } catch (e) { /* noop */ }
     if (review.ctx) { try { await review.ctx.close(); } catch (e) { /* noop */ } }
     if (review.stream) review.stream.getTracks().forEach((t) => t.stop());
     review.recorder = null; review.ctx = null; review.stream = null;
     const wav = review.pcm.length ? pcm16ToWavBlob(review.pcm) : null;
-    if (!wav) { toast("没有录到声音"); renderReview(); return; }
+    if (!wav) { review.closing = false; toast("没有录到声音"); renderReview(); return; }
     renderReview();
     setAsrStatus("正在转写重答…", "warming");
     try {
       const text = stripVoiceFillers(await deepseekTranscribe(wav));
+      if (stopSeq !== review.seq) return;
       if (!text) throw new Error("empty");
       if (!/[A-Za-z0-9\u4e00-\u9fff]/.test(text) || text.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g, "").length < 4) throw new Error("meaningless transcript");
+      if (stopSeq !== review.seq) return;
       review.transcript = text;
       review.failed = false;
       setAsrStatus("");
       renderReview();
       await submitReview();
-    } catch (e) { setAsrStatus("转写失败，请重试", "error"); review.transcript = ""; review.closing = false; renderReview(); }
+    } catch (e) { if (stopSeq === review.seq) { setAsrStatus("转写失败，请重试", "error"); review.transcript = ""; review.closing = false; renderReview(); } }
   }
 
   async function submitReview() {
     const item = review.items[review.index];
+    if (!item) return;
     const submitSeq = review.seq;
+    const answer = review.transcript;
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 45000);
     try {
-      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: item.session_id, question_index: item.question_index, question_text: item.question_text, question_type: item.question_type, answer: review.transcript, original_score: item.original_score }), signal: ctrl.signal });
+      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: item.session_id, question_index: item.question_index, question_text: item.question_text, question_type: item.question_type, answer, original_score: item.original_score }), signal: ctrl.signal });
       const data = await resp.json();
       if (!resp.ok || !data.ok) throw new Error(data.message || "评分失败");
       if (submitSeq !== review.seq) return;
@@ -5952,7 +5989,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   $("review-delete-send").onclick = sendReviewDeleteFeedback;
   $("review-delete-tags").querySelectorAll("button").forEach((b) => { b.onclick = () => b.classList.toggle("on"); });
   document.querySelectorAll(".review-bank-filter").forEach((b) => { b.onclick = () => openReviewBank(b.dataset.filter); });
-  $("review-back").onclick = () => { screen("setup"); loadReviewInvite(); };
+  $("review-back").onclick = () => { teardownReviewCapture(); screen("setup"); loadReviewInvite(); };
   $("telemetry-allow").onclick = () => answerTelemetry(true);
   $("telemetry-deny").onclick = () => answerTelemetry(false);
   $("update-later").onclick = () => { $("update-banner").hidden = true; localStorage.setItem(UPDATE_DISMISS_KEY, $("update-link").dataset.version || ""); };

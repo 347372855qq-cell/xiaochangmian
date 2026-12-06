@@ -131,3 +131,20 @@ Cloudflare Worker + D1：仅匿名事件，可选、可关闭、可限流
 - 依赖用户自己的 LLM/ASR Key，成本和可用性由供应商决定；
 - 首版不做自动更新/自动合并/云同步；
 - 性能不是首要优化目标，先保证正确性和恢复能力。
+
+
+## 9. P0 修复记录（2026-12-07）
+
+已修并部署：
+- 隐私页披露 DeepSeek WAV 转写、Cloudflare 匿名事件、校准/反馈上传；校准/反馈默认关闭；
+- 计划生成失败降级种子题；regression 32/32（含空回复/401 后继续答题）；
+- 错题复习增加 teardown、转写 seq 校验、transcribing/scoring 禁用；
+- 录音模式失败后提供「跳过本题」；
+- OpenAI/自定义 provider 启动门禁；
+- 版本 bump 0.1.1，重打当前 server + `XiaoChangMian-Setup-0.1.1.exe`；安装 health=True、history=105、隐私新口径已确认。
+
+仍未完成（外部/后续）：
+- 安装包与 launcher 仍未签名（本机无证书，NotSigned）；
+- 更新桥接仍占位，未做真实 GitHub Pages/Release；
+- P1 本地 token/Origin、报告落库补偿、遥测幂等/限流、自动备份仍未修；
+- 真实新用户/干净 VM 安装/升级、真实录音复验未做。

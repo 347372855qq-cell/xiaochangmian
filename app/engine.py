@@ -986,9 +986,24 @@ class Engine:
                 self._persist_seed_rows()
                 return seed_plan
             except LLMError as exc:
-                raise LLMError(f"模型生成题目失败，请检查 API Key / 模型名 / 余额：{exc}") from exc
+                # A bad key, quota or temporary provider error must not leave
+                # the interview half-alive. Use the curated seed plan and keep
+                # the session usable; scoring will fall back to rules if needed.
+                self.plan_source = "seed"
+                self.plan_fallback_reason = str(exc)[:200]
+                seed_plan = self._seed_plan()
+                if self.is_prewarm:
+                    _plan_cache_put(key, seed_plan, "seed")
+                self._persist_seed_rows()
+                return seed_plan
             except Exception as exc:  # noqa: BLE001
-                raise LLMError(f"模型生成题目失败：{exc}") from exc
+                self.plan_source = "seed"
+                self.plan_fallback_reason = str(exc)[:200]
+                seed_plan = self._seed_plan()
+                if self.is_prewarm:
+                    _plan_cache_put(key, seed_plan, "seed")
+                self._persist_seed_rows()
+                return seed_plan
 
         # 2) no LLM: seeded structured plan (same contract as the fallback path)
         self.plan_source = "seed"

@@ -184,6 +184,26 @@ async def ws_expect_error(cfg: dict, contains: str, timeout: float = 40) -> str:
         raise TimeoutError("no error message")
 
 
+async def ws_expect_fallback(cfg: dict, timeout: float = 40) -> str:
+    """A plan/auth failure must fall back to the seed plan, not dead-end."""
+    async with websockets.connect(SERVER.ws, ping_interval=None) as ws:
+        await ws.send(json.dumps({"type": "start", "config": cfg}, ensure_ascii=False))
+        deadline = time.time() + timeout
+        asked = False
+        while time.time() < deadline:
+            msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout))
+            if msg.get("type") == "error":
+                raise AssertionError("plan failure surfaced as fatal error: " + str(msg))
+            if msg.get("type") == "listen" and msg.get("on") and msg.get("awaiting") in ("answer", "repeat"):
+                if not asked:
+                    asked = True
+                    await ws.send(json.dumps({"type": "user_utterance", "text": "我先介绍一下自己的项目经历。"}, ensure_ascii=False))
+                    continue
+            if asked and msg.get("type") in ("line", "listen"):
+                return str(msg.get("text") or msg.get("awaiting") or "continued")
+        raise TimeoutError("no seed-plan continuation after plan failure")
+
+
 async def ws_full_session(mock: MockLLM, cfg: dict | None = None, send_metrics: bool = True) -> dict:
     cfg = dict(cfg or VALID_CFG)
     lines: list[dict] = []
@@ -510,17 +530,17 @@ async def test_empty_response_error(mock: MockLLM) -> None:
     mock.mode = "empty"
     # unique profile so the plan cache cannot hide the LLM error
     cfg = dict(VALID_CFG, role="空回复测试岗位")
-    msg = await ws_expect_error(cfg, "空内容")
+    msg = await ws_expect_fallback(cfg)
     mock.mode = "normal"
-    ok("ws/empty-response-error", msg[:60])
+    ok("ws/empty-response-seed-fallback", msg[:60])
 
 
 async def test_auth_error(mock: MockLLM) -> None:
     mock.mode = "auth401"
     cfg = dict(VALID_CFG, role="鉴权测试岗位")
-    msg = await ws_expect_error(cfg, "401")
+    msg = await ws_expect_fallback(cfg)
     mock.mode = "normal"
-    ok("ws/auth-error", msg[:60])
+    ok("ws/auth-error-seed-fallback", msg[:60])
 
 
 async def test_profile_roundtrip(mock: MockLLM) -> None:

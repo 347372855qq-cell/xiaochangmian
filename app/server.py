@@ -66,9 +66,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "api_key": "",
     },
     "tts": {"voice": tts.DEFAULT_VOICE},
-    "calibration": {"upload": True},
+    "calibration": {"upload": False},
     "refine_answers": True,
-    "feedback_upload": {"enabled": True, "interval_days": 7, "last_upload_at": 0},
+    "feedback_upload": {"enabled": False, "interval_days": 7, "last_upload_at": 0},
     "opening_variation": True,
     "telemetry": {"enabled": False, "decided": False},
 }
@@ -90,7 +90,7 @@ PROVIDER_MODELS = {
 MODEL_SUGGESTIONS = ["deepseek-flash", "deepseek-v4-pro", "gpt-4o-mini", "gpt-4.1-mini"]
 PROFILE_PATH = DATA_DIR / "profile.json"
 
-app = FastAPI(title="有谱 YOUPU", version="0.1.0")
+app = FastAPI(title="有谱 YOUPU", version="0.1.1")
 db.init()
 DATA_DIR.mkdir(exist_ok=True)
 
@@ -266,7 +266,7 @@ def public_settings() -> dict[str, Any]:
         "provider_models": PROVIDER_MODELS,
         "model_suggestions": MODEL_SUGGESTIONS,
         "voices": {k: v["label"] for k, v in tts.VOICES.items()},
-        "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", True))},
+        "calibration": {"upload": bool((s.get("calibration") or {}).get("upload", False))},
         "refine_answers": bool(s.get("refine_answers", True)),
         "opening_variation": bool(s.get("opening_variation", True)),
         "telemetry": {
@@ -274,7 +274,7 @@ def public_settings() -> dict[str, Any]:
             "decided": bool((s.get("telemetry") or {}).get("decided", False)),
         },
         "feedback_upload": {
-            "enabled": bool((s.get("feedback_upload") or {}).get("enabled", True)),
+            "enabled": bool((s.get("feedback_upload") or {}).get("enabled", False)),
             "interval_days": int((s.get("feedback_upload") or {}).get("interval_days", 7)),
             "last_upload_at": float((s.get("feedback_upload") or {}).get("last_upload_at", 0)),
         },

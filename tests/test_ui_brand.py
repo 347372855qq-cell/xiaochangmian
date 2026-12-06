@@ -305,7 +305,7 @@ def static_checks() -> None:
     check("privacy/h1", "<h1>隐私说明</h1>" in privacy_page)
     check(
         "privacy/lead",
-        '<p class="lede">小场面没有云端服务器，我们也不收集你的敏感信息；部分功能会联网调用必要的服务。</p>'
+        '<p class="lede">小场面不建账号，也没有保存面试内容的云端数据库；部分功能会联网调用必要的服务，匿名使用数据只在你同意后发送。</p>'
         in privacy_page,
     )
     check("privacy/dek", "面试记录留在本机；在线语音识别和朗读会联网。" not in privacy_page)
@@ -315,24 +315,25 @@ def static_checks() -> None:
     )
     check("privacy/no-kicker", "小场面 · 隐私说明" not in privacy_page)
     check("privacy/back-link", '<a class="page-back privacy-back" href="/">返回首页</a>' in privacy_page)
-    check("privacy/no-cloud-server", "小场面没有云端服务器" in privacy_page)
+    check("privacy/telemetry-disclosure", "匿名使用数据（用户改进计划）" in privacy_page and "只有你明确同意" in privacy_page)
     check("privacy/local-server-footnote", "127.0.0.1" in privacy_page and "本地进程" in privacy_page)
     check(
         "privacy/remote-services",
         "API 厂商" in privacy_page
         and "微软朗读服务" in privacy_page
-        and "Edge 浏览器的在线语音识别服务" in privacy_page,
+        and "DeepSeek 语音转写" in privacy_page
+        and "匿名使用数据" in privacy_page,
     )
     check(
         "privacy/online-audio",
-        "在线语音识别服务" in privacy_page and "音频会离开本机" in privacy_page,
+        "整段 WAV 录音" in privacy_page and "api.deepseek.com" in privacy_page,
     )
     check(
         "privacy/no-absolute-claims",
         all(phrase not in privacy_page for phrase in ("完全离线", "绝不外传", "绝对安全", "录音只在本机转写")),
         "privacy copy must stay local-first, not absolute",
     )
-    check("privacy/last-updated", "最后更新：2026-12-01" in privacy_page)
+    check("privacy/last-updated", "最后更新：2026-12-07" in privacy_page)
     check("brand/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in brand)
     check("share/back-link", '<a class="page-back" href="/">← 返回小场面</a>' in share)
 

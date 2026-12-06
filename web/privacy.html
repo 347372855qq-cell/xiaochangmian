@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>隐私说明 · 小场面</title>
 <script>document.documentElement.classList.add("js");</script>
-<meta name="description" content="小场面没有云端服务器。面试记录在本机；在线语音识别会把音频交给浏览器语音服务，回答文字发给你填写的 API 厂商。" />
+<meta name="description" content="小场面是本机优先的面试练习工具。面试记录在本机；语音转写、模型、朗读和匿名使用数据会按你的选择调用外部服务。" />
 <meta name="theme-color" content="#f3efe7" />
 <link rel="icon" href="/favicon-20261112.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
@@ -21,7 +21,7 @@
   </header>
 
   <section class="brand-intro privacy-intro" id="positioning">
-    <p class="lede">小场面没有云端服务器，我们也不收集你的敏感信息；部分功能会联网调用必要的服务。</p>
+    <p class="lede">小场面不建账号，也没有保存面试内容的云端数据库；部分功能会联网调用必要的服务，匿名使用数据只在你同意后发送。</p>
   </section>
 
   <section class="section" id="local">
@@ -66,13 +66,27 @@
       <span class="section-index">02</span>
       <h2>会离开本机的事</h2>
     </div>
-    <p class="lede">只有下面几类，没有小场面自己的服务器中转。</p>
+    <p class="lede">下面这些内容会离开本机。除匿名使用数据外，都只在你使用对应功能时发生。</p>
     <ul class="claim-list">
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
-          <b>Edge 浏览器的在线语音识别服务。</b>
-          <p>面试语音的音频会离开本机，由浏览器送到它的在线语音服务转成文字；小场面只接收文字，不接收、不保存、不中转录音。</p>
+          <b>DeepSeek 语音转写（录音模式默认路径）。</b>
+          <p>你说完后，整段 WAV 录音会先发给本机小场面服务，再由它上传到 api.deepseek.com 的语音接口转成文字。录音只用于这次转写，不保存在本机或小场面服务器；使用前需要 DeepSeek Key。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>Edge 在线语音识别（兼容/测试路径）。</b>
+          <p>在启用在线识别时，音频会离开本机由浏览器送到微软的在线语音服务；小场面只接收转写文字。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">可选</span>
+        <div>
+          <b>匿名使用数据（用户改进计划）。</b>
+          <p>只有你明确同意后才发送到 Cloudflare Worker/D1：随机安装 ID、版本、系统、功能是否成功、失败类型、功能日志摘要；不包含录音、逐字稿、回答内容、岗位/JD、姓名或 API Key。可随时在设置里关闭。</p>
         </div>
       </li>
       <li class="claim">
@@ -92,8 +106,8 @@
       <li class="claim">
         <span class="claim-tag net">联网</span>
         <div>
-          <b>反馈邮件中转服务。</b>
-          <p>提交反馈时，你主动填写的文字会经 Web3Forms 发送到反馈邮箱；不包含录音、逐字稿、JD 或 API Key。小场面不接收、不保存反馈邮件。</p>
+          <b>反馈与可选校准上传。</b>
+          <p>你主动提交反馈时，文字会经 Web3Forms 发到反馈邮箱；题库校准/复盘反馈默认关闭，只有你在设置里打开后才会按周期发送角色、题目、备注等内容，不包含录音、逐字稿或 API Key。</p>
         </div>
       </li>
       
@@ -109,15 +123,15 @@
       <li class="claim">
         <span class="claim-tag yes">不收集</span>
         <div>
-          <b>不建账号、不做遥测、不接广告。</b>
-          <p>没有用户画像、行为分析或数据交易。</p>
+          <b>不建账号、不接广告；匿名遥测默认关闭。</b>
+          <p>只有你同意后才发送匿名使用数据；没有用户画像、广告画像或数据交易。</p>
         </div>
       </li>
       <li class="claim">
         <span class="claim-tag yes">不存云端</span>
         <div>
-          <b>不把录音或逐字稿存到小场面服务器。</b>
-          <p>不用于云端训练，也不转卖；在线语音服务的处理受其服务条款约束。</p>
+          <b>不把录音、逐字稿或面试记录存到小场面云端。</b>
+          <p>录音仅按上述转写路径临时传输，不在小场面服务端保存；不用于训练，也不转卖。</p>
         </div>
       </li>
       <li class="claim">
@@ -182,7 +196,7 @@
         </div>
       </li>
     </ul>
-    <p class="privacy-footnote">最后更新：2026-12-01。未来如果加入云端题库/反馈服务，会在启用前单独说明并让你选择是否开启；本地模式保持可用。</p>
+    <p class="privacy-footnote">最后更新：2026-12-07。匿名使用数据、校准和反馈上传默认关闭；你可以在设置里随时关闭。删除本机数据：关闭小场面后删除 <code>%LOCALAPPDATA%\Youpu\data</code>。</p>
   </section>
 
   <footer class="page-foot">
