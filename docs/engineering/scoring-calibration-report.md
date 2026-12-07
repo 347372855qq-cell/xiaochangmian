@@ -1,5 +1,21 @@
 # 小场面评分系统校准报告
 
+## 0. 重要更正：LLM 是主评分，规则只是兜底
+
+上一版报告把规则路径的 MAE 当成了“评分系统准确度”，这是不准确的。
+
+实际情况是：
+
+- 生产路径调用 `scoring.evaluate_session(ctx, llm)`，有 Key 时由 LLM 逐题判断相关性、结构和内容质量；
+- 规则只在没有 Key、超时、返回 JSON 非法时兜底；
+- 规则不能理解语义，也不应作为无标答面试的最终评分依据；
+- 本轮规则实验的意义是：即使退到 fallback，也不能把明显无关/术语堆砌打到 70 分；它不是 LLM 质量的证明。
+
+另外，**出题和评分共用用户配置的同一个 DeepSeek Key**，不需要两个 Key。
+
+之所以实验里需要 Key，是因为“自动批量调用产品评分器”必须通过模型 API；我作为开发 Agent 可以人工评审这 24 条答案，但我不能把自己持续嵌入打包后的本地应用里替用户评分。人工评审可以作为校准集，不能替代运行时 LLM。
+
+
 更新时间：2026-12-08  
 实验脚本：`tools/score_experiment.py`  
 原始数据：`docs/engineering/scoring-experiment.json`、`docs/engineering/scoring-rule-after.json`

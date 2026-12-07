@@ -2116,13 +2116,10 @@ def merge_evaluation(rule: dict, payload: dict) -> dict:
     if relevance:
         part_values = {part["ask"]: part["value"] for part in relevance.get("parts") or []}
         row = dict(merged["relevance"])
-        # Hard content gate: when the rule path saw zero coverage of every
-        # ask point, an LLM "partial" must not make an unrelated answer
-        # passable. This is deliberately stricter than the LLM.
-        if row.get("value") == "off_topic":
-            row["value"] = "off_topic"
-        else:
-            row["value"] = relevance["value"]
+        # The LLM is the semantic authority when it returns a legal value.
+        # Rules are evidence/fallback, not a veto over a contextual judgment:
+        # a valid-but-synonymous answer must not be forced back to off_topic.
+        row["value"] = relevance["value"]
         row["label"] = {
             "on_topic": "切题",
             "partial": "部分偏题",
