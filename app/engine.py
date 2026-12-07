@@ -21,6 +21,8 @@ Behaviour contract added by T01:
 """
 from __future__ import annotations
 
+import logging
+
 import asyncio
 import hashlib
 import random
@@ -223,6 +225,8 @@ async def prewarm_plan(role: str, background: str, jd: str, llm: LLM | None) -> 
     except Exception:  # noqa: BLE001 - warm-up is best effort
         return False
 
+
+logger = logging.getLogger("youpu.engine")
 
 # ---------------------------------------------------------------------------
 # Question / answer model
@@ -2256,14 +2260,21 @@ class Engine:
             report = scoring.evaluate_session_rules(ctx)
         if isinstance(report, dict):
             report["model_usage"] = self._model_usage()
-        try:
-            db.finish_session(
-                self.sid,
-                duration,
-                self.end_reason,
-                report,
-                report_version=scoring.SCHEMA_VERSION,
-            )
-        except Exception:  # noqa: BLE001
-            pass
+        persisted = False
+        for attempt in range(3):
+            try:
+                db.finish_session(
+                    self.sid,
+                    duration,
+                    self.end_reason,
+                    report,
+                    report_version=scoring.SCHEMA_VERSION,
+                )
+                persisted = True
+                break
+            except Exception:  # noqa: BLE001
+                logger.exception("failed to persist report (session %s, attempt %s)", self.sid, attempt + 1)
+                await asyncio.sleep(0.15 * (attempt + 1))
+        if not persisted:
+            logger.error("report persistence exhausted (session %s); returning in-memory report", self.sid)
         return report

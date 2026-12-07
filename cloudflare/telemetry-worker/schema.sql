@@ -10,3 +10,5 @@ CREATE TABLE IF NOT EXISTS telemetry_events (
 
 CREATE INDEX IF NOT EXISTS idx_telemetry_created ON telemetry_events(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_telemetry_name ON telemetry_events(name);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_telemetry_event_unique ON telemetry_events(install_id, name, created_at);

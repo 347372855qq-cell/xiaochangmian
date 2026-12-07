@@ -57,6 +57,15 @@
 2. 验证单飞修复：新一场本机事件数 = D1 事件数，不应重复。
 3. 等用户给 GitHub 仓库 URL 后做真实 Release/升级验证；这是公开发布硬门槛。
 
+## 2026-12-07 P1 报告可靠性/遥测幂等（部分）
+
+- 报告写库改为 3 次重试 + 显式错误日志；不再静默吞写库失败；
+- 服务端在所有 `ended` 发送前启动报告任务，断线后若已结束也补启动；
+- 遥测 Worker 改为 `INSERT OR IGNORE`，按 install_id 做每分钟 120 条限流；schema 增加 `(install_id,name,created_at)` 唯一索引；
+- 验证：contract 44/44、regression 32/32、e2e 35/35；health=True；当前安装 telemetry/cal/fb=true；
+- **未完成**：Worker/D1 变更未部署；Chrome remote debugging 权限弹窗阻止了 Cloudflare 控制台操作。D1 唯一索引尚未应用。
+- 下一步：允许浏览器调试，应用 D1 唯一索引并部署 Worker；再验证重复事件被忽略。
+
 ## 2026-12-07 设置页重排与统一改进计划
 
 - 设置抽屉重排：模型连接 → 面试偏好 → 数据与隐私 → 记录与支持；

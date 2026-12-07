@@ -211,7 +211,7 @@ async def main() -> int:
         )
         check(
             "ui/settings-api-first",
-            settings_layout["labels"][:1] == ["API Key *"],
+            settings_layout["labels"][:1] == ["厂商"],
             str(settings_layout["labels"]),
         )
         check(

@@ -44,8 +44,15 @@ export default {
       ]);
     }
     if (!rows.length) return reply(200, { ok: true, accepted: 0 });
+    // Lightweight per-install rate limit. A full WAF/Cloudflare rate rule is
+    // still recommended for the public endpoint.
+    const minuteAgo = Date.now() - 60_000;
+    const recent = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM telemetry_events WHERE install_id = ? AND created_at > ?"
+    ).bind(install, minuteAgo).first();
+    if (recent && Number(recent.n) >= 120) return reply(429, { ok: false, error: "rate_limited" });
     const stmt = env.DB.prepare(
-      "INSERT INTO telemetry_events (install_id, version, os, name, props, created_at) VALUES (?,?,?,?,?,?)"
+      "INSERT OR IGNORE INTO telemetry_events (install_id, version, os, name, props, created_at) VALUES (?,?,?,?,?,?)"
     );
     await env.DB.batch(rows.map((r) => stmt.bind(...r)));
     return reply(200, { ok: true, accepted: rows.length });

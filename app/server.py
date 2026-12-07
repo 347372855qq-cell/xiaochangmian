@@ -1326,10 +1326,10 @@ async def interview_ws(websocket: WebSocket) -> None:
                     logger.exception("on_answer failed (session %s)", engine.sid)
                     await websocket.send_json({"type": "error", "message": f"处理回答失败：{exc}"})
                     continue
-                for action in actions:
-                    await websocket.send_json(action)
                 if any(a.get("type") == "ended" for a in actions):
                     engine.start_report()
+                for action in actions:
+                    await websocket.send_json(action)
 
             elif mtype == "skip_answer" and engine:
                 try:
@@ -1338,10 +1338,10 @@ async def interview_ws(websocket: WebSocket) -> None:
                     logger.exception("on_skip_answer failed (session %s)", engine.sid)
                     await websocket.send_json({"type": "error", "message": f"跳过本题失败：{exc}"})
                     continue
-                for action in actions:
-                    await websocket.send_json(action)
                 if any(a.get("type") == "ended" for a in actions):
                     engine.start_report()
+                for action in actions:
+                    await websocket.send_json(action)
 
             elif mtype == "clarification" and engine:
                 try:
@@ -1367,6 +1367,8 @@ async def interview_ws(websocket: WebSocket) -> None:
                     actions = await engine.on_tick(int(msg.get("elapsed_ms", 0)), str(msg.get("text") or ""))
                 except Exception:  # noqa: BLE001
                     actions = []
+                if any(a.get("type") == "ended" for a in actions):
+                    engine.start_report()
                 for action in actions:
                     await websocket.send_json(action)
 
@@ -1376,10 +1378,10 @@ async def interview_ws(websocket: WebSocket) -> None:
 
             elif mtype == "hangup" and engine:
                 actions = await engine.on_hangup()
-                for action in actions:
-                    await websocket.send_json(action)
                 if any(a.get("type") == "ended" for a in actions):
                     engine.start_report()
+                for action in actions:
+                    await websocket.send_json(action)
 
             elif mtype == "request_report" and engine:
                 try:
@@ -1398,6 +1400,11 @@ async def interview_ws(websocket: WebSocket) -> None:
 
     except WebSocketDisconnect:
         logger.info("ws disconnected (session=%s, ended=%s)", getattr(engine, "sid", None), getattr(engine, "ended", None))
+        if engine is not None and engine.ended and getattr(engine, "report_task", None) is None:
+            try:
+                engine.start_report()
+            except Exception:  # noqa: BLE001
+                logger.exception("failed to start report after disconnect (session %s)", engine.sid)
         if engine is not None and not engine.ended:
             try:
                 engine.ended = True
