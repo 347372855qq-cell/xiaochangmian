@@ -3487,6 +3487,15 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     setClarifyButton(false);
   }
 
+  document.addEventListener("focusin", (event) => {
+    const target = event.target;
+    if (!target || S.ended || !S.awaiting || !S.listening) return;
+    if (target.closest && target.closest("input, textarea, select, [contenteditable='true']")) {
+      pauseListeningForSilence();
+      toast("已暂停录音，避免键盘声被当成回答。");
+    }
+  });
+
   function pauseListeningForSilence() {
     if (!S.listening || S.ended) return;
     S.listening = false;
@@ -4284,6 +4293,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const sec = S.startedAt ? Math.round((Date.now() - S.startedAt) / 1000) : 0;
     $("ended-meta").textContent = `通话时长 ${fmtClock(sec)}`;
     syncEndedFeedbackLink();
+    releaseCaptureAndMic();
+    S.answerPhase = "idle";
     const host = reportHost();
     if (host && !host.querySelector(".report-sheet") && !host.querySelector(".report-loading")) {
       host.innerHTML = `<div class="report-loading"><div class="spinner"></div><div id="ended-report-stage">正在整理这场面试…</div></div>`;
@@ -5029,7 +5040,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             <div class="score-note">${escapeHtml(report.reason || "")}<br>至少完整回答 2 个问题、通话 90 秒以上才会计分。</div></div>
         </div>
         <div class="sheet-rule"></div>
-        ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4>${questions.map((q, i) => `<div class="diag-card"><div class="diag-head"><span class="diag-qno">Q${escapeHtml(q.index != null ? q.index : i + 1)}</span><div class="diag-q">${escapeHtml(q.question || "")}</div></div><div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(q.anchor.text)}</p></div>${reportQuestionFeedbackHtml(q.index != null ? q.index : i + 1, q.question || "")}</div>`).join("")}</div>` : ""}
+        ${questions.length ? `<div class="sheet-section yf-questions"><h4>逐题诊断</h4>${questions.map((q, i) => `<div class="diag-card"><div class="diag-head"><span class="diag-qno">Q${escapeHtml(q.index != null ? q.index : i + 1)}</span><div class="diag-q">${escapeHtml(q.question || "")}</div></div>${q.answer ? `<div class="candidate-answer"><span class="ask-k yf-ask-k">答</span>${escapeHtml(q.answer)}</div>` : '<p class="fine">这题没有作答记录。</p>'}<div class="better-answer"><div class="ba-label">更好的答法</div><p>${escapeHtml(q.anchor.text)}</p></div>${reportQuestionFeedbackHtml(q.index != null ? q.index : i + 1, q.question || "")}</div>`).join("")}</div>` : ""}
         ${sheetFootHtml(date, report)}
       </div>`;
     bindReportActions(report);

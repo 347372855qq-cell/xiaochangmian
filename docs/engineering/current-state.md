@@ -26,7 +26,7 @@ Windows 本地优先 AI 语音模拟面试，公开版前验证。没有外部�
 - 全量：`pwsh -File tools/check_all.ps1`
 - 部署后：`python tools/verify_install.py`
 - 源码契约：`tests/test_app_contract.py`（13 checks）
-- 最新已部署安装 hash：`6062d10ab940a0d9`（以 verify_install 输出为准）
+- 最新已部署安装 hash：`c809d020b1210a40`（以 verify_install 输出为准）
 
 ## 已实现但未真实手测
 

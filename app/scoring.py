@@ -619,7 +619,11 @@ def evaluate_relevance(item: AnswerInput) -> dict:
             # relevant. Require actual lexical overlap with the question or
             # at least one ask point before upgrading to partial.
             q_overlap = overlap_ratio(item.question + "".join(ask_points), answer)
-            if len(answer) >= 30 and _type_signal_present(item.question_type, answer) and q_overlap >= RELEVANCE_PARTIAL:
+            if len(answer) >= 20 and item.question_type in ("self_intro", "motivation") and _type_signal_present(item.question_type, answer):
+                # A valid self-intro rarely repeats the words "当前身份/相关经历";
+                # the type signal is strong enough to avoid a false off_topic.
+                value = "partial"
+            elif len(answer) >= 30 and _type_signal_present(item.question_type, answer) and q_overlap >= RELEVANCE_PARTIAL:
                 value = "partial"
             else:
                 value = "off_topic"
@@ -2339,6 +2343,7 @@ def _entry_view(entry: _Entry) -> dict:
         "attempts_count": len(attempts),
         "primary_attempt": int(item.attempt),
         "question": item.question,
+        "answer": item.answer,
         "asked_text": item.question,
         "question_type": item.question_type,
         "question_difficulty": int(item.question_difficulty or 2),
@@ -2546,6 +2551,7 @@ def _build_insufficient_report(ctx: SessionInput, entries: list[_Entry], reasons
                 "clues": list(item.clues),
                 "time_budget_s": int(item.time_budget_s or TIME_BUDGET_S),
                 "duration_s": round(item.duration_s, 1),
+                "answer": item.answer,
                 "timed_out": bool(item.timed_out),
                 "interrupted": bool(item.interrupted),
                 "insufficient": True,

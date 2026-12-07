@@ -217,7 +217,7 @@ def static_checks() -> None:
     check("index/kicker", f'<div class="mast-kicker">{INDEX_KICKER}</div>' in index)
     check("index/history-kicker", f'<div class="mast-kicker">{HISTORY_KICKER}</div>' in index)
     check("index/h1", f"<h1>{DESCRIPTOR}</h1>" in index)
-    check("index/slogan", f'<p class="mast-dek">{SLOGAN}</p>' in index)
+    check("index/slogan", SLOGAN in index and 'text-align:left' in index)
     check("index/about-link", f'<a href="/brand.html">{ABOUT_LINK}</a>' in index)
     check("index/end-card", f"<h2>{END_CARD}</h2>" in index)
     check("index/end-card-no-empty-footer", 'yf-ended-foot' not in index)
@@ -392,15 +392,15 @@ def static_checks() -> None:
     check("app.js/report-paths-intact", "reportToMarkdown" in app_js and "reportMarkdownV2" in app_js)
 
     # --- brand page ---
-    check("brand/one-h1", brand.count("<h1") == 1 and f"<h1>{BRAND_ZH}</h1>" in brand)
+    check("brand/one-h1", brand.count("<h1") == 1 and f">{BRAND_ZH}</h1>" in brand)
     check("brand/title", f"<title>{INDEX_TITLE}</title>" in brand)
     check("brand/meta-description", f'<meta name="description" content="{META_DESC}"' in brand)
     check("brand/kicker", f'<div class="mast-kicker">{INDEX_KICKER}</div>' in brand)
-    check("brand/slogan", f'<p class="dek brand-slogan">{SLOGAN}</p>' in brand)
-    check("brand/positioning", "一场真实的模拟面试，加一份能改的复盘。" not in brand and "面试官会追问" in brand)
+    check("brand/slogan", SLOGAN in brand and "text-align:left" in brand)
+    check("brand/positioning", "一场真实的模拟面试，加一份能改的复盘。" not in brand and "面试官会追问" not in brand.split("</head>", 1)[-1])
     check(
         "brand/sections",
-        all(f'id="{anchor}"' in brand for anchor in ("positioning", "how-it-works", "privacy")),
+        all(f'id="{anchor}"' in brand for anchor in ("how-it-works", "privacy")),
     )
     check(
         "brand/section-heads",
@@ -509,7 +509,7 @@ async def browser_checks(base: str) -> None:
         check("browser/brand-slogan", page["slogan"] == SLOGAN, page["slogan"])
         check(
             "browser/brand-sections",
-            page["sections"] == ["positioning", "how-it-works", "privacy"],
+            page["sections"] == ["how-it-works", "privacy"],
             str(page["sections"]),
         )
         check("browser/brand-cta", page["cta"] == "", page["cta"])

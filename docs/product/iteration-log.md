@@ -57,6 +57,21 @@
 2. 验证单飞修复：新一场本机事件数 = D1 事件数，不应重复。
 3. 等用户给 GitHub 仓库 URL 后做真实 Release/升级验证；这是公开发布硬门槛。
 
+## 2026-12-08 第二轮：首页/麦克风/评分/复盘
+
+**首页**：slogan 显式左对齐；删除“面试官会追问…”整段、开始/看看怎么练、数据流链接、免责声明；设置支持行加入「关于」同款按钮。
+
+**录音/键盘噪声**：报告页 `case "ended"` 之前只 stopListening，没有释放麦克风；现在结束即 `releaseCaptureAndMic()`，并加全局 focusin 保护：输入框获得焦点时暂停录音，避免键盘声被 VAD 当作回答。状态机保持 waiting → recording → paused（9s）→ waiting。
+
+**评分/复盘**：
+- 修正自我介绍被硬门槛误判：self_intro/motivation 的动作词信号可在无字面重叠时判 partial；
+- Q1 正常自我介绍 fixture 85 分，Q2 完全无关 fixture 0 分；
+- insufficient 报告的 per_question 带 answer，逐题卡片显示候选人的回答；
+- 完整报告 per_question 也带 answer 字段；
+- 新评分只影响新报告，历史报告不重算。
+
+**验证**：scoring 220/220、UI ASR 84/84、brand 247/247、contract 48/48；quick 156/156；verify hash 一致。
+
 ## 2026-12-08 首页文案 / 录音四态 / 评分相关性门槛
 
 **首页（brand.html）**：slogan 与标题左对齐；移除“一场真实的模拟面试…”“一场比一场有进步”“开始一场/看看怎么练”、完整数据流向链接和免责声明段。证据：浏览器计算 `text-align:left`，旧按钮/段落不存在。

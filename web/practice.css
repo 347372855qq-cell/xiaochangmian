@@ -1064,3 +1064,6 @@ body.first-run-simple #btn-first-run-advanced{display:inline-block}
 .improvement-points span{font-size:12px;line-height:1.6;color:var(--yf-muted)}
 .improvement-modal-card .fine{margin:14px 0 0}
 .improvement-modal-card .yf-primary{margin-top:16px;width:100%;min-height:44px}
+
+.candidate-answer{margin:7px 0 2px;padding:9px 11px;border-left:3px solid var(--accent);background:rgba(255,255,255,.45);border-radius:6px;font-size:12.5px;line-height:1.7;color:var(--ink)}
+.candidate-answer .ask-k{color:var(--muted);margin-right:6px}
