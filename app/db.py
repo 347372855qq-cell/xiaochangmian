@@ -372,6 +372,8 @@ def review_items() -> list[dict]:
                 "question_text": question,
                 "question_context": context,
                 "question_type": q.get("question_type") or "unknown",
+                "ask_points": list(q.get("ask_points") or []),
+                "clues": list(q.get("clues") or []),
                 "original_score": score if isinstance(score, (int, float)) else None,
                 "original_answer": original,
                 "anchor": (q.get("anchor") or {}).get("text") or "",

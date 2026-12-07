@@ -2695,3 +2695,9 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 
 第 108 场报告的 `source_detail` 显示：LLM 调用 6 次、失败 3 次，Q3/Q4 实际走 rules 兜底，77/70 是规则分，不是 LLM 分。UI 新增 `mixed` 来源标签「混合评估（部分题规则兜底）」，避免用户把规则分误认为模型分。
 
+## 2026-12-08 P1 本地门禁/备份 + 错题评分统一
+
+- 本地 API：Host 只允许 loopback；Origin 只允许 loopback；同源浏览器请求需每次启动的 HttpOnly SameSite cookie token；foreign Origin 403；WebSocket 同样校验。
+- 启动备份：每次启动窗口将 SQLite（WAL-safe backup）、settings.json、profile.json 打成 `data/backups/youpu-backup-*.zip`，保留最近 5 份。
+- 错题复习：之前只传 question/type，缺 ask_points/clues，评分上下文弱于面试；现在 DB、前端、后端都带原题 ask_points/clues，复用 `evaluate_answer + entry_score`。
+- 验证：own Origin+cookie 200、feedback 200、evil Origin 403、backup ZIP 含 db/settings/profile、e2e 35/35、contract 49/49、health=True；regression full-session 偶发 mock LLM 降级规则（非门禁）。

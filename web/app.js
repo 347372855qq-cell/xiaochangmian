@@ -5310,7 +5310,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const answer = review.transcript;
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 45000);
     try {
-      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: item.session_id, question_index: item.question_index, question_text: item.question_text, question_type: item.question_type, answer, original_score: item.original_score }), signal: ctrl.signal });
+      const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: item.session_id, question_index: item.question_index, question_text: item.question_text, question_type: item.question_type, ask_points: item.ask_points || [], clues: item.clues || [], answer, original_score: item.original_score }), signal: ctrl.signal });
       const data = await resp.json();
       if (!resp.ok || !data.ok) throw new Error(data.message || "评分失败");
       if (submitSeq !== review.seq) return;
@@ -5367,7 +5367,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   // --------------------------------------------------------------- review
   function reviewCard(item) {
     const score = item.original_score == null ? "未答" : item.original_score;
-    return `<article class="review-card" data-session="${item.session_id}" data-index="${item.question_index}" data-question="${escapeHtml(item.question_text)}" data-type="${escapeHtml(item.question_type)}">
+    return `<article class="review-card" data-session="${item.session_id}" data-index="${item.question_index}" data-question="${escapeHtml(item.question_text)}" data-type="${escapeHtml(item.question_type)}" data-ask="${escapeHtml(JSON.stringify(item.ask_points || []))}" data-clues="${escapeHtml(JSON.stringify(item.clues || []))}">
       <div class="review-card-head"><span class="review-q">Q${escapeHtml(item.question_index)} · ${item.status === "reviewed" ? "已复习" : "未复习"}</span><b>${escapeHtml(score)}</b></div>
       <p class="review-question">${escapeHtml(item.question_text)}</p>
       ${item.original_answer ? `<p class="review-original">原回答：${escapeHtml(item.original_answer)}</p>` : ""}
@@ -5399,7 +5399,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           try {
             const resp = await fetch("/api/review/attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
               session_id: Number(card.dataset.session), question_index: Number(card.dataset.index),
-              question_text: card.dataset.question, question_type: card.dataset.type, answer,
+              question_text: card.dataset.question, question_type: card.dataset.type,
+              ask_points: JSON.parse(card.dataset.ask || "[]"), clues: JSON.parse(card.dataset.clues || "[]"), answer,
             })});
             const d = await resp.json();
             if (!resp.ok || !d.ok) throw new Error(d.message || "评分失败");

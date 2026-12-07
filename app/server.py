@@ -13,6 +13,7 @@ import os
 import platform
 import random
 import re
+import secrets
 import sqlite3
 import sys
 import time
@@ -31,6 +32,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import asr, db, tts, share_image, deepseek_asr, scoring, opening
 from . import dpapi
+from . import local_guard
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError
 
@@ -97,7 +99,46 @@ PROVIDER_MODELS = {
 MODEL_SUGGESTIONS = ["deepseek-flash", "deepseek-v4-pro", "gpt-4o-mini", "gpt-4.1-mini"]
 PROFILE_PATH = DATA_DIR / "profile.json"
 
+# Per-process browser capability token. It is only delivered to the local page
+# as an HttpOnly SameSite cookie; foreign pages cannot read or replay it.
+APP_TOKEN = secrets.token_urlsafe(32)
+TOKEN_COOKIE = "xcm_local_token"
+
+try:
+    local_guard.backup_before_startup(DATA_DIR, db.DB_PATH)
+except Exception as exc:  # noqa: BLE001 - backup must never block startup
+    logger.warning("backup: startup snapshot skipped: %s", type(exc).__name__)
+
 app = FastAPI(title="有谱 YOUPU", version="0.1.1")
+
+
+@app.middleware("http")
+async def _local_api_guard(request: Request, call_next):
+    host = request.headers.get("host")
+    origin = request.headers.get("origin")
+    if not local_guard.allowed_host(host):
+        return JSONResponse({"ok": False, "message": "invalid host"}, status_code=403)
+    if not local_guard.allowed_origin(origin):
+        return JSONResponse({"ok": False, "message": "origin not allowed"}, status_code=403)
+    path = request.url.path
+    # Browser same-origin POSTs carry Origin. Require the per-process cookie
+    # for them; direct local tooling without Origin remains usable for tests.
+    if origin and path.startswith("/api/") and path not in ("/api/health", "/api/bootstrap"):
+        if request.cookies.get(TOKEN_COOKIE) != APP_TOKEN:
+            return JSONResponse({"ok": False, "message": "local token missing"}, status_code=403)
+    response = await call_next(request)
+    if path in ("/", "/index.html", "/api/bootstrap") or path.endswith(".html"):
+        response.set_cookie(
+            TOKEN_COOKIE,
+            APP_TOKEN,
+            max_age=8 * 3600,
+            httponly=True,
+            samesite="strict",
+            path="/",
+        )
+    return response
+
+
 db.init()
 DATA_DIR.mkdir(exist_ok=True)
 
@@ -1161,7 +1202,17 @@ async def post_review_attempt(payload: dict[str, Any]) -> dict[str, Any]:
         answer = str(payload.get("answer") or "").strip()
         if not question or len(answer) < 8:
             raise ValueError("回答太短")
-        item = scoring.AnswerInput(index=qi, question=question, answer=answer, question_type=str(payload.get("question_type") or "unknown"), question_difficulty=2)
+        ask_points = payload.get("ask_points") if isinstance(payload.get("ask_points"), list) else []
+        clues = payload.get("clues") if isinstance(payload.get("clues"), list) else []
+        item = scoring.AnswerInput(
+            index=qi,
+            question=question,
+            answer=answer,
+            question_type=str(payload.get("question_type") or "unknown"),
+            ask_points=[str(x) for x in ask_points if str(x).strip()],
+            clues=[str(x) for x in clues if str(x).strip()],
+            question_difficulty=2,
+        )
         ev = await scoring.evaluate_answer(item, build_llm())
         dims = scoring._dim_scores(item, ev, None)
         score = scoring.entry_score(item, dims) or 0
