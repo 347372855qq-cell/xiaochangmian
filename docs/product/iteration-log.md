@@ -57,6 +57,10 @@
 2. 验证单飞修复：新一场本机事件数 = D1 事件数，不应重复。
 3. 等用户给 GitHub 仓库 URL 后做真实 Release/升级验证；这是公开发布硬门槛。
 
+### 2026-12-08 slogan 对齐根因
+
+`.dek` 的 `margin:0 auto` 把整个段落盒子居中，仅 `text-align:left` 只能让盒内文字左对齐，视觉上仍偏右。已在 static-theme 中覆盖 `margin-left:0; margin-right:auto; max-width:none`。浏览器实测 h1 与 slogan 的 `getBoundingClientRect().left` 均为 810.5px。
+
 ## 2026-12-08 第二轮：首页/麦克风/评分/复盘
 
 **首页**：slogan 显式左对齐；删除“面试官会追问…”整段、开始/看看怎么练、数据流链接、免责声明；设置支持行加入「关于」同款按钮。

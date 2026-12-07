@@ -27,7 +27,7 @@ body{font-family:var(--sans);font-size:16px;line-height:1.75;color:var(--ink);ba
 .masthead{text-align:left;padding-top:0;margin:24px 0 8px}
 .masthead h1,.brand-page .brand-hero h1,.brand-page .privacy-hero h1,.brand-page .guide-hero h1{font-family:var(--sans);font-size:clamp(30px,4.2vw,42px);font-weight:800;letter-spacing:-.025em;line-height:1.2;margin:14px 0 10px}
 .brand-page .brand-hero-logo img{width:72px;height:72px;margin:0 0 10px}
-.brand-page .brand-slogan,.dek{font-size:14px;line-height:1.75;color:var(--muted);letter-spacing:0;text-align:left}
+.brand-page .brand-slogan,.dek{font-size:14px;line-height:1.75;color:var(--muted);letter-spacing:0;text-align:left;margin-left:0;margin-right:auto;max-width:none}
 .mast-kicker{font-family:var(--sans);font-size:11px;letter-spacing:.14em;color:var(--muted)}
 .mast-rule{height:1px;background:var(--rule);margin:20px 0 0}
 .brand-page .brand-intro,.brand-page .privacy-intro,.brand-page .guide-intro{padding:24px 0 8px}
