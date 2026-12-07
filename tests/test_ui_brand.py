@@ -534,7 +534,7 @@ async def browser_checks(base: str) -> None:
         )
         check(
             "browser/brand-1920-h1",
-            wide["h1"] == BRAND_ZH and wide["h1Size"] >= 100,
+            wide["h1"] == BRAND_ZH and wide["h1Size"] >= 36,
             f"{wide['h1Size']}px",
         )
         check("browser/brand-1920-footer", wide["footer"] is True)

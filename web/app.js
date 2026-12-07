@@ -2362,27 +2362,6 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     }
   }
 
-  async function submitSessionSurvey() {
-    const status = $("survey-status");
-    const btn = $("survey-submit");
-    if (btn) btn.disabled = true;
-    if (status) status.textContent = "提交中…";
-    try {
-      const resp = await fetch("/api/feedback/survey", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        session_id: S.sessionId || null,
-        audio: $("survey-audio").value,
-        report: $("survey-report").value,
-        again: $("survey-again").value,
-        note: $("survey-note").value.trim(),
-      }) });
-      const data = await resp.json();
-      if (!resp.ok || !data.ok) throw new Error(data.message || "提交失败");
-      if (status) status.textContent = "已保存，谢谢";
-    } catch (e) {
-      if (status) status.textContent = e.message || "提交失败";
-      if (btn) btn.disabled = false;
-    }
-  }
 
   function renderFirstRunCheck() {
     const box = $("first-run-check");
@@ -3510,6 +3489,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }, 9000);
     }
     S.listening = true;
+    S.skipInFlight = false;
+    S.manualStartNeeded = false;
     setAnswerQuestion();
     $("btn-finish").disabled = false;
     if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
@@ -3545,12 +3526,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   async function skipAnswer() {
+    if (S.skipInFlight) return;
+    S.skipInFlight = true;
+    $("btn-finish").disabled = true;
     // A late browser final can arrive while the user is clicking skip. Prefer
     // that transcript over throwing the whole answer away.
     await new Promise((r) => setTimeout(r, 1200));
     const late = onlineTranscript();
     if (late) {
       S.skipAnswerOnNextFinish = false;
+      S.skipInFlight = false;
       $("btn-finish").textContent = "说完了";
       sendUtterance(late, null, null);
       return;
@@ -3567,6 +3552,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.ws && S.ws.readyState === 1) {
       S.ws.send(JSON.stringify({ type: "skip_answer" }));
     } else {
+      S.skipInFlight = false;
       showError("本地服务连接中断，正在等待恢复；如果持续失败，请重新打开小场面。");
     }
   }
@@ -4058,8 +4044,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.currentAudio = null;
       S.playing = false;
       $("wave").classList.remove("on");
-      // Keep the caption, tell the candidate once, and continue the queue: a
-      // failed audio never ends the call and never switches voice.
+      // Keep the caption, tell the candidate once, and require a manual
+      // "开始回答" instead of silently recording without audio.
+      S.lineAudioUnavailable = true;
+      clientLog("interviewer audio playback failed", `session=${S.sessionId || "-"}`);
       toast("这一句面试官语音没播放成功，字幕已保留。");
       playQueue();
     };
@@ -4080,6 +4068,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   // Non-blocking Chinese notice for an unavailable interviewer voice (R01).
   function noteLineAudioUnavailable(speech) {
     const code = speech && speech.error && speech.error.code ? `（${speech.error.code}）` : "";
+    S.lineAudioUnavailable = true;
+    clientLog("interviewer audio unavailable", `code=${code || "unknown"}`);
     toast("面试官语音暂时不可用" + code + "，字幕继续显示。");
   }
 
@@ -4181,7 +4171,13 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           // "closing" is a normal answer turn: same capture, same auto-submit.
           S.awaiting = msg.awaiting || "answer";
           S.canBargeIn = S.allowBargeIn === true;
-          if (!S.playing && !S.queue.length) {
+          if (S.lineAudioUnavailable) {
+            S.manualStartNeeded = true;
+            S.lineAudioUnavailable = false;
+            $("btn-finish").textContent = "开始回答";
+            $("btn-finish").disabled = false;
+            setAsrStatus("面试官语音未播放，请阅读字幕；点「开始回答」继续。", "error");
+          } else if (!S.playing && !S.queue.length) {
             S.agentEndedAt = performance.now();
             startListening(true);
           }
@@ -6090,7 +6086,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   $("btn-diagnostics").onclick = exportDiagnostics;
   const improvementToggle = $("set-improvement");
   if (improvementToggle) improvementToggle.onchange = () => saveSettings();
-  $("survey-submit").onclick = submitSessionSurvey;
     $("btn-test-llm").onclick = testLLM;
     $("set-provider").onchange = () => {
       const provider = $("set-provider").value;
@@ -6169,7 +6164,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (S.pendingClarification) setAsrStatus("先说你想问的问题，说完自动提交追问", "notice");
     else setAsrStatus("录音中，说完后自动转写", "notice");
   };
-  $("btn-finish").onclick = () => finishAnswer({ reason: "manual" });
+  $("btn-finish").onclick = () => {
+    if (S.manualStartNeeded) { S.manualStartNeeded = false; startListening(true); return; }
+    finishAnswer({ reason: "manual" });
+  };
     $("btn-finish").disabled = true;
     document.querySelectorAll("#answer-feedback .fb-tag").forEach((btn) => {
       btn.onclick = async () => {

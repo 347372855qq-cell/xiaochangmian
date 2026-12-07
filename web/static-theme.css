@@ -1,0 +1,63 @@
+/* Shared theme for static pages: aligns informational/share pages with the studio UI. */
+:root{
+  --paper:#f3efe7;
+  --paper-2:#ece5d9;
+  --ink:#173f35;
+  --muted:#6d756d;
+  --faint:#96988d;
+  --rule:#d9d2c4;
+  --rule-2:#d9d2c4;
+  --accent:#c4532d;
+  --accent-deep:#a94224;
+  --accent-soft:#f0e2d7;
+  --green:#51745f;
+  --serif:"Inter","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  --sans:"Inter","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  --mono:"Cascadia Code",Consolas,monospace;
+}
+body{font-family:var(--sans);font-size:15px;line-height:1.75;color:var(--ink);background:var(--paper)}
+.page{max-width:980px;padding:36px 32px 56px}
+.page-back{height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:10px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.page-back:hover{color:var(--accent);border-color:var(--accent);background:#fff}
+.masthead{text-align:left;padding-top:0;margin:24px 0 8px}
+.masthead h1,.brand-page .brand-hero h1,.brand-page .privacy-hero h1,.brand-page .guide-hero h1{font-family:var(--sans);font-size:clamp(30px,4.2vw,42px);font-weight:800;letter-spacing:-.025em;line-height:1.2;margin:14px 0 10px}
+.brand-page .brand-hero-logo img{width:72px;height:72px;margin:0 0 10px}
+.brand-page .brand-slogan,.dek{font-size:14px;line-height:1.75;color:var(--muted);letter-spacing:0}
+.mast-kicker{font-family:var(--sans);font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.mast-rule{height:1px;background:var(--rule);margin:20px 0 0}
+.brand-page .brand-intro,.brand-page .privacy-intro,.brand-page .guide-intro{padding:24px 0 8px}
+.brand-page .brand-intro .lede,.brand-page .privacy-intro .lede,.brand-page .guide-intro .lede{font-size:15px;line-height:1.8;color:var(--ink);max-width:760px}
+.support,.brand-page .brand-intro .support{font-size:13px;line-height:1.8;color:var(--muted)}
+.section{border-top:1px solid var(--rule);padding:26px 0 8px}
+.section-head{gap:10px;margin-bottom:14px}
+.section-head h2{font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.4}
+.section-index{font-family:var(--sans);font-size:11px;letter-spacing:.08em;color:var(--accent)}
+.lede{font-size:14px;line-height:1.8;color:var(--muted);max-width:760px}
+.brand-page .claim-list{border-top:0}
+.brand-page .claim{grid-template-columns:72px minmax(0,1fr);gap:14px;padding:14px 0;border-color:var(--rule)}
+.brand-page .claim-tag{font-family:var(--sans);font-size:10px;border-radius:6px;padding:3px 6px;margin-top:1px}
+.brand-page .claim b{font-size:14px;font-weight:700;line-height:1.55}
+.brand-page .claim p{font-size:13px;line-height:1.75;margin-top:3px}
+.brand-page .hero-cta{padding:0 18px;min-height:44px;border:1px solid var(--ink);border-radius:10px;background:var(--ink);font-size:14px;font-weight:700}
+.brand-page .guide-cta{margin-top:20px}
+.brand-page .steps{border-top:0;gap:10px}
+.brand-page .step{border:1px solid var(--rule);border-radius:12px;background:#fff;padding:16px;margin:0}
+.brand-page .step:not(:first-child){padding-left:16px}
+.brand-page .step-num{font-family:var(--sans);font-size:11px;color:var(--accent)}
+.brand-page .step h3{font-size:15px;font-weight:700;margin:6px 0}
+.brand-page .step p{font-size:13px;line-height:1.7}
+.brand-page .guide-steps{border-top:0}
+.brand-page .guide-step{border:1px solid var(--rule);border-radius:12px;background:#fff;padding:14px 16px;margin:8px 0;border-bottom:1px solid var(--rule)}
+.brand-page .guide-step h3{font-size:15px;font-weight:700}
+.brand-page .guide-step p{font-size:13px;line-height:1.7}
+.brand-page .guide-num{font-family:var(--sans);font-size:11px;color:var(--accent)}
+.brand-page .guide-errors li{grid-template-columns:150px minmax(0,1fr);font-size:13px;padding:11px 0}
+.brand-page .quiet-link,.brand-page .guide-link{font-family:var(--sans);font-size:12px}
+.brand-page .disclaimer-box{border-top:1px solid var(--rule);font-family:var(--sans);font-size:10px;line-height:1.6}
+.brand-page .footer,.page-foot{font-family:var(--sans);font-size:11px;color:var(--muted)}
+.feedback-page .feedback-panel{background:#fff;border-color:var(--rule);border-radius:12px}
+.feedback-page .ghost-btn,.feedback-page .primary-btn{border-radius:10px;min-height:44px;font-family:var(--sans);font-size:13px}
+.brand-page .privacy-flow{border-color:var(--rule)}
+.brand-page .privacy-lane h3{font-family:var(--sans);font-size:16px;font-weight:700}
+.brand-page .privacy-lane li{font-size:13px;line-height:1.75}
+@media(max-width:640px){.page{padding:24px 16px 44px}.brand-page .steps{grid-template-columns:1fr}.brand-page .claim{grid-template-columns:62px minmax(0,1fr)}.brand-page .guide-errors li{grid-template-columns:1fr;gap:3px}}
