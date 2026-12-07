@@ -1,0 +1,170 @@
+[
+  {
+    "role": "产品经理",
+    "label": "strong",
+    "target": 85,
+    "score": 70,
+    "rel": "partial"
+  },
+  {
+    "role": "产品经理",
+    "label": "medium",
+    "target": 55,
+    "score": 45,
+    "rel": "partial"
+  },
+  {
+    "role": "产品经理",
+    "label": "bad",
+    "target": 5,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "产品经理",
+    "label": "bluff",
+    "target": 10,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "前端开发",
+    "label": "strong",
+    "target": 85,
+    "score": 75,
+    "rel": "partial"
+  },
+  {
+    "role": "前端开发",
+    "label": "medium",
+    "target": 55,
+    "score": 45,
+    "rel": "partial"
+  },
+  {
+    "role": "前端开发",
+    "label": "bad",
+    "target": 5,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "前端开发",
+    "label": "bluff",
+    "target": 10,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "后端开发",
+    "label": "strong",
+    "target": 85,
+    "score": 75,
+    "rel": "partial"
+  },
+  {
+    "role": "后端开发",
+    "label": "medium",
+    "target": 55,
+    "score": 45,
+    "rel": "partial"
+  },
+  {
+    "role": "后端开发",
+    "label": "bad",
+    "target": 5,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "后端开发",
+    "label": "bluff",
+    "target": 10,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "UI/UX 设计",
+    "label": "strong",
+    "target": 85,
+    "score": 74,
+    "rel": "partial"
+  },
+  {
+    "role": "UI/UX 设计",
+    "label": "medium",
+    "target": 55,
+    "score": 45,
+    "rel": "partial"
+  },
+  {
+    "role": "UI/UX 设计",
+    "label": "bad",
+    "target": 5,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "UI/UX 设计",
+    "label": "bluff",
+    "target": 10,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "数据分析",
+    "label": "strong",
+    "target": 85,
+    "score": 73,
+    "rel": "partial"
+  },
+  {
+    "role": "数据分析",
+    "label": "medium",
+    "target": 55,
+    "score": 45,
+    "rel": "partial"
+  },
+  {
+    "role": "数据分析",
+    "label": "bad",
+    "target": 5,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "数据分析",
+    "label": "bluff",
+    "target": 10,
+    "score": 10,
+    "rel": "partial"
+  },
+  {
+    "role": "运营",
+    "label": "strong",
+    "target": 85,
+    "score": 74,
+    "rel": "partial"
+  },
+  {
+    "role": "运营",
+    "label": "medium",
+    "target": 55,
+    "score": 45,
+    "rel": "partial"
+  },
+  {
+    "role": "运营",
+    "label": "bad",
+    "target": 5,
+    "score": 0,
+    "rel": "off_topic"
+  },
+  {
+    "role": "运营",
+    "label": "bluff",
+    "target": 10,
+    "score": 0,
+    "rel": "off_topic"
+  }
+]

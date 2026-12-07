@@ -141,6 +141,7 @@ FIRST_SENTENCE_FAST_MS: int = 5_000
 
 #: OQ-10 — rule floor for anchors and banned phrases (the reviewed list).
 BANNED_PHRASES: tuple[str, ...] = ("我只是", "我没法", "我不记得", "我不是开发")
+BLUFF_MARKERS: tuple[str, ...] = ("闭环", "赋能", "底层逻辑", "链路", "抓手", "颗粒度", "组合拳", "生态位")
 #: An admitted "don't know" is not penalized for stress/trap questions.
 BANNED_SOFT_PHRASES: tuple[str, ...] = ("我不记得", "我没法")
 
@@ -623,7 +624,10 @@ def evaluate_relevance(item: AnswerInput) -> dict:
                 # A valid self-intro rarely repeats the words "当前身份/相关经历";
                 # the type signal is strong enough to avoid a false off_topic.
                 value = "partial"
-            elif len(answer) >= 30 and _type_signal_present(item.question_type, answer) and q_overlap >= RELEVANCE_PARTIAL:
+            elif len(answer) >= 20 and _type_signal_present(item.question_type, answer) and q_overlap >= 0.03:
+                # Some valid answers describe the right action without reusing
+                # the ask-point wording. Keep a low lexical floor so bluffs that
+                # only share a keyword still cannot pass.
                 value = "partial"
             else:
                 value = "off_topic"
@@ -1256,6 +1260,10 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
     density = dims.get("information_density")
     if density is not None and density < 45:
         score = min(score, 45)
+    # A fluent pile of buzzwords is not an answer. If there are multiple
+    # abstract markers and no concrete number/fact, cap it hard.
+    if sum(marker in text for marker in BLUFF_MARKERS) >= 2 and not extract_numbers(text):
+        score = min(score, 10)
     return clamp_score(score)
 
 
@@ -1805,6 +1813,7 @@ ANSWER_SYSTEM = """你是一位资深面试教练，正在逐题评估模拟面�
 这个产品面向产品、研发、设计、运营、数据等不同岗位，不要默认候选人是产品经理，也不要用产品经理黑话或某个岗位的固定框架套所有岗位；只按题目、岗位要求和候选人自己的经历判断。
 只根据转录能支撑的内容判断，不做录用判断，不评价语气/自信（没有音频）。
 相关性是第一位的：如果回答在讲另一件事、答非所问或没有回答题目要求的任何一部分，relevance 必须是 off_topic；off_topic 的题不能靠结构完整、说得长或表达流畅拿到及格分，逐题分应接近 0。
+如果一个答案主要是「闭环、赋能、底层逻辑、链路、抓手」等术语堆砌，没有具体对象、动作、数字或因果，relevance 应判 off_topic 或 partial，information_density 不得高于 10；不能因为听起来专业而给高分。
 不要评价口头填充词（嗯 / 呃 / 那个 / 就是）的多少，也不要建议“删掉所有填充词”：语音识别会自然影响这些词，它们不是这场练习要改的内容。
 规则：
 1. relevance：逐个判断 ask_points 的每一部分是否被回答；漏一部分=partial，答成另一件事=off_topic，题目给了线索却没用=missed_clue，全答上=on_topic。

@@ -2669,3 +2669,14 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - **语音重答未做**，当前是文本 MVP；
 - 安装 hash=C19AC39D6DCE41EA，health=True，备份 `D:\小场面.backup-20261203-0355`；
 - 契约 31/31、flow 155/155、brand 245/245、history 124/124。
+
+## 2026-12-08 评分系统校准实验
+
+- 24 个样本：产品/前端/后端/设计/数据/运营 × 扎实/一般/无关/术语堆砌；
+- 规则路径 MAE 18.2→8.71，±15 分命中 20/24→24/24；
+- 修掉：扎实的 UI/运营回答被误杀 0 分、自我介绍误判、术语堆砌 45 分；
+- 新增硬规则：全 ask_points 未命中 off_topic；空泛术语且无数字事实最高 10 分；
+- 提示词新增跨岗位与反空话规则；
+- **限制**：当前 DeepSeek Key 401，三版提示词无法真实验证，LLM 全部降级规则；目标分由我设定，非外部专家金标准；
+- 报告：docs/engineering/scoring-calibration-report.md / .html；数据：scoring-experiment.json、scoring-rule-after.json。
+
