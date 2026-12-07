@@ -4371,6 +4371,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function reportSourceLabel(source) {
     if (source === "llm") return "模型评估";
     if (source === "rules") return "规则估算";
+    if (source === "mixed") return "混合评估（部分题规则兜底）";
     return "";
   }
 

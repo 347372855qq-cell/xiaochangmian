@@ -2691,3 +2691,7 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 修正：移除“规则否决 LLM”；LLM 返回畸形 JSON 安全降级，新增回归 221/221；
 - 报告：scoring-calibration-report.md/.html；数据：scoring-experiment.json。
 
+### 2026-12-08 评分来源澄清
+
+第 108 场报告的 `source_detail` 显示：LLM 调用 6 次、失败 3 次，Q3/Q4 实际走 rules 兜底，77/70 是规则分，不是 LLM 分。UI 新增 `mixed` 来源标签「混合评估（部分题规则兜底）」，避免用户把规则分误认为模型分。
+
