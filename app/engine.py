@@ -626,6 +626,10 @@ class Engine:
         self.voice_stats["lines_total"] += 1
         if speech.audio_url is None:
             self.voice_stats["lines_unavailable"] += 1
+        try:
+            logger.info("line kind=%s speech=%s audio=%s", kind, getattr(speech, "state", "?"), bool(speech.audio_url))
+        except Exception:
+            pass
         return {
             "type": "line",
             "text": text,

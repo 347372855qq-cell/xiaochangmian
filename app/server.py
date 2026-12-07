@@ -17,6 +17,7 @@ import sqlite3
 import sys
 import time
 import traceback
+import uuid
 import zipfile
 from logging.handlers import RotatingFileHandler
 
@@ -440,9 +441,11 @@ async def export_diagnostics() -> Response:
         stats["error"] = type(exc).__name__
     settings = load_settings()
     llm = settings.get("llm") or {}
+    bundle_id = uuid.uuid4().hex[:8]
     payload = {
         "app_version": app.version,
-        "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "bundle_id": bundle_id,
+        "generated_at": datetime.datetime.now().isoformat(timespec="milliseconds"),
         "platform": platform.platform(),
         "python": platform.python_version(),
         "data_dir": str(DATA_DIR),
@@ -467,8 +470,9 @@ async def export_diagnostics() -> Response:
         z.writestr("diagnostics.json", json.dumps(payload, ensure_ascii=False, indent=2))
         z.writestr("server.log.tail.txt", logs)
         z.writestr("README.txt", "小场面诊断包\n不含录音/逐字稿/回答内容/API Key。\nserver.log.tail.txt 可能包含设备名、岗位和错误码。\n")
-    name = "xiaochangmian-diagnostics-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + ".zip"
-    return Response(content=buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    safe_version = re.sub(r"[^0-9A-Za-z._-]", "", str(app.version))
+    name = "xiaochangmian-diagnostics-" + safe_version + "-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3] + "-" + bundle_id + ".zip"
+    return Response(content=buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Diagnostics-Bundle-Id": bundle_id})
 
 
 @app.post("/api/feedback/survey")
@@ -1495,6 +1499,7 @@ async def deepseek_asr_recovery(request: Request) -> dict[str, Any]:
     )
     try:
         result = await deepseek_asr.transcribe(data, api_key)
+        logger.info("DeepSeek ASR result chars=%s", len(str((result or {}).get("text") or "")))
     except Exception as exc:  # noqa: BLE001
         logger.warning("DeepSeek ASR recovery failed: %s", type(exc).__name__)
         return JSONResponse({"ok": False, "message": "DeepSeek 转录恢复失败"}, status_code=502)

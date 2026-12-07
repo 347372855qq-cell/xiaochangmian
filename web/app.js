@@ -2351,9 +2351,12 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       const resp = await fetch("/api/diagnostics/export", { method: "POST" });
       if (!resp.ok) throw new Error("diagnostics failed");
       const blob = await resp.blob();
+      const disposition = resp.headers.get("Content-Disposition") || "";
+      const match = /filename="([^"]+)"/i.exec(disposition);
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "xiaochangmian-diagnostics.zip";
+      a.download = match && match[1] ? match[1] : `xiaochangmian-diagnostics-${APP_VERSION}-${stamp}.zip`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 3000);
       if (status) status.textContent = "已导出，请把 zip 发给开发者";
