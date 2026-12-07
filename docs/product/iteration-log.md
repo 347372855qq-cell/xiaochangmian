@@ -2680,3 +2680,14 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - **限制**：当前 DeepSeek Key 401，三版提示词无法真实验证，LLM 全部降级规则；目标分由我设定，非外部专家金标准；
 - 报告：docs/engineering/scoring-calibration-report.md / .html；数据：scoring-experiment.json、scoring-rule-after.json。
 
+## 2026-12-08 真实 LLM 评分实验（有效 Key）
+
+- 纠正：生产评分是 LLM 主导，规则只兜底；上一版报告把规则 MAE 当主评分不准确；
+- 实验 24 样本 × 3 版提示词，真实 DeepSeek 调用：
+  - current：MAE 6.50，±15 内 24/24；扎实 84–87，一般 45，无关/空话 0；
+  - v1（更严格）：MAE 8.71，扎实被压到 70–75，反而更差；
+  - v2：MAE 6.54，无实质提升。
+- 结论：保留当前提示词，不采纳更严格版本；下一步是人工金标准 + 多岗位题库；
+- 修正：移除“规则否决 LLM”；LLM 返回畸形 JSON 安全降级，新增回归 221/221；
+- 报告：scoring-calibration-report.md/.html；数据：scoring-experiment.json。
+

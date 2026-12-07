@@ -2113,8 +2113,14 @@ def merge_evaluation(rule: dict, payload: dict) -> dict:
     if not payload:
         return merged
     relevance = payload.get("relevance")
-    if relevance:
-        part_values = {part["ask"]: part["value"] for part in relevance.get("parts") or []}
+    if isinstance(relevance, dict):
+        raw_parts = relevance.get("parts")
+        parts = raw_parts if isinstance(raw_parts, list) else []
+        part_values = {
+            part["ask"]: part["value"]
+            for part in parts
+            if isinstance(part, dict) and part.get("ask") and part.get("value")
+        }
         row = dict(merged["relevance"])
         # The LLM is the semantic authority when it returns a legal value.
         # Rules are evidence/fallback, not a veto over a contextual judgment:

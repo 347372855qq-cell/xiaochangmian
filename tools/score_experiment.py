@@ -152,7 +152,8 @@ async def score_one(llm: LLM, q: dict, label: str, prompt: str) -> dict:
     payload = None
     error = None
     try:
-        payload = await llm.chat_json(prompt, s._answer_user_prompt(item), temperature=0.1, max_tokens=700)
+        raw = await llm.chat_json(prompt, s._answer_user_prompt(item), temperature=0.1, max_tokens=700)
+        payload = s.validate_answer_payload(raw)
     except Exception as exc:  # noqa: BLE001
         error = type(exc).__name__
     llm_report = s._build_report(ctx, llm_answers={1: payload} if payload else None)

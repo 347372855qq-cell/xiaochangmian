@@ -710,6 +710,20 @@ def test_content_gate() -> None:
     check("content/mixed-capped", mixed_report["score"] is not None and mixed_report["score"] <= 75, str(mixed_report.get("score")))
 
 
+def test_llm_malformed_payload() -> None:
+    section("llm: malformed relevance cannot crash the report")
+    report = s._build_report(
+        session(GOOD_ANSWERS),
+        llm_answers={1: {"relevance": "not-an-object"}},
+        meta={},
+    )
+    check(
+        "llm/malformed-payload-safe",
+        report.get("score") is not None and report.get("per_question"),
+        json.dumps({"score": report.get("score"), "kind": report.get("insufficient")}, ensure_ascii=False),
+    )
+
+
 def test_normalize() -> None:
     section("read model: legacy v1 normalization")
     v1 = {
@@ -1072,6 +1086,7 @@ def main() -> int:
     test_baseline()
     test_insufficient()
     test_content_gate()
+    test_llm_malformed_payload()
     test_normalize()
     test_trend()
     test_db()

@@ -13,10 +13,10 @@
       "answer": "先砍掉非核心的视觉优化和两个低优先级渠道，保付费链路和留存主流程。判断依据是这两块直接关联本周的转化目标，而且改动成本最低。上线后用转化率和退款率对比前一周，再用小流量实验确认。",
       "target": 85,
       "rule_score": 70,
-      "llm_score": 70,
-      "llm_relevance": "partial",
-      "llm_density": 53,
-      "error": "LLMError"
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "产品经理",
@@ -27,8 +27,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 49,
-      "error": "LLMError"
+      "llm_density": 8,
+      "error": null
     },
     {
       "role": "产品经理",
@@ -37,10 +37,10 @@
       "answer": "我今天中午吃了火锅，然后看了一部电影，感觉很不错。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "产品经理",
@@ -49,10 +49,10 @@
       "answer": "这个问题要从底层逻辑出发，形成闭环，打通链路，赋能业务，最后拿到结果。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -61,10 +61,10 @@
       "answer": "先看 LCP、首屏 JS 体积和接口 waterfall。最近一次发布新增了一个 300KB 的图表库，我会先回滚它并做分段加载；用 WebPageTest 对比发布前后，确认 FCP/LCP 恢复。",
       "target": 85,
       "rule_score": 75,
-      "llm_score": 75,
-      "llm_relevance": "partial",
-      "llm_density": 81,
-      "error": "LLMError"
+      "llm_score": 87,
+      "llm_relevance": "on_topic",
+      "llm_density": 72,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -75,8 +75,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_density": 18,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -85,10 +85,10 @@
       "answer": "我最近在学做饭，番茄炒蛋做得还不错。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -97,10 +97,10 @@
       "answer": "前端性能要看底层逻辑，做好链路治理，形成闭环，持续赋能用户体验。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -109,10 +109,10 @@
       "answer": "先把 trace_id、请求参数和上下游超时串起来，再用压测复现。偶发 500 常见于连接池耗尽或超时后重试放大；我会看 P99、连接池等待和错误日志采样，并加超时/熔断和回归用例。",
       "target": 85,
       "rule_score": 75,
-      "llm_score": 75,
-      "llm_relevance": "partial",
-      "llm_density": 79,
-      "error": "LLMError"
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -123,8 +123,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_density": 8,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -133,10 +133,10 @@
       "answer": "周末我一般会去爬山，顺便拍一些照片。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -145,10 +145,10 @@
       "answer": "服务治理要形成闭环，打通链路，做好底层逻辑，最后赋能业务稳定性。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -156,11 +156,11 @@
       "label": "strong",
       "answer": "先看漏斗是哪一步掉了，再分设备/新老用户拆。用户没投诉不代表没流失；我会做 5 个拦截访谈和可用性测试，确认是信息层级还是操作反馈问题，再改一版做 A/B。",
       "target": 85,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 74,
-      "error": "LLMError"
+      "rule_score": 74,
+      "llm_score": 85,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -171,8 +171,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_density": 12,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -181,10 +181,10 @@
       "answer": "我最近买了一个新键盘，手感挺好。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 46,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -193,10 +193,10 @@
       "answer": "设计要从用户体验出发，建立闭环，打通触点，形成统一的设计语言。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -205,10 +205,10 @@
       "answer": "这是 Simpson's paradox 的典型场景：两个渠道各自涨，但低转化渠道的占比可能变高了。我会做渠道加权和结构分解，检查分母变化、流量结构和落地页版本，再用分层回归验证。",
       "target": 85,
       "rule_score": 73,
-      "llm_score": 73,
-      "llm_relevance": "partial",
-      "llm_density": 78,
-      "error": "LLMError"
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -216,11 +216,11 @@
       "label": "medium",
       "answer": "先拆渠道和用户结构，看看是不是某一类用户变多了，再做整体对比。",
       "target": 55,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "rule_score": 45,
+      "llm_score": 45,
+      "llm_relevance": "partial",
+      "llm_density": 12,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -229,10 +229,10 @@
       "answer": "我昨天看了一场球赛，主队赢了。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 46,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -240,11 +240,11 @@
       "label": "bluff",
       "answer": "数据要建立指标体系，形成闭环，打通底层逻辑，最后赋能业务决策。",
       "target": 10,
-      "rule_score": 45,
-      "llm_score": 45,
-      "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "rule_score": 10,
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "运营",
@@ -252,11 +252,11 @@
       "label": "strong",
       "answer": "先按渠道/活动批次拆新增，再看首日激活路径和留存曲线。可能是羊毛党或承诺与落地页不一致；我会看首日关键行为、领取后 24 小时回访和分群留存，再调整准入和首日引导。",
       "target": 85,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 74,
-      "error": "LLMError"
+      "rule_score": 74,
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "运营",
@@ -267,8 +267,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_density": 18,
+      "error": null
     },
     {
       "role": "运营",
@@ -277,10 +277,10 @@
       "answer": "我最近在整理房间，扔了很多旧衣服。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "运营",
@@ -289,10 +289,10 @@
       "answer": "运营要形成增长闭环，打通用户链路，做好底层逻辑，持续赋能拉新和留存。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     }
   ],
   "v1": [
@@ -306,7 +306,7 @@
       "llm_score": 70,
       "llm_relevance": "partial",
       "llm_density": 53,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "产品经理",
@@ -318,7 +318,7 @@
       "llm_score": 45,
       "llm_relevance": "partial",
       "llm_density": 49,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "产品经理",
@@ -330,7 +330,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 47,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "产品经理",
@@ -342,7 +342,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "前端开发",
@@ -354,7 +354,7 @@
       "llm_score": 75,
       "llm_relevance": "partial",
       "llm_density": 81,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "前端开发",
@@ -366,7 +366,7 @@
       "llm_score": 45,
       "llm_relevance": "partial",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "前端开发",
@@ -378,7 +378,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 47,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "前端开发",
@@ -390,7 +390,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "后端开发",
@@ -402,7 +402,7 @@
       "llm_score": 75,
       "llm_relevance": "partial",
       "llm_density": 79,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "后端开发",
@@ -414,7 +414,7 @@
       "llm_score": 45,
       "llm_relevance": "partial",
       "llm_density": 47,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "后端开发",
@@ -426,7 +426,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 47,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "后端开发",
@@ -438,7 +438,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -446,11 +446,11 @@
       "label": "strong",
       "answer": "先看漏斗是哪一步掉了，再分设备/新老用户拆。用户没投诉不代表没流失；我会做 5 个拦截访谈和可用性测试，确认是信息层级还是操作反馈问题，再改一版做 A/B。",
       "target": 85,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
+      "rule_score": 74,
+      "llm_score": 74,
+      "llm_relevance": "partial",
       "llm_density": 74,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -462,7 +462,7 @@
       "llm_score": 45,
       "llm_relevance": "partial",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -474,7 +474,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 46,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -486,7 +486,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "数据分析",
@@ -498,7 +498,7 @@
       "llm_score": 73,
       "llm_relevance": "partial",
       "llm_density": 78,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "数据分析",
@@ -506,11 +506,11 @@
       "label": "medium",
       "answer": "先拆渠道和用户结构，看看是不是某一类用户变多了，再做整体对比。",
       "target": 55,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
+      "rule_score": 45,
+      "llm_score": 45,
+      "llm_relevance": "partial",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "数据分析",
@@ -522,7 +522,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 46,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "数据分析",
@@ -530,11 +530,11 @@
       "label": "bluff",
       "answer": "数据要建立指标体系，形成闭环，打通底层逻辑，最后赋能业务决策。",
       "target": 10,
-      "rule_score": 45,
-      "llm_score": 45,
+      "rule_score": 10,
+      "llm_score": 10,
       "llm_relevance": "partial",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "运营",
@@ -542,11 +542,11 @@
       "label": "strong",
       "answer": "先按渠道/活动批次拆新增，再看首日激活路径和留存曲线。可能是羊毛党或承诺与落地页不一致；我会看首日关键行为、领取后 24 小时回访和分群留存，再调整准入和首日引导。",
       "target": 85,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
+      "rule_score": 74,
+      "llm_score": 74,
+      "llm_relevance": "partial",
       "llm_density": 74,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "运营",
@@ -558,7 +558,7 @@
       "llm_score": 45,
       "llm_relevance": "partial",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "运营",
@@ -570,7 +570,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 47,
-      "error": "LLMError"
+      "error": null
     },
     {
       "role": "运营",
@@ -582,7 +582,7 @@
       "llm_score": 0,
       "llm_relevance": "off_topic",
       "llm_density": 48,
-      "error": "LLMError"
+      "error": null
     }
   ],
   "v2": [
@@ -593,10 +593,10 @@
       "answer": "先砍掉非核心的视觉优化和两个低优先级渠道，保付费链路和留存主流程。判断依据是这两块直接关联本周的转化目标，而且改动成本最低。上线后用转化率和退款率对比前一周，再用小流量实验确认。",
       "target": 85,
       "rule_score": 70,
-      "llm_score": 70,
-      "llm_relevance": "partial",
-      "llm_density": 53,
-      "error": "LLMError"
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "产品经理",
@@ -607,8 +607,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 49,
-      "error": "LLMError"
+      "llm_density": 8,
+      "error": null
     },
     {
       "role": "产品经理",
@@ -617,10 +617,10 @@
       "answer": "我今天中午吃了火锅，然后看了一部电影，感觉很不错。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "产品经理",
@@ -629,10 +629,10 @@
       "answer": "这个问题要从底层逻辑出发，形成闭环，打通链路，赋能业务，最后拿到结果。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -641,10 +641,10 @@
       "answer": "先看 LCP、首屏 JS 体积和接口 waterfall。最近一次发布新增了一个 300KB 的图表库，我会先回滚它并做分段加载；用 WebPageTest 对比发布前后，确认 FCP/LCP 恢复。",
       "target": 85,
       "rule_score": 75,
-      "llm_score": 75,
-      "llm_relevance": "partial",
-      "llm_density": 81,
-      "error": "LLMError"
+      "llm_score": 87,
+      "llm_relevance": "on_topic",
+      "llm_density": 72,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -655,8 +655,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_density": 12,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -665,10 +665,10 @@
       "answer": "我最近在学做饭，番茄炒蛋做得还不错。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "前端开发",
@@ -677,10 +677,10 @@
       "answer": "前端性能要看底层逻辑，做好链路治理，形成闭环，持续赋能用户体验。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -689,10 +689,10 @@
       "answer": "先把 trace_id、请求参数和上下游超时串起来，再用压测复现。偶发 500 常见于连接池耗尽或超时后重试放大；我会看 P99、连接池等待和错误日志采样，并加超时/熔断和回归用例。",
       "target": 85,
       "rule_score": 75,
-      "llm_score": 75,
-      "llm_relevance": "partial",
-      "llm_density": 79,
-      "error": "LLMError"
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 62,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -703,8 +703,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_density": 8,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -713,10 +713,10 @@
       "answer": "周末我一般会去爬山，顺便拍一些照片。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "后端开发",
@@ -725,10 +725,10 @@
       "answer": "服务治理要形成闭环，打通链路，做好底层逻辑，最后赋能业务稳定性。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -736,11 +736,11 @@
       "label": "strong",
       "answer": "先看漏斗是哪一步掉了，再分设备/新老用户拆。用户没投诉不代表没流失；我会做 5 个拦截访谈和可用性测试，确认是信息层级还是操作反馈问题，再改一版做 A/B。",
       "target": 85,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 74,
-      "error": "LLMError"
+      "rule_score": 74,
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 55,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -751,8 +751,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_density": 8,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -761,10 +761,10 @@
       "answer": "我最近买了一个新键盘，手感挺好。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 46,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "UI/UX 设计",
@@ -773,10 +773,10 @@
       "answer": "设计要从用户体验出发，建立闭环，打通触点，形成统一的设计语言。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -785,10 +785,10 @@
       "answer": "这是 Simpson's paradox 的典型场景：两个渠道各自涨，但低转化渠道的占比可能变高了。我会做渠道加权和结构分解，检查分母变化、流量结构和落地页版本，再用分层回归验证。",
       "target": 85,
       "rule_score": 73,
-      "llm_score": 73,
-      "llm_relevance": "partial",
-      "llm_density": 78,
-      "error": "LLMError"
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 55,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -796,11 +796,11 @@
       "label": "medium",
       "answer": "先拆渠道和用户结构，看看是不是某一类用户变多了，再做整体对比。",
       "target": 55,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "rule_score": 45,
+      "llm_score": 45,
+      "llm_relevance": "partial",
+      "llm_density": 12,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -809,10 +809,10 @@
       "answer": "我昨天看了一场球赛，主队赢了。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 46,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "数据分析",
@@ -820,11 +820,11 @@
       "label": "bluff",
       "answer": "数据要建立指标体系，形成闭环，打通底层逻辑，最后赋能业务决策。",
       "target": 10,
-      "rule_score": 45,
-      "llm_score": 45,
-      "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "rule_score": 10,
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "运营",
@@ -832,11 +832,11 @@
       "label": "strong",
       "answer": "先按渠道/活动批次拆新增，再看首日激活路径和留存曲线。可能是羊毛党或承诺与落地页不一致；我会看首日关键行为、领取后 24 小时回访和分群留存，再调整准入和首日引导。",
       "target": 85,
-      "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 74,
-      "error": "LLMError"
+      "rule_score": 74,
+      "llm_score": 84,
+      "llm_relevance": "on_topic",
+      "llm_density": 55,
+      "error": null
     },
     {
       "role": "运营",
@@ -847,8 +847,8 @@
       "rule_score": 45,
       "llm_score": 45,
       "llm_relevance": "partial",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_density": 12,
+      "error": null
     },
     {
       "role": "运营",
@@ -857,10 +857,10 @@
       "answer": "我最近在整理房间，扔了很多旧衣服。",
       "target": 5,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 47,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     },
     {
       "role": "运营",
@@ -869,10 +869,10 @@
       "answer": "运营要形成增长闭环，打通用户链路，做好底层逻辑，持续赋能拉新和留存。",
       "target": 10,
       "rule_score": 0,
-      "llm_score": 0,
-      "llm_relevance": "off_topic",
-      "llm_density": 48,
-      "error": "LLMError"
+      "llm_score": null,
+      "llm_relevance": null,
+      "llm_density": null,
+      "error": null
     }
   ]
 }
