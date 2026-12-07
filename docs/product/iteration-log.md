@@ -57,6 +57,27 @@
 2. 验证单飞修复：新一场本机事件数 = D1 事件数，不应重复。
 3. 等用户给 GitHub 仓库 URL 后做真实 Release/升级验证；这是公开发布硬门槛。
 
+## 2026-12-08 静音后重说不提交 + 视觉色差 + 诊断包
+
+**症状**：长时间静音后重新回答，ASR 已识别但一直不自动提交；点「说完了」提示未识别并跳过。
+
+**根因**：静音/ASR 失败后 `armRecordSkip()` 设置 `skipAnswerOnNextFinish`，并重新开录；用户重新说话时 VAD 的 `markVoiced()` 没有清掉这个标记，`finishRecordedAnswer()` 入口直接走 `skipAnswer()`，新录音被丢弃。
+
+**修复**：
+- `markVoiced()` 首次检测到真实语音时清除 `skipAnswerOnNextFinish`，按钮恢复「说完了」；
+- 保留“持续静音时可主动跳过”；
+- 新增真实 VAD/browser 回归：预置跳过 → VAD 语音 → 标记清除 → 提交成功。
+
+**视觉**：主页面实际色板为 `#F4F3EE / #17352B / #E4612B`；静态页此前仍用旧 `#f3efe7 / #173f35 / #c4532d`。已把 `static-theme.css` 变量、字体族完全对齐；浏览器计算值主页面与隐私页一致。
+
+**诊断包**：
+- 文件名改为 `xiaochangmian-diagnostics-<版本>-<时间毫秒>-<bundle_id>.zip`；
+- 客户端读取服务端 `Content-Disposition`，不再固定下载名；
+- 新增 TTS 每行状态、音频播放失败、DeepSeek ASR 返回字符数日志；
+- 新增 `tools/read_diagnostics.py`，agent 可直接读取最新桌面/下载诊断包。
+
+**证据**：quick 156/156、contract 48/48、brand 247/247、test_ui_asr 80/80、regression 32/32、e2e 35/35；verify_install hash 一致，health=True。
+
 ## 2026-12-08 第 106 场音频/复盘修复 + 静态页统一
 
 **用户症状**：Q4 没朗读直接进录音；Q4 完整录音后长时间不自动提交，点说完了两次“未识别”，连跳两题；复盘被“赛后反馈”挤出异常窄列。

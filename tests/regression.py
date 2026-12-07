@@ -230,8 +230,10 @@ async def ws_full_session(mock: MockLLM, cfg: dict | None = None, send_metrics: 
             t = msg.get("type")
             if t == "line":
                 lines.append(msg)
-            elif t == "listen" and msg.get("on") and msg.get("awaiting") in ("answer", "repeat"):
-                if answers < len(SHORT_ANSWERS):
+            elif t == "listen" and msg.get("on") and msg.get("awaiting") in ("answer", "repeat", "closing"):
+                if msg.get("awaiting") == "closing":
+                    await ws.send(json.dumps({"type": "hangup"}))
+                elif answers < len(SHORT_ANSWERS):
                     await asyncio.sleep(0.15)
                     payload = {"type": "user_utterance", "text": SHORT_ANSWERS[answers]}
                     if send_metrics:

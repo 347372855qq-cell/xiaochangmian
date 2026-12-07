@@ -1,21 +1,26 @@
 /* Shared theme for static pages: aligns informational/share pages with the studio UI. */
 :root{
-  --paper:#f3efe7;
-  --paper-2:#ece5d9;
-  --ink:#173f35;
-  --muted:#6d756d;
-  --faint:#96988d;
-  --rule:#d9d2c4;
-  --rule-2:#d9d2c4;
-  --accent:#c4532d;
-  --accent-deep:#a94224;
-  --accent-soft:#f0e2d7;
-  --green:#51745f;
-  --serif:"Inter","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
-  --sans:"Inter","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  --paper:#F4F3EE;
+  --paper-2:#EDEBE3;
+  --paper-3:#FFFFFF;
+  --ink:#17352B;
+  --ink-2:#2B4438;
+  --muted:#54645A;
+  --muted-2:#5E6C62;
+  --faint:#748177;
+  --rule:rgba(23,53,43,.14);
+  --rule-2:rgba(23,53,43,.08);
+  --accent:#E4612B;
+  --accent-ink:#BE4315;
+  --accent-deep:#A93A10;
+  --accent-soft:rgba(228,97,43,.10);
+  --green:#2C6B47;
+  --red:#A33F2F;
+  --serif:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --sans:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --mono:"Cascadia Code",Consolas,monospace;
 }
-body{font-family:var(--sans);font-size:15px;line-height:1.75;color:var(--ink);background:var(--paper)}
+body{font-family:var(--sans);font-size:16px;line-height:1.75;color:var(--ink);background:var(--paper)}
 .page{max-width:980px;padding:36px 32px 56px}
 .page-back{height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:10px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
 .page-back:hover{color:var(--accent);border-color:var(--accent);background:#fff}

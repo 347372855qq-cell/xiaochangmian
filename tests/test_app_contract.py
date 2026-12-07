@@ -49,6 +49,8 @@ def main() -> int:
     check("p0/plan-seed-fallback", "plan_fallback_reason" in (ROOT / "app" / "engine.py").read_text("utf-8") and "seed_plan = self._seed_plan()" in (ROOT / "app" / "engine.py").read_text("utf-8"))
     check("diagnostics/export", "/api/diagnostics/export" in server and "btn-diagnostics" in (ROOT / "web" / "index.html").read_text("utf-8") and "exportDiagnostics" in app)
     check("events/key-mic", 'trackEvent("key_configured"' in app and 'trackEvent("mic_test_passed"' in app)
+    check("record/retry-clears-skip", "record retry clears skip" in app and "S.skipAnswerOnNextFinish = false" in app)
+    check("diagnostics/unique-name", "bundle_id" in server and "X-Diagnostics-Bundle-Id" in server and "Content-Disposition" in app)
     check("audio/manual-after-unavailable", "manualStartNeeded" in app and "面试官语音未播放" in app and "开始回答" in app)
     check("skip/single-flight", "S.skipInFlight" in app and "S.skipInFlight = true" in app)
     check("report/no-inline-survey", "session-survey" not in (ROOT / "web" / "index.html").read_text("utf-8"))

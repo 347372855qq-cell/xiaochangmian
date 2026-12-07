@@ -3213,6 +3213,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.lastVoicedAt = now;
     if (c.hadSpeech) return;
     c.hadSpeech = true;
+    // Silence/ASR failure arms "跳过本题" so the candidate can move on. If
+    // they start speaking again, that intent must be cleared; otherwise the
+    // newly recognized answer is discarded and clicking finish skips it.
+    if (S.skipAnswerOnNextFinish) {
+      S.skipAnswerOnNextFinish = false;
+      if (S.listening && !S.finalizing) $("btn-finish").textContent = "说完了";
+      clientLog("record retry clears skip", `session=${S.sessionId || "-"}`);
+    }
     // Keep a local audio copy even for online recognition. If the browser
     // speech service drops mid-answer, we can still transcribe the blob with
     // the local model instead of telling the candidate they said nothing.
@@ -6554,12 +6562,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       tapKind: S.capture.tapKind,
       samples16k: S.capture.samples16k,
       ctxState: S.capture.ctx ? S.capture.ctx.state : "",
+      skipAnswerOnNextFinish: !!S.skipAnswerOnNextFinish,
+      skipInFlight: !!S.skipInFlight,
+      finishLabel: $("btn-finish") ? $("btn-finish").textContent : "",
+      manualStartNeeded: !!S.manualStartNeeded,
       tickTimer: !!S.tickTimer,
       heartbeat: !!S.heartbeat,
       asrPing: !!S.asr.pingTimer,
       lastError: S.asr.lastError,
       textFallback: !!($("text-fallback") && $("text-fallback").style.display !== "none"),
     });
+    // Test-only: preload an armed skip state, then let real VAD speech run.
+    // Never exposed outside ?ui-test=1.
+    window.__miTestArmSkip = () => {
+      S.skipAnswerOnNextFinish = true;
+      $("btn-finish").textContent = "跳过本题";
+      return true;
+    };
   }
 
   async function checkServiceHealth() {

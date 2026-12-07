@@ -1367,6 +1367,40 @@ async def test_no_speech_no_upload(browser: Browser) -> None:
     )
 
 
+async def test_retry_after_silence_clears_skip(browser: Browser) -> None:
+    await open_page(
+        browser,
+        scenario={"interview": {"listen": True}, "asr": {"final": final_payload()}},
+        end_silence=1000,
+    )
+    started = await start_and_wait(browser)
+    # Preload the state armRecordSkip() creates after silence/ASR failure.
+    await browser.evaluate("window.__miTestArmSkip()")
+    armed = await state(browser)
+    check(
+        "ui/asr-failure-arms-skip",
+        started and armed.get("skipAnswerOnNextFinish") is True and armed.get("finishLabel") == "跳过本题",
+        f'skip={armed.get("skipAnswerOnNextFinish")} label={armed.get("finishLabel")!r}',
+    )
+    # Real VAD sees speech: markVoiced must clear pending skip and restore finish.
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(1.0, 0.25)")
+    await asyncio.sleep(0.4)
+    speaking = await state(browser)
+    check(
+        "ui/retry-speech-clears-skip",
+        speaking.get("skipAnswerOnNextFinish") is False and speaking.get("finishLabel") == "说完了",
+        f'skip={speaking.get("skipAnswerOnNextFinish")} label={speaking.get("finishLabel")!r}',
+    )
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().asrFinals > 0", timeout=6)
+    snap = await snapshot(browser)
+    check(
+        "ui/retry-speech-submits",
+        len(user_utterances(snap)) >= 1 and snap["asrFinals"] >= 1,
+        f'finals={snap["asrFinals"]} utt={len(user_utterances(snap))}',
+    )
+
 async def test_manual_finish_single_flight(browser: Browser) -> None:
     await open_page(
         browser,
@@ -1765,9 +1799,13 @@ async def test_line_unavailable_no_browser_voice(browser: Browser) -> None:
     )
     check(
         "ui/line-unavailable-notice-and-listen",
-        bool(toast["on"]) and bool(toast["text"]) and st.get("listening") is True,
-        f'toast={toast["text"][:40]!r} listening={st.get("listening")}',
+        bool(toast["on"]) and bool(toast["text"]) and st.get("listening") is False
+        and st.get("finishLabel") == "开始回答",
+        f'toast={toast["text"][:40]!r} listening={st.get("listening")} label={st.get("finishLabel")!r}',
     )
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, LISTENING, timeout=4)
+    check("ui/line-unavailable-manual-start", (await state(browser)).get("listening") is True, "manual start")
 
 
 async def test_time_budget_cutoff_flush(browser: Browser) -> None:
@@ -1862,6 +1900,7 @@ CHECKS = [
     ("model-error", test_model_error_no_mock),
     ("http-fallback", test_http_fallback),
     ("no-speech", test_no_speech_no_upload),
+    ("retry-after-silence", test_retry_after_silence_clears_skip),
     ("manual-finish", test_manual_finish_single_flight),
     ("mute", test_mute_no_upload),
     ("barge-in", test_barge_in_cancel_restart),
