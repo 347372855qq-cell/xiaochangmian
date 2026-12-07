@@ -63,8 +63,8 @@
 - 服务端在所有 `ended` 发送前启动报告任务，断线后若已结束也补启动；
 - 遥测 Worker 改为 `INSERT OR IGNORE`，按 install_id 做每分钟 120 条限流；schema 增加 `(install_id,name,created_at)` 唯一索引；
 - 验证：contract 44/44、regression 32/32、e2e 35/35；health=True；当前安装 telemetry/cal/fb=true；
-- **未完成**：Worker/D1 变更未部署；Chrome remote debugging 权限弹窗阻止了 Cloudflare 控制台操作。D1 唯一索引尚未应用。
-- 下一步：允许浏览器调试，应用 D1 唯一索引并部署 Worker；再验证重复事件被忽略。
+- **已完成**：通过已登录 Cloudflare Dashboard API 部署 Worker；D1 已建唯一索引；同一事件发送两次后计数=1；测试数据已清理。
+- 下一步：本地 API/WS token + Origin、升级前自动备份。
 
 ## 2026-12-07 设置页重排与统一改进计划
 
