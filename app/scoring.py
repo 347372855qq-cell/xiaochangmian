@@ -615,7 +615,11 @@ def evaluate_relevance(item: AnswerInput) -> dict:
         values = [p["value"] for p in parts]
         missing = [p["ask"] for p in parts if p["value"] == "off_topic"]
         if all(v == "off_topic" for v in values):
-            if len(answer) >= 30 and _type_signal_present(item.question_type, answer):
+            # An action verb ("我负责…") does not make an unrelated answer
+            # relevant. Require actual lexical overlap with the question or
+            # at least one ask point before upgrading to partial.
+            q_overlap = overlap_ratio(item.question + "".join(ask_points), answer)
+            if len(answer) >= 30 and _type_signal_present(item.question_type, answer) and q_overlap >= RELEVANCE_PARTIAL:
                 value = "partial"
             else:
                 value = "off_topic"
@@ -1242,7 +1246,9 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
         score = min(score, 45)
     relevance = dims.get("relevance")
     if relevance is not None and relevance <= 30:
-        score = min(score, 30)
+        # 25 is the off_topic dimension score; never let structure/length
+        # carry an unrelated answer into a passable range.
+        score = 0 if relevance <= 25 else min(score, 30)
     density = dims.get("information_density")
     if density is not None and density < 45:
         score = min(score, 45)
@@ -1792,7 +1798,9 @@ def personal_baseline(prior_scores: list[int] | None, window: int = PERSONAL_WIN
 # LLM evaluation (untrusted payloads, per-field coercion, rule fallback)
 # ---------------------------------------------------------------------------
 ANSWER_SYSTEM = """你是一位资深面试教练，正在逐题评估模拟面试的作答。
+这个产品面向产品、研发、设计、运营、数据等不同岗位，不要默认候选人是产品经理，也不要用产品经理黑话或某个岗位的固定框架套所有岗位；只按题目、岗位要求和候选人自己的经历判断。
 只根据转录能支撑的内容判断，不做录用判断，不评价语气/自信（没有音频）。
+相关性是第一位的：如果回答在讲另一件事、答非所问或没有回答题目要求的任何一部分，relevance 必须是 off_topic；off_topic 的题不能靠结构完整、说得长或表达流畅拿到及格分，逐题分应接近 0。
 不要评价口头填充词（嗯 / 呃 / 那个 / 就是）的多少，也不要建议“删掉所有填充词”：语音识别会自然影响这些词，它们不是这场练习要改的内容。
 规则：
 1. relevance：逐个判断 ask_points 的每一部分是否被回答；漏一部分=partial，答成另一件事=off_topic，题目给了线索却没用=missed_clue，全答上=on_topic。
@@ -2095,7 +2103,13 @@ def merge_evaluation(rule: dict, payload: dict) -> dict:
     if relevance:
         part_values = {part["ask"]: part["value"] for part in relevance.get("parts") or []}
         row = dict(merged["relevance"])
-        row["value"] = relevance["value"]
+        # Hard content gate: when the rule path saw zero coverage of every
+        # ask point, an LLM "partial" must not make an unrelated answer
+        # passable. This is deliberately stricter than the LLM.
+        if row.get("value") == "off_topic":
+            row["value"] = "off_topic"
+        else:
+            row["value"] = relevance["value"]
         row["label"] = {
             "on_topic": "切题",
             "partial": "部分偏题",

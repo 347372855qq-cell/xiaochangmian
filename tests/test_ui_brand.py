@@ -397,18 +397,18 @@ def static_checks() -> None:
     check("brand/meta-description", f'<meta name="description" content="{META_DESC}"' in brand)
     check("brand/kicker", f'<div class="mast-kicker">{INDEX_KICKER}</div>' in brand)
     check("brand/slogan", f'<p class="dek brand-slogan">{SLOGAN}</p>' in brand)
-    check("brand/positioning", "一场真实的模拟面试，加一份能改的复盘。" in brand)
+    check("brand/positioning", "一场真实的模拟面试，加一份能改的复盘。" not in brand and "面试官会追问" in brand)
     check(
         "brand/sections",
-        all(f'id="{anchor}"' in brand for anchor in ("positioning", "how-it-works", "privacy", "disclaimer")),
+        all(f'id="{anchor}"' in brand for anchor in ("positioning", "how-it-works", "privacy")),
     )
     check(
         "brand/section-heads",
-        all(title in brand for title in ("怎么练", "哪些在本机，哪些会联网", "这是练习，不是招聘")),
+        all(title in brand for title in ("怎么练", "哪些在本机，哪些会联网")),
     )
-    check("brand/cta", '<a class="hero-cta" href="/">' in brand)
+    check("brand/cta", "hero-cta" not in brand)
     check("brand/footer", f"<span>{FOOTER_LOCKUP}</span>" in brand)
-    check("brand/disclaimer", DISCLAIMER in brand)
+    check("brand/disclaimer", DISCLAIMER not in brand)
     check("brand/local-script", '<script src="/brand.js"></script>' in brand, "local reveal only")
     check("brand/no-external-script", "http://" not in brand and "https://" not in brand)
     check("brand/no-external-url", "http://" not in brand and "https://" not in brand)
@@ -509,10 +509,10 @@ async def browser_checks(base: str) -> None:
         check("browser/brand-slogan", page["slogan"] == SLOGAN, page["slogan"])
         check(
             "browser/brand-sections",
-            page["sections"] == ["positioning", "how-it-works", "privacy", "disclaimer"],
+            page["sections"] == ["positioning", "how-it-works", "privacy"],
             str(page["sections"]),
         )
-        check("browser/brand-cta", page["cta"] == "/", page["cta"])
+        check("browser/brand-cta", page["cta"] == "", page["cta"])
         check(
             "browser/brand-footer",
             FOOTER_LOCKUP in page["footer"] and "回到开始页" in page["footer"],

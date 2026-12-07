@@ -237,6 +237,15 @@ def test_relevance() -> None:
 
     ev = s.evaluate_relevance(
         answer(
+            question="如果资源减半，你会先砍哪块？为什么？",
+            ask_points=["先砍掉什么", "判断依据"],
+            answer="我之前负责会员增长，把需求拆成两阶段，最后按期上线，转化率提升了。",
+        )
+    )
+    check("relevance/off-topic-action-words", ev["value"] == "off_topic", ev["value"])
+
+    ev = s.evaluate_relevance(
+        answer(
             question="如果 48 小时内要上线，你先砍掉什么，保什么？",
             ask_points=["先砍掉什么", "保付费链路"],
             clues=["48 小时"],

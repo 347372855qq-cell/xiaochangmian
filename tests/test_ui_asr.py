@@ -695,8 +695,10 @@ async def open_page(
     health: dict | None = None,
     mic_denied: bool = False,
     end_silence: int | None = None,
+    record_mode: bool = False,
 ) -> None:
-    await browser.navigate(STATIC.base + "/?ui-test=1&asr-test=1", wait=1.2)
+    url = STATIC.base + ("/?ui-test=1" if record_mode else "/?ui-test=1&asr-test=1")
+    await browser.navigate(url, wait=1.2)
     init_error = await browser.evaluate("window.__fakeInitError || window.__fakeDefError || null")
     if init_error:
         raise AssertionError("fake init script failed: " + str(init_error)[:400])
@@ -1401,6 +1403,42 @@ async def test_retry_after_silence_clears_skip(browser: Browser) -> None:
         f'finals={snap["asrFinals"]} utt={len(user_utterances(snap))}',
     )
 
+async def test_record_state_machine(browser: Browser) -> None:
+    await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=3000, record_mode=True)
+    started = await start_and_wait(browser)
+    waiting = await state(browser)
+    check(
+        "record/state-waiting",
+        started and waiting.get("answerPhase") == "waiting" and waiting.get("listening") is True,
+        f'phase={waiting.get("answerPhase")} listening={waiting.get("listening")}',
+    )
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.8, 0.25)")
+    await asyncio.sleep(0.3)
+    recording = await state(browser)
+    check(
+        "record/state-recording-on-speech",
+        recording.get("answerPhase") == "recording" and recording.get("hadSpeech") is True,
+        f'phase={recording.get("answerPhase")} hadSpeech={recording.get("hadSpeech")}',
+    )
+    await browser.evaluate("window.__miTestPauseNow()")
+    await asyncio.sleep(0.2)
+    paused = await state(browser)
+    check(
+        "record/state-paused",
+        paused.get("answerPhase") == "paused" and paused.get("finishLabel") == "开始答题" and paused.get("listening") is False,
+        f'phase={paused.get("answerPhase")} label={paused.get("finishLabel")!r} listening={paused.get("listening")}',
+    )
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, LISTENING, timeout=4)
+    resumed = await state(browser)
+    check(
+        "record/state-resumed",
+        resumed.get("answerPhase") == "waiting" and resumed.get("listening") is True and resumed.get("finishLabel") == "说完了",
+        f'phase={resumed.get("answerPhase")} label={resumed.get("finishLabel")!r}',
+    )
+
+
 async def test_manual_finish_single_flight(browser: Browser) -> None:
     await open_page(
         browser,
@@ -1901,6 +1939,7 @@ CHECKS = [
     ("http-fallback", test_http_fallback),
     ("no-speech", test_no_speech_no_upload),
     ("retry-after-silence", test_retry_after_silence_clears_skip),
+    ("record-state", test_record_state_machine),
     ("manual-finish", test_manual_finish_single_flight),
     ("mute", test_mute_no_upload),
     ("barge-in", test_barge_in_cancel_restart),

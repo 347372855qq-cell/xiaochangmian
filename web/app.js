@@ -70,7 +70,8 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
   const ASR_HEALTH_POLL_MS = 2000;
   const ASR_WARM_WAIT_MS = 4000; // start waits this long for a loading model
   const ASR_SPEECH_MIN_MS = 250; // speech gate before anything is uploaded
-  const ASR_IDLE_LIMIT_MS = 60000; // no voiced frame => discard + re-arm
+  const ASR_IDLE_LIMIT_MS = 60000; // hard no-speech safety cap
+  const ANSWER_WAIT_PAUSE_MS = 9000; // no speech => pause and show 开始答题
   const VAD_RMS_THRESHOLD = 0.018; // client energy VAD (T02's server VAD is separate)
   const MIC_STORAGE_KEY = "youpu_mic_device";
   const MIC_TEST_MS = 5000;
@@ -184,6 +185,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
   previewOnly: RECORD_TRANSCRIBE_ONLY,
   pendingClarification: false,
   clarificationUsed: false,
+  answerPhase: "idle", // idle | waiting | recording | paused
   asr: {
       transport: "none", // "online" | "ws" | "http" | "none"
       online: false,
@@ -3213,6 +3215,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.lastVoicedAt = now;
     if (c.hadSpeech) return;
     c.hadSpeech = true;
+    S.answerPhase = "recording";
+    if (c.idleTimer) { clearTimeout(c.idleTimer); c.idleTimer = null; }
+    if (S.recordMode) {
+      const rec = $("recording-indicator");
+      if (rec) rec.hidden = false;
+      setAsrStatus("录音中，说完后自动转写", "notice");
+      // Start the preview only once there is real speech. Starting it while
+      // the candidate is silent is what made preview die before an answer.
+      startOnlineRecognition(true);
+    }
     // Silence/ASR failure arms "跳过本题" so the candidate can move on. If
     // they start speaking again, that intent must be cleared; otherwise the
     // newly recognized answer is discarded and clicking finish skips it.
@@ -3300,9 +3312,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.idleTimer = setTimeout(() => {
       c.idleTimer = null;
       if (!c.active || c.hadSpeech || !S.listening) return;
-      resetCapture();
-      if (S.awaiting && !S.ended && !S.muted && !S.playing) startListening(true);
-    }, ASR_IDLE_LIMIT_MS);
+      pauseListeningForSilence();
+    }, ANSWER_WAIT_PAUSE_MS);
     // Hard cap: finish the answer even if the candidate keeps talking.
     c.maxTimer = setTimeout(() => {
       c.maxTimer = null;
@@ -3476,6 +3487,24 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     setClarifyButton(false);
   }
 
+  function pauseListeningForSilence() {
+    if (!S.listening || S.ended) return;
+    S.listening = false;
+    S.answerPhase = "paused";
+    S.finalizing = false;
+    S.asr.pending = false;
+    resetCapture();
+    stopOnlineRecognition(0);
+    clearPartial();
+    if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
+    const rec = $("recording-indicator");
+    if (rec) rec.hidden = true;
+    $("btn-finish").disabled = false;
+    $("btn-finish").textContent = "开始答题";
+    setAsrStatus("已暂停录音。想好了点「开始答题」，再开始说话。", "notice");
+    $("call-sub").textContent = "已暂停录音；点「开始答题」后开始说话";
+  }
+
   function startListening(fresh = true) {
     if (S.muted || S.ended || S.playing || S.disconnected) return;
     if (S.asr.blocked) {
@@ -3500,6 +3529,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       }, 9000);
     }
     S.listening = true;
+    S.answerPhase = "waiting";
     S.skipInFlight = false;
     S.manualStartNeeded = false;
     setAnswerQuestion();
@@ -3507,11 +3537,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
     if (S.recordMode) {
-      setAsrStatus("录音中，说完后自动转写；录音会发送 DeepSeek 语音接口", "notice");
+      setAsrStatus("等待你开始回答…", "notice");
       const rec = $("recording-indicator");
-      if (rec) rec.hidden = false;
-      // Preview only: WAV is the source of truth for submission.
-      startOnlineRecognition(true);
+      if (rec) rec.hidden = true;
+      // Online preview starts on the first voiced frame (markVoiced), not
+      // while the candidate is still silent.
     } else if (S.asr.transport === "online") {
       startOnlineRecognition(true);
     } else if (S.asr.transport === "ws" && !S.asr.ready) {
@@ -3531,6 +3561,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   function stopListening() {
     S.listening = false;
+    S.answerPhase = "idle";
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
     if (S.micWarnTimer) { clearTimeout(S.micWarnTimer); S.micWarnTimer = null; }
     if (S.asr.transport === "online") stopOnlineRecognition(500);
@@ -6176,6 +6207,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     else setAsrStatus("录音中，说完后自动转写", "notice");
   };
   $("btn-finish").onclick = () => {
+    if (S.answerPhase === "paused") { startListening(true); return; }
     if (S.manualStartNeeded) { S.manualStartNeeded = false; startListening(true); return; }
     finishAnswer({ reason: "manual" });
   };
@@ -6566,6 +6598,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       skipInFlight: !!S.skipInFlight,
       finishLabel: $("btn-finish") ? $("btn-finish").textContent : "",
       manualStartNeeded: !!S.manualStartNeeded,
+      answerPhase: S.answerPhase,
       tickTimer: !!S.tickTimer,
       heartbeat: !!S.heartbeat,
       asrPing: !!S.asr.pingTimer,
@@ -6579,6 +6612,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       $("btn-finish").textContent = "跳过本题";
       return true;
     };
+    window.__miTestPauseNow = () => { pauseListeningForSilence(); return true; };
   }
 
   async function checkServiceHealth() {
