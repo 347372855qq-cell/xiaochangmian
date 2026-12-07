@@ -588,12 +588,9 @@ async def test_question_gate() -> None:
     broken = StubLLM(error=eng.LLMError("模型返回空内容"))
     e3 = new_engine({"rng_seed": 1, "background": "做过 19 条边界的项目，负责会员增长。"}, llm=broken)
     try:
-        raised = None
-        try:
-            await e3._make_plan()  # noqa: SLF001
-        except eng.LLMError as exc:
-            raised = str(exc)
-        check("gate/llm-error-propagates", raised is not None and "空内容" in raised, repr(raised))
+        plan = await e3._make_plan()  # noqa: SLF001
+        check("gate/llm-error-seed-fallback", e3.plan_source == "seed" and len(plan) >= 6, f"source={e3.plan_source} n={len(plan)}")
+        check("gate/llm-error-fallback-note", bool(e3.plan_fallback_reason), repr(e3.plan_fallback_reason))
     finally:
         await cleanup(e3)
 
