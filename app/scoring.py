@@ -1255,17 +1255,6 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
         return 0
     if len(stripped) < 12 and len(text) < 30:
         return 0
-    # Coverage gate: a concise answer is fine only when it actually covers the
-    # question's required points. This is content-based, not length-based.
-    rule_rel = evaluate_relevance(item)
-    parts = [p for p in (rule_rel.get("parts") or []) if isinstance(p, dict)]
-    if parts and item.question_type not in ("self_intro", "closing"):
-        covered = sum(1 for p in parts if p.get("value") in ("on_topic", "partial"))
-        ratio = covered / len(parts)
-        if ratio <= 0.34:
-            score = min(score, 20)
-        elif ratio < 0.67:
-            score = min(score, 45)
     relevance = dims.get("relevance")
     if relevance is not None and relevance <= 30:
         # 25 is the off_topic dimension score. A substantive answer that the
@@ -1279,10 +1268,6 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
             score = max(score, 35)
         else:
             score = 0 if relevance <= 25 else min(score, 30)
-    # A fluent pile of buzzwords is not an answer. If there are multiple
-    # abstract markers and no concrete number/fact, cap it hard.
-    if sum(marker in text for marker in BLUFF_MARKERS) >= 2 and not extract_numbers(text):
-        score = min(score, 10)
     return clamp_score(score)
 
 
@@ -1833,7 +1818,7 @@ ANSWER_SYSTEM = """你是一位资深面试教练，正在逐题评估模拟面�
 只根据转录能支撑的内容判断，不做录用判断，不评价语气/自信（没有音频）。
 相关性是第一位的：如果回答在讲另一件事、答非所问或没有回答题目要求的任何一部分，relevance 必须是 off_topic；off_topic 的题不能靠结构完整、说得长或表达流畅拿到及格分，逐题分应接近 0。
 评分前先在心中构造这道题的 95 分参考答案：列出真正必须覆盖的判断点、依据和结果，再按用户答案覆盖了哪些点、证据是否成立来给分。不要因为答案短、没有数字或没有罗列而自动低分；短回答只要把高分的核心内容说齐，也可以拿高分。长度、信息密度和表达只是证据，不是硬门槛。
-如果一个答案主要是「闭环、赋能、底层逻辑、链路、抓手」等术语堆砌，没有具体对象、动作、数字或因果，relevance 应判 off_topic 或 partial，information_density 不得高于 10；不能因为听起来专业而给高分。
+术语本身不是减分项；只有术语背后没有具体对象、动作、因果或结果时，才按内容空洞处理。
 不要评价口头填充词（嗯 / 呃 / 那个 / 就是）的多少，也不要建议“删掉所有填充词”：语音识别会自然影响这些词，它们不是这场练习要改的内容。
 规则：
 1. relevance：逐个判断 ask_points 的每一部分是否被回答；漏一部分=partial，答成另一件事=off_topic，题目给了线索却没用=missed_clue，全答上=on_topic。

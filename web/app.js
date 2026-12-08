@@ -4047,9 +4047,19 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       let done = false;
       const finish = (ok) => { if (done) return; done = true; try { synth.cancel(); } catch (e) { /* noop */ } resolve(ok); };
       try {
+        const voices = (synth.getVoices ? synth.getVoices() : []).filter((v) => /^zh|chinese|中文/i.test(`${v.lang || ""} ${v.name || ""}`));
+        // If the machine has no Chinese local voice, do not surprise the user
+        // with a default English/system voice.
+        if (!voices.length) { finish(false); return; }
+        const preferred = voices.find((v) => /xiaoxiao|yunxi|huihui|yaoyao|zh-cn/i.test(`${v.name || ""} ${v.lang || ""}`)) || voices[0];
         const u = new Utter(String(text).slice(0, 220));
         u.lang = "zh-CN";
         u.rate = 0.95;
+        u.pitch = 1.0;
+        // Local browser voices can be much louder than Edge TTS; keep the
+        // fallback deliberately quieter.
+        u.volume = 0.55;
+        if (preferred) u.voice = preferred;
         u.onend = () => finish(true);
         u.onerror = () => finish(false);
         synth.cancel();

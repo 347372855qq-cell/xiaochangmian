@@ -419,7 +419,7 @@ FAKE_JS = r"""
   const fakeSynth = {
     speak(u) { F.synth.push({ text: u && u.text ? String(u.text) : "" }); setTimeout(() => { if (u && u.onend) u.onend(); }, 80); },
     cancel() {},
-    getVoices() { return []; },
+    getVoices() { return [{ lang: "zh-CN", name: "Microsoft Xiaoxiao" }]; },
   };
   def("speechSynthesis", fakeSynth);
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };
