@@ -1264,7 +1264,7 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
         rule_rel = evaluate_relevance(item).get("value")
         density = evaluate_information_density(item) or {}
         substantive = len(text) >= 60 and (int(density.get("facts") or 0) >= 1 or bool(extract_numbers(text)))
-        if relevance <= 25 and rule_rel in ("on_topic", "partial") and substantive:
+        if relevance <= 25 and rule_rel == "on_topic" and substantive:
             score = max(score, 35)
         else:
             score = 0 if relevance <= 25 else min(score, 30)
