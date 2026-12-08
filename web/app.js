@@ -5141,7 +5141,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   // --------------------------------------------------------------- review (voice)
-  const review = { items: [], index: 0, transcript: "", result: null, coach: null, coachCache: {}, coachLoading: false, failed: false, seq: 0, coachSeq: 0, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
+  const review = { items: [], index: 0, transcript: "", result: null, history: [], emptyNotice: false, coach: null, coachCache: {}, coachLoading: false, failed: false, seq: 0, coachSeq: 0, recorder: null, stream: null, ctx: null, pcm: [], resample: { pos: 0 }, lastVoice: 0, started: 0, closing: false };
 
   async function loadReviewInvite() {
     const box = $("review-invite");
@@ -5238,6 +5238,15 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     review.lastVoice = 0;
   }
 
+  function archiveReviewAttempt() {
+    if (!review.result) return;
+    review.history.push({ answer: review.transcript || "", result: review.result });
+    review.history = review.history.slice(-5);
+    review.result = null;
+    review.transcript = "";
+    review.emptyNotice = false;
+  }
+
   function renderReview() {
     const host = $("review-main");
     if (!host) return;
@@ -5261,8 +5270,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           <p class="review-call-meta">原得分：<b>${item.original_score == null ? "未答" : item.original_score}</b> · ${escapeHtml(item.question_type)}</p>
           ${item.original_answer ? `<div class="review-original-answer"><b>上次回答</b><p>${escapeHtml(item.original_answer)}</p></div>` : ""}
           <div class="review-call-record"><span class="rec-dot"></span><span>${result ? "评价完成" : recording ? "正在录音，说完自动停止" : busy ? "正在转写/评价，请稍候" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span>${recording ? '<span class="review-rec-meter" id="review-rec-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : ""}</div>
+          ${review.emptyNotice ? '<p class="review-empty-hint">没有识别到内容，再试一次吧。</p>' : ""}
         </main>
         <aside class="review-call-side" aria-live="polite">
+          ${review.history.length ? review.history.map((h) => `<div class="review-history-item"><div class="review-history-head"><b>上一次尝试</b><span>${h.result.passed ? "通过" : "未通过"} · ${h.result.score} 分</span></div><p class="review-history-answer">${escapeHtml(h.answer || "（无回答）")}</p><p class="review-history-feedback">${escapeHtml(h.result.feedback || "")}</p>${h.result.reference ? `<p class="review-history-ref"><b>参考：</b>${escapeHtml(h.result.reference)}</p>` : ""}</div>`).join("") : ""}
           ${review.coachLoading ? '<div class="review-caption"><b>正在准备这道题的讲解…</b></div>' : ""}
           ${coach.why_wrong ? `<div class="review-caption review-caption-warn"><b>上次具体卡在哪</b><p>${escapeHtml(coach.why_wrong)}</p></div>` : ""}
           ${coach.how_to_answer ? `<div class="review-caption"><b>这道题怎么答</b><p>${escapeHtml(coach.how_to_answer)}</p></div>` : ""}
@@ -5283,12 +5294,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           : `<button class="yf-primary" id="review-main-btn" type="button" ${review.transcript || busy ? "disabled" : ""}>${busy ? "正在评价…" : review.transcript ? "正在评价…" : "开始回答"}</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button" ${review.transcript || busy ? "disabled" : ""}>跳过这题</button>`}
       </div>
     </div>`;
-    if ($("review-main-btn")) $("review-main-btn").onclick = () => (result && !result.passed) ? (review.seq += 1, review.transcript = "", review.result = null, renderReview(), startReviewRecording()) : review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
-    if ($("review-cancel")) $("review-cancel").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; teardownReviewCapture(); renderReview(); };
-    if ($("review-skip")) $("review-skip").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
-    if ($("review-retry")) $("review-retry").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; renderReview(); };
-    if ($("review-next")) $("review-next").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
+    if ($("review-main-btn")) $("review-main-btn").onclick = () => (result && !result.passed) ? (review.seq += 1, archiveReviewAttempt(), renderReview(), startReviewRecording()) : review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
+    if ($("review-cancel")) $("review-cancel").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; review.emptyNotice = false; teardownReviewCapture(); renderReview(); };
+    if ($("review-skip")) $("review-skip").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.history = []; review.emptyNotice = false; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
+    if ($("review-retry")) $("review-retry").onclick = () => { review.seq += 1; archiveReviewAttempt(); review.failed = false; renderReview(); startReviewRecording(); };
+    if ($("review-next")) $("review-next").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.history = []; review.emptyNotice = false; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
     if (result && result.passed) reviewCelebrate();
+    const side = document.querySelector(".review-call-side");
+    if (side) requestAnimationFrame(() => { side.scrollTop = side.scrollHeight; });
   }
 
   async function startReviewRecording() {
@@ -5299,7 +5312,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const source = review.ctx.createMediaStreamSource(review.stream);
       const processor = review.ctx.createScriptProcessor(4096, 1, 1);
       const gain = review.ctx.createGain(); gain.gain.value = 0;
-      review.pcm = []; review.resample = { pos: 0 }; review.lastVoice = 0; review.level = 0; review.started = performance.now(); review.closing = false;
+      review.pcm = []; review.resample = { pos: 0 }; review.lastVoice = 0; review.level = 0; review.started = performance.now(); review.closing = false; review.emptyNotice = false; review.failed = false;
       processor.onaudioprocess = (ev) => {
         if (review.closing) return;
         const input = ev.inputBuffer.getChannelData(0);
@@ -5334,7 +5347,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (review.stream) review.stream.getTracks().forEach((t) => t.stop());
     review.recorder = null; review.ctx = null; review.stream = null;
     const wav = review.pcm.length ? pcm16ToWavBlob(review.pcm) : null;
-    if (!wav) { review.closing = false; toast("没有录到声音"); renderReview(); return; }
+    if (!wav) { review.closing = false; review.emptyNotice = true; toast("没有识别到内容，再试一次吧。"); renderReview(); return; }
     renderReview();
     setAsrStatus("正在转写重答…", "warming");
     try {
@@ -5348,7 +5361,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       setAsrStatus("");
       renderReview();
       await submitReview();
-    } catch (e) { if (stopSeq === review.seq) { setAsrStatus("转写失败，请重试", "error"); review.transcript = ""; review.closing = false; renderReview(); } }
+    } catch (e) { if (stopSeq === review.seq) { setAsrStatus("", ""); review.emptyNotice = true; review.transcript = ""; review.closing = false; toast("没有识别到内容，再试一次吧。"); renderReview(); } }
   }
 
   async function submitReview() {

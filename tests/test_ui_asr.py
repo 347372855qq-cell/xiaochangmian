@@ -1421,6 +1421,7 @@ async def test_record_state_machine(browser: Browser) -> None:
         recording.get("answerPhase") == "recording" and recording.get("hadSpeech") is True,
         f'phase={recording.get("answerPhase")} hadSpeech={recording.get("hadSpeech")}',
     )
+    await browser.evaluate("__fake.setAmp(0)")
     await browser.evaluate("window.__miTestPauseNow()")
     await asyncio.sleep(0.2)
     paused = await state(browser)
