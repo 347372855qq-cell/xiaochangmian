@@ -1268,6 +1268,17 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
             score = max(score, 35)
         else:
             score = 0 if relevance <= 25 else min(score, 30)
+    # Specificity: a generic sequence of "调研/沟通/取舍" is a framework, not
+    # evidence that the candidate has actually done it. Do not let relevance
+    # and structure carry it into the 80s.
+    density = dims.get("information_density")
+    rule_density = evaluate_information_density(item) or {}
+    facts = int(rule_density.get("facts") or 0)
+    if density is not None and facts == 0:
+        if density < 45:
+            score = min(score, 30)
+        elif density < 60:
+            score = min(score, 50)
     return clamp_score(score)
 
 
@@ -1818,6 +1829,7 @@ ANSWER_SYSTEM = """你是一位资深面试教练，正在逐题评估模拟面�
 只根据转录能支撑的内容判断，不做录用判断，不评价语气/自信（没有音频）。
 相关性是第一位的：如果回答在讲另一件事、答非所问或没有回答题目要求的任何一部分，relevance 必须是 off_topic；off_topic 的题不能靠结构完整、说得长或表达流畅拿到及格分，逐题分应接近 0。
 评分前先在心中构造这道题的 95 分参考答案：列出真正必须覆盖的判断点、依据和结果，再按用户答案覆盖了哪些点、证据是否成立来给分。不要因为答案短、没有数字或没有罗列而自动低分；短回答只要把高分的核心内容说齐，也可以拿高分。长度、信息密度和表达只是证据，不是硬门槛。
+同时区分「会背框架」和「真的想过」：如果答案只有调研、沟通、拆解、优先级等通用步骤，没有具体对象、判断依据、约束或例子，information_density 不应超过 55；如果连一个具体动作或因果都没有，不应超过 40。高分必须能看出这道题的具体内容，而不是任何题都能套用的流程。
 术语本身不是减分项；只有术语背后没有具体对象、动作、因果或结果时，才按内容空洞处理。
 不要评价口头填充词（嗯 / 呃 / 那个 / 就是）的多少，也不要建议“删掉所有填充词”：语音识别会自然影响这些词，它们不是这场练习要改的内容。
 规则：
