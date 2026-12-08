@@ -4065,7 +4065,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!item) {
       S.forceInterrupting = false;
       if (S.ended) { showEnded(); return; }
-      if (S.awaiting) {
+      if (S.awaiting && !S.manualStartNeeded) {
         S.agentEndedAt = performance.now();
         startListening(true);
       }
@@ -4207,6 +4207,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         if (S.asr.transport === "ws" && !S.asr.blocked) asrConnect();
         break;
       case "line":
+        // Mark an unavailable line immediately; `listen` can arrive before
+        // the async audio queue runs, and must not auto-open the mic.
+        if (msg.speech && msg.speech.state === "unavailable") S.lineAudioUnavailable = true;
         if (msg.kind === "interrupt") {
           // The interviewer is taking the floor. Stop capture, preserve what
           // the candidate already said, and make the line impossible to

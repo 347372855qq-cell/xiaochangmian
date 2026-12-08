@@ -417,7 +417,7 @@ FAKE_JS = r"""
 
   F.synth = [];
   const fakeSynth = {
-    speak(u) { F.synth.push({ text: u && u.text ? String(u.text) : "" }); },
+    speak(u) { F.synth.push({ text: u && u.text ? String(u.text) : "" }); setTimeout(() => { if (u && u.onend) u.onend(); }, 80); },
     cancel() {},
     getVoices() { return []; },
   };
@@ -1831,8 +1831,8 @@ async def test_line_unavailable_no_browser_voice(browser: Browser) -> None:
         "(() => ({ on: document.getElementById('toast').classList.contains('on'), text: document.getElementById('toast').textContent }))()"
     )
     check(
-        "ui/line-unavailable-no-browser-voice",
-        len(caps) >= 1 and any("如果这次没过" in c for c in caps) and snap["synth"] == [] and snap["audios"] == 0,
+        "ui/line-unavailable-browser-fallback",
+        len(caps) >= 1 and any("如果这次没过" in c for c in caps) and len(snap["synth"]) >= 1 and snap["audios"] == 0,
         f'captions={len(caps)} synth={len(snap["synth"])} audios={snap["audios"]}',
     )
     check(
