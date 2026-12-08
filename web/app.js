@@ -5183,7 +5183,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const key = String(item.session_id) + ":" + String(item.question_index);
     const seq = ++review.coachSeq;
     const cached = item.coach || review.coachCache[key];
-    if (cached && coachLength(cached) >= 180) {
+    if (cached && coachLength(cached) >= 400) {
       review.coach = cached;
       review.coachLoading = false;
       renderReview();
@@ -5259,7 +5259,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           <h1 class="review-call-question">${escapeHtml(item.question_text)}</h1>
           ${item.question_context ? `<p class="review-question-context">承接上一题：${escapeHtml(item.question_context)}</p>` : ""}
           <p class="review-call-meta">原得分：<b>${item.original_score == null ? "未答" : item.original_score}</b> · ${escapeHtml(item.question_type)}</p>
-          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : busy ? "正在转写/评价，请稍候" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span>${recording ? '<span class="review-rec-meter" id="review-rec-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : ""}</div>
+          ${item.original_answer ? `<div class="review-original-answer"><b>上次回答</b><p>${escapeHtml(item.original_answer)}</p></div>` : ""}
+          <div class="review-call-record"><span class="rec-dot"></span><span>${result ? "评价完成" : recording ? "正在录音，说完自动停止" : busy ? "正在转写/评价，请稍候" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span>${recording ? '<span class="review-rec-meter" id="review-rec-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : ""}</div>
         </main>
         <aside class="review-call-side" aria-live="polite">
           ${review.coachLoading ? '<div class="review-caption"><b>正在准备这道题的讲解…</b></div>' : ""}
@@ -5268,14 +5269,22 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           ${review.transcript ? `<div class="review-caption review-caption-answer"><b>本次回答</b><p>${escapeHtml(review.transcript)}</p></div>` : ""}
           ${result ? `<div class="review-result-head"><div class="review-score-pair"><div><span>上次</span><b>${item.original_score == null ? "—" : item.original_score}</b></div><div class="review-arrow">→</div><div class="review-current"><span>本次</span><b>${result.score}</b></div></div><span class="review-pass ${result.passed ? "ok" : ""}">${result.passed ? "通过 · 已复习" : "未通过 · 再练一次"}</span></div>
             <div class="review-caption review-caption-result"><b>本轮评价</b><p>${escapeHtml(result.feedback || "")}</p></div>
-            <div class="review-caption review-caption-answer"><b>参考答法</b><p>${escapeHtml(result.reference || coach.reference || item.anchor || "")}</p></div>` : ""}
+            <div class="review-caption review-caption-answer"><b>参考答法</b><p>${escapeHtml(result.reference || coach.reference || item.anchor || "")}</p></div>${result.cost ? `<p class="review-cost">本次评分约 ¥${escapeHtml(String(result.cost.estimated_cny ?? "—"))} · 输入 ${escapeHtml(String(result.cost.prompt_tokens || 0))} / 输出 ${escapeHtml(String(result.cost.completion_tokens || 0))} tokens · 估算仅供参考</p>` : ""}` : ""}
         </aside>
       </div>
       <div class="review-call-bar">
-        ${result ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>` : review.failed ? `<button class="yf-primary" id="review-main-btn" type="button">重新评分</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">重新录</button>` : `<button class="yf-primary" id="review-main-btn" type="button" ${review.transcript || busy ? "disabled" : ""}>${recording ? "说完了" : busy ? "正在评价…" : review.transcript ? "正在评价…" : "开始回答"}</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button" ${recording || review.transcript || busy ? "disabled" : ""}>跳过这题</button>`}
+        ${result ? (result.passed
+          ? `<button class="yf-primary" id="review-next" type="button">${review.index + 1 >= review.items.length ? "完成复习" : "下一题"}</button><button class="yf-btn yf-btn-ghost" id="review-retry" type="button">再答一次</button>`
+          : `<button class="yf-primary" id="review-main-btn" type="button">再答一次</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button">跳过本题</button>`)
+          : review.failed
+          ? `<button class="yf-primary" id="review-main-btn" type="button">重新评分</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button">跳过本题</button>`
+          : recording
+          ? `<button class="yf-primary" id="review-main-btn" type="button">说完了</button><button class="yf-btn yf-btn-ghost" id="review-cancel" type="button">取消回答</button>`
+          : `<button class="yf-primary" id="review-main-btn" type="button" ${review.transcript || busy ? "disabled" : ""}>${busy ? "正在评价…" : review.transcript ? "正在评价…" : "开始回答"}</button><button class="yf-btn yf-btn-ghost" id="review-skip" type="button" ${review.transcript || busy ? "disabled" : ""}>跳过这题</button>`}
       </div>
     </div>`;
-    if ($("review-main-btn")) $("review-main-btn").onclick = () => review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
+    if ($("review-main-btn")) $("review-main-btn").onclick = () => (result && !result.passed) ? (review.seq += 1, review.transcript = "", review.result = null, renderReview(), startReviewRecording()) : review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
+    if ($("review-cancel")) $("review-cancel").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; teardownReviewCapture(); renderReview(); };
     if ($("review-skip")) $("review-skip").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
     if ($("review-retry")) $("review-retry").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; renderReview(); };
     if ($("review-next")) $("review-next").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };

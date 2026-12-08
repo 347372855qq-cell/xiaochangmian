@@ -1213,13 +1213,14 @@ async def post_review_attempt(payload: dict[str, Any]) -> dict[str, Any]:
             clues=[str(x) for x in clues if str(x).strip()],
             question_difficulty=2,
         )
-        ev = await scoring.evaluate_answer(item, build_llm())
+        llm = build_llm()
+        usage_before = dict(getattr(llm, "usage", {}) or {})
+        ev = await scoring.evaluate_answer(item, llm)
         dims = scoring._dim_scores(item, ev, None)
         score = scoring.entry_score(item, dims) or 0
         problems = scoring.build_problems(item, ev, dims)
         feedback = "；".join(problems[:3]) or "回答覆盖了原题要求。"
         passed = score >= 70
-        llm = build_llm()
         candidate_feedback = ""
         candidate_reference = ""
         if llm and llm.enabled:
@@ -1241,7 +1242,15 @@ async def post_review_attempt(payload: dict[str, Any]) -> dict[str, Any]:
         if candidate_feedback:
             feedback = candidate_feedback
         db.save_review_attempt(sid, qi, question, answer, score, feedback, passed, payload.get("original_score"))
-        return {"ok": True, "score": score, "passed": passed, "feedback": feedback, "reference": candidate_reference, "problems": problems}
+        usage_after = dict(getattr(llm, "usage", {}) or {}) if llm else {}
+        prompt_tokens = max(0, int(usage_after.get("prompt_tokens", 0)) - int(usage_before.get("prompt_tokens", 0)))
+        completion_tokens = max(0, int(usage_after.get("completion_tokens", 0)) - int(usage_before.get("completion_tokens", 0)))
+        model = str(getattr(llm, "model", "") or "") if llm else ""
+        prices = {"deepseek-flash": (0.5, 2.0), "deepseek-v4-pro": (2.0, 8.0), "gpt-4o-mini": (1.1, 4.4), "gpt-4.1-mini": (2.9, 11.6)}
+        rate = prices.get(model.lower(), (0.0, 0.0))
+        estimated = ((prompt_tokens * rate[0]) + (completion_tokens * rate[1])) / 1_000_000
+        cost = {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens, "model": model, "estimated_cny": round(estimated, 4) if rate[0] or rate[1] else None}
+        return {"ok": True, "score": score, "passed": passed, "feedback": feedback, "reference": candidate_reference, "problems": problems, "cost": cost}
     except (KeyError, TypeError, ValueError) as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 

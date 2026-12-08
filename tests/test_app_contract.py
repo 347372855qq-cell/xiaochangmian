@@ -49,7 +49,7 @@ def main() -> int:
     check("p0/plan-seed-fallback", "plan_fallback_reason" in (ROOT / "app" / "engine.py").read_text("utf-8") and "seed_plan = self._seed_plan()" in (ROOT / "app" / "engine.py").read_text("utf-8"))
     check("diagnostics/export", "/api/diagnostics/export" in server and "btn-diagnostics" in (ROOT / "web" / "index.html").read_text("utf-8") and "exportDiagnostics" in app)
     check("events/key-mic", 'trackEvent("key_configured"' in app and 'trackEvent("mic_test_passed"' in app)
-    check("review/same-scoring-context", "ask_points" in (ROOT / "app" / "db.py").read_text("utf-8") and "clues" in (ROOT / "app" / "db.py").read_text("utf-8") and "ask_points" in server and "ask_points" in app and "evaluate_answer(item, build_llm())" in server)
+    check("review/same-scoring-context", "ask_points" in (ROOT / "app" / "db.py").read_text("utf-8") and "clues" in (ROOT / "app" / "db.py").read_text("utf-8") and "ask_points" in server and "ask_points" in app and "evaluate_answer(item, llm)" in server)
     check("record/retry-clears-skip", "record retry clears skip" in app and "S.skipAnswerOnNextFinish = false" in app)
     check("diagnostics/unique-name", "bundle_id" in server and "X-Diagnostics-Bundle-Id" in server and "Content-Disposition" in app)
     check("audio/manual-after-unavailable", "manualStartNeeded" in app and "面试官语音未播放" in app and "开始回答" in app)

@@ -1255,7 +1255,11 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
         return 0
     if len(stripped) < 12 and len(text) < 30:
         return 0
-    if len(text) < 45:
+    # A two-sentence answer with no concrete evidence is not "medium"; keep it
+    # clearly below an answer that has at least one verifiable fact.
+    if len(text) < 80 and not extract_numbers(text):
+        score = min(score, 20)
+    elif len(text) < 45:
         score = min(score, 45)
     relevance = dims.get("relevance")
     if relevance is not None and relevance <= 30:
