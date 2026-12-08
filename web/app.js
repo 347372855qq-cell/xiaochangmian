@@ -4039,6 +4039,26 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     playQueue();
   }
 
+  function browserSpeechFallback(text) {
+    return new Promise((resolve) => {
+      const synth = window.speechSynthesis;
+      const Utter = window.SpeechSynthesisUtterance;
+      if (!synth || !Utter || !text) { resolve(false); return; }
+      let done = false;
+      const finish = (ok) => { if (done) return; done = true; try { synth.cancel(); } catch (e) { /* noop */ } resolve(ok); };
+      try {
+        const u = new Utter(String(text).slice(0, 220));
+        u.lang = "zh-CN";
+        u.rate = 0.95;
+        u.onend = () => finish(true);
+        u.onerror = () => finish(false);
+        synth.cancel();
+        synth.speak(u);
+        setTimeout(() => finish(false), 15000);
+      } catch (e) { finish(false); }
+    });
+  }
+
   async function playQueue() {
     if (S.playing || S.disconnected) return;
     const item = S.queue.shift();
@@ -4069,6 +4089,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       : item.audio_url;
     if (!url) {
       if (speech && speech.state === "unavailable") noteLineAudioUnavailable(speech);
+      // Online TTS is best-effort. Keep the interview audible with the
+      // browser's local voice instead of making the candidate read silently.
+      if (item.text) {
+        const spoke = await browserSpeechFallback(item.text);
+        if (spoke) toast("在线语音失败，已用本机语音朗读。");
+      }
       S.playing = false;
       $("wave").classList.remove("on");
       playQueue();
@@ -5230,7 +5256,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           <h1 class="review-call-question">${escapeHtml(item.question_text)}</h1>
           ${item.question_context ? `<p class="review-question-context">承接上一题：${escapeHtml(item.question_context)}</p>` : ""}
           <p class="review-call-meta">原得分：<b>${item.original_score == null ? "未答" : item.original_score}</b> · ${escapeHtml(item.question_type)}</p>
-          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : busy ? "正在转写/评价，请稍候" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span></div>
+          <div class="review-call-record"><span class="rec-dot"></span><span>${recording ? "正在录音，说完自动停止" : busy ? "正在转写/评价，请稍候" : review.transcript ? "已转写，正在评价" : "准备好后用语音重答"}</span>${recording ? '<span class="review-rec-meter" id="review-rec-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' : ""}</div>
         </main>
         <aside class="review-call-side" aria-live="polite">
           ${review.coachLoading ? '<div class="review-caption"><b>正在准备这道题的讲解…</b></div>' : ""}
@@ -5261,13 +5287,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const source = review.ctx.createMediaStreamSource(review.stream);
       const processor = review.ctx.createScriptProcessor(4096, 1, 1);
       const gain = review.ctx.createGain(); gain.gain.value = 0;
-      review.pcm = []; review.resample = { pos: 0 }; review.lastVoice = 0; review.started = performance.now(); review.closing = false;
+      review.pcm = []; review.resample = { pos: 0 }; review.lastVoice = 0; review.level = 0; review.started = performance.now(); review.closing = false;
       processor.onaudioprocess = (ev) => {
         if (review.closing) return;
         const input = ev.inputBuffer.getChannelData(0);
         review.pcm.push(floatToPcm16(resampleChunk(input, review.ctx.sampleRate, review.resample)));
         let sum = 0; for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
-        if (Math.sqrt(sum / input.length) > 0.02) review.lastVoice = performance.now();
+        const rms = Math.sqrt(sum / input.length);
+        review.level = Math.min(1, rms * 8);
+        const meter = $("review-rec-meter");
+        if (meter) {
+          const bars = Array.from(meter.children);
+          bars.forEach((bar, i) => {
+            const wobble = 0.55 + 0.45 * Math.sin((performance.now() / 120) + i);
+            bar.style.transform = `scaleY(${Math.max(0.18, review.level * wobble)})`;
+          });
+        }
+        if (rms > 0.02) review.lastVoice = performance.now();
         if (review.lastVoice && performance.now() - review.lastVoice > 3500) stopReviewRecording(true);
       };
       source.connect(processor); processor.connect(gain); gain.connect(review.ctx.destination);

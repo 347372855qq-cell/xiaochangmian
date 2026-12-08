@@ -1248,15 +1248,28 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
     text = str(getattr(item, "answer", "") or "").strip()
     if len(text) < 20:
         return 0
-    if re.match(r"^(嗯+|啊+|哦+|不知道|没想好|不清楚|什么意思|随便|没有)(?:$|[，,。！？\s])", text):
+    # Strip a leading filler, but only reject when little substantive text
+    # remains. "啊，是这样的，我做了..." is a real answer; "嗯，不知道" is not.
+    stripped = re.sub(r"^\s*(?:嗯+|啊+|哦+|额+|那个|就是)[，,。！？\s]*", "", text).strip()
+    if re.match(r"^(不知道|没想好|不清楚|什么意思|随便|没有)(?:$|[，,。！？\s])", stripped):
+        return 0
+    if len(stripped) < 12 and len(text) < 30:
         return 0
     if len(text) < 45:
         score = min(score, 45)
     relevance = dims.get("relevance")
     if relevance is not None and relevance <= 30:
-        # 25 is the off_topic dimension score; never let structure/length
-        # carry an unrelated answer into a passable range.
-        score = 0 if relevance <= 25 else min(score, 30)
+        # 25 is the off_topic dimension score. A substantive answer that the
+        # rule path considers relevant must not become 0 from a single LLM
+        # off_topic decision (transient/incomplete model judgment). Truly
+        # unrelated answers, and buzzword-only bluffs, still stay at 0.
+        rule_rel = evaluate_relevance(item).get("value")
+        density = evaluate_information_density(item) or {}
+        substantive = len(text) >= 60 and (int(density.get("facts") or 0) >= 1 or bool(extract_numbers(text)))
+        if relevance <= 25 and rule_rel in ("on_topic", "partial") and substantive:
+            score = max(score, 35)
+        else:
+            score = 0 if relevance <= 25 else min(score, 30)
     density = dims.get("information_density")
     if density is not None and density < 45:
         score = min(score, 45)

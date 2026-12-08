@@ -2701,3 +2701,13 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 启动备份：每次启动窗口将 SQLite（WAL-safe backup）、settings.json、profile.json 打成 `data/backups/youpu-backup-*.zip`，保留最近 5 份。
 - 错题复习：之前只传 question/type，缺 ask_points/clues，评分上下文弱于面试；现在 DB、前端、后端都带原题 ask_points/clues，复用 `evaluate_answer + entry_score`。
 - 验证：own Origin+cookie 200、feedback 200、evil Origin 403、backup ZIP 含 db/settings/profile、e2e 35/35、contract 49/49、health=True；regression full-session 偶发 mock LLM 降级规则（非门禁）。
+
+## 2026-12-08 错题评分/声纹条/TTS兜底
+
+- 错题 0 分根因：`_answer_quality_cap` 把以“啊/嗯”开头的任何回答当成拒答直接 0；已改为剥离语气词后仍有实质内容就不判 0。同一段回答真实错题接口重评 73 分通过。
+- 错题复习现在带 ask_points/clues，与面试同套 `evaluate_answer + entry_score`。
+- 错题录音增加声纹互动条，随实时音量变化，静音时保持低幅，明确反馈“声音被录入”。
+- TTS：Edge 两次失败（21:18/21:20）后，在线 voice unavailable 会使用浏览器本机语音兜底朗读；失败仍保留字幕。
+- 转折语：`_bridge_sentence` 增加过滤，不再引用“你好”等问候/过短片段，避免“你刚才提到「你好」”。
+- 本地 API 门禁验证：同源 200、反馈 200、伪造 Origin 403；backup 已生成。
+- 回归：scoring 222/222，UI ASR/contract 见本轮结果。

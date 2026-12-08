@@ -700,6 +700,18 @@ def test_content_gate() -> None:
             duration_s=50.0,
         )
     ]
+    filler_answer = answer(
+        question="先简单说说你自己，重点讲为什么从游戏美术转 AI 产品。",
+        question_type="motivation",
+        ask_points=["转行触发点", "对 AI 产品岗的理解", "差距与补法"],
+        answer="啊，是这样的，我有着 4.5 年的游戏原画经验。项目组裁撤后我意识到 AI 对原画的冲击，所以转产品；我用半年开发了小场面，拿到约千名用户和 12 个版本迭代。",
+    )
+    filler_dims = {"relevance": 62, "information_density": 74, "structure": 68, "duration": 94}
+    check(
+        "content/filler-opening-is-not-zero",
+        s._answer_quality_cap(filler_answer, 72, filler_dims) > 0,
+        str(s._answer_quality_cap(filler_answer, 72, filler_dims)),
+    )
     mixed_report = s._build_report(
         session(mixed),
         llm_answers={4: {"relevance": {"value": "off_topic"}}},

@@ -899,7 +899,12 @@ class Engine:
         snippet = re.split(r"[，。；！？,.;!?]", answer)[0].strip()
         if len(snippet) > 18:
             snippet = snippet[:18]
-        if not snippet:
+        # Never build a transition from a greeting / filler / bare pronoun.
+        # A line like "你刚才提到「你好」" looks broken to the candidate.
+        if len(snippet) < 6 or snippet in ("你好", "您好", "嗯", "好的", "我是", "我觉得"):
+            return ""
+        last_question = str(recent[-1].get("question") or "")
+        if any(k in last_question for k in ("介绍一下", "自我介绍", "你好")):
             return ""
         return f"你刚才提到「{snippet}」，"
 

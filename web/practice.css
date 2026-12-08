@@ -1067,3 +1067,6 @@ body.first-run-simple #btn-first-run-advanced{display:inline-block}
 
 .candidate-answer{margin:7px 0 2px;padding:9px 11px;border-left:3px solid var(--accent);background:rgba(255,255,255,.45);border-radius:6px;font-size:12.5px;line-height:1.7;color:var(--ink)}
 .candidate-answer .ask-k{color:var(--muted);margin-right:6px}
+
+.review-rec-meter{display:flex;align-items:center;gap:3px;height:22px;margin-left:auto}
+.review-rec-meter i{display:block;width:3px;height:20px;border-radius:2px;background:var(--yf-accent-ink);transform-origin:center;transform:scaleY(.18);transition:transform .08s linear;opacity:.9}
