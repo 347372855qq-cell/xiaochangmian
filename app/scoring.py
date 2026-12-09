@@ -1212,6 +1212,7 @@ def _dim_scores(item: AnswerInput, ev: dict, fact_score: int | None) -> dict[str
         "follow_up": follow_score,
         "banned_phrases": banned_score if ev.get("banned_phrases") is not None else None,
         "pressure_recovery": pressure_score,
+        "overall": (ev.get("overall") or {}).get("score"),
     }
 
 
@@ -1283,7 +1284,10 @@ def _answer_quality_cap(item: AnswerInput, score: int, dims: dict[str, int | Non
 
 
 def entry_score(item: AnswerInput, dims: dict[str, int | None]) -> int | None:
-    """Weighted mean of the dims available for this question, type-adjusted."""
+    """Prefer the LLM's overall quality anchor; dims remain explanations."""
+    overall = dims.get("overall")
+    if overall is not None:
+        return _answer_quality_cap(item, clamp_score(overall), dims)
     weighted: list[tuple[float, int]] = []
     profile = TYPE_PROFILES.get(item.question_type, {})
     for block, weights in DIM_WEIGHTS.items():
@@ -1843,6 +1847,7 @@ ANSWER_SYSTEM = """你是一位资深面试教练，正在逐题评估模拟面�
 8. pressure_recovery：被（打断/超时/施压）后是否拉回结论（ok / slow / froze / not_applicable）。
 9. information_density：给 0-100 的信息密度评分。
 10. anchor：给一个「更好的回答」示范方向，不要假装是候选人的原话。
+11. overall：先构造这道题的 95 分参考答案，再给候选答案一个整体分（0-100）。missing 只能列题目真正要求、但候选答案没覆盖的关键点，不要追加题目没问的额外要求。缺 2 项以上最高 70；缺 1 项最高 85；题目要求的点全部覆盖且具体可执行，可给 90-95。不要因为长度或数字自动加分。
 只输出 JSON，不要解释。格式：
 {"relevance":{"value":"on_topic|partial|off_topic|missed_clue","what_asked":"...","what_answered":"...","missing":["..."],"parts":[{"ask":"...","value":"on_topic"}],"evidence":"..."},
  "first_sentence":{"verdict":"direct|hedged|no","text":"..."},
@@ -1853,7 +1858,8 @@ ANSWER_SYSTEM = """你是一位资深面试教练，正在逐题评估模拟面�
  "structure":{"conclusion_first":"yes|partial|no"},
  "pressure_recovery":{"verdict":"ok|slow|froze|not_applicable"},
  "information_density":{"score":0},
- "anchor":{"text":"...","must_cover":["..."],"avoid":["..."]}}"""
+ "anchor":{"text":"...","must_cover":["..."],"avoid":["..."]},
+ "overall":{"score":0,"missing":["缺少的具体要点"]}}"""
 
 SESSION_SYSTEM = """你是一位资深面试教练，正在为一场模拟面试写复盘。
 只根据转录能支撑的内容判断，不做录用判断、不预测是否通过。
@@ -2010,6 +2016,15 @@ def validate_answer_payload(payload: Any) -> dict:
                 "must_cover": _text_list(anchor.get("must_cover")),
                 "avoid": _text_list(anchor.get("avoid")),
             }
+
+    overall = payload.get("overall")
+    if isinstance(overall, dict) and overall.get("score") is not None:
+        try:
+            value = float(overall.get("score"))
+        except (TypeError, ValueError):
+            value = None
+        if value is not None and value == value:
+            out["overall"] = {"score": clamp_score(value), "missing": _text_list(overall.get("missing"))}
     return out
 
 
@@ -2205,6 +2220,15 @@ def merge_evaluation(rule: dict, payload: dict) -> dict:
         row["score"] = payload["information_density"]["score"]
         row["source"] = "llm"
         merged["information_density"] = row
+    overall = payload.get("overall")
+    if isinstance(overall, dict) and overall.get("score") is not None:
+        missing = overall.get("missing") or []
+        score = clamp_score(overall["score"])
+        if len(missing) >= 2:
+            score = min(score, 70)
+        elif len(missing) == 1:
+            score = min(score, 85)
+        merged["overall"] = {"score": score, "missing": list(missing), "source": "llm"}
     return merged
 
 
