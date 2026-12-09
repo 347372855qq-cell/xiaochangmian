@@ -2821,3 +2821,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 隐私同意：干净环境 settings 曾保留旧 decided=true，已重置为 undecided；下次打开应弹共享改进计划。
 - 首场完成：校准题库/面试设置恢复显示时加 0.65s 入场动效。
 - 验证：UI ASR 84/84、health=True、verify_install 通过。未重打便携包。
+
+## 2026-12-09 零状态干净环境
+
+- 停服务，将当前 data 另存为 %LOCALAPPDATA%\Youpu\data.before-zero-20261209-234712（保留上一轮 settings/Key），再移除原 data，由应用重建空库。
+- 验证：sessions/review_state/review_attempts/feedback_entries 全 0；settings.json/profile.json 不存在；has_key=False；telemetry_decided=False；health=True。
+- 封存的 112 场历史仍在 Documents\Youpu-sealed；恢复用 RESTORE-DATA.ps1。
+- 当前用于首次路径/干净安装体验测试，不覆盖旧数据。
