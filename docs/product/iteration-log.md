@@ -2804,3 +2804,11 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - SignPath 回复：Foundation 面向已有公开信任/社区信号的项目，当前 GitHub Star、外部文章、用户讨论不足；不是质量否定，可后续重新申请，也可用付费订阅。
 - 决策：小范围内测不依赖签名，先发 Portable ZIP + SHA；不自签名冒充可信；公开版前再走付费签名或积累外部信号后重申请。
 - 未变：0.1.2 仍是内测候选，安装器 SmartScreen 未验证、fact-section 全量测试未绿。
+
+## 2026-12-09 用户数据封存/干净内测环境
+
+- 停服务后整目录复制并校验封存：112 sessions / 17 review_state / 34 review_attempts / 5 feedback。
+- 封存目录：C:\Users\Admin\Documents\Youpu-sealed\data-20261209-230115；ZIP 28.2MB，SHA256 e9a55e7b...cf62d。
+- 原数据目录移至 %LOCALAPPDATA%\Youpu\data.sealed-20261209-230115；新 data 只复制 settings.json（保留 API Key），sessions/review/feedback 均为 0，health=True。
+- 恢复脚本：Documents\Youpu-sealed\RESTORE-DATA.ps1，会先备份当前干净数据再恢复，不删除任何现有数据。
+- 用途：干净环境验证首次路径/安装包；旧数据未丢失。
