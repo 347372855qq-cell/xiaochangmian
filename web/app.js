@@ -6198,10 +6198,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("drawer-mask").onclick = closeDrawers;
     document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeDrawers));
     $("btn-start").onclick = startInterview;
-  $("frc-key-btn").onclick = () => { loadSettings(); openDrawer("drawer-settings"); };
-  $("frc-profile-btn").onclick = () => { document.body.classList.remove("first-run-simple"); $("btn-first-run-advanced").hidden = true; const el = document.querySelector(".yf-settings"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); };
-  $("frc-mic-btn").onclick = () => { const el = $("btn-mic-test"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.click(); } };
-  $("btn-first-run-advanced").onclick = () => { document.body.classList.remove("first-run-simple"); $("btn-first-run-advanced").hidden = true; };
     $("btn-preview").onclick = async () => {
       const btn = $("btn-preview");
       const seq = ++S.previewSeq;
@@ -6734,6 +6730,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   async function init() {
     bind();
+    document.body.classList.toggle("first-run-simple", firstRunPending());
     if (S.recordMode) {
       document.body.classList.add("record-mode");
       const feedback = $("answer-feedback");

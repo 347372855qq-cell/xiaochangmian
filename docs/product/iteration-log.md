@@ -2828,3 +2828,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 验证：sessions/review_state/review_attempts/feedback_entries 全 0；settings.json/profile.json 不存在；has_key=False；telemetry_decided=False；health=True。
 - 封存的 112 场历史仍在 Documents\Youpu-sealed；恢复用 RESTORE-DATA.ps1。
 - 当前用于首次路径/干净安装体验测试，不覆盖旧数据。
+
+## 2026-12-09 首次首页简化修正
+
+- 用户反馈「开练前检查」+「展开高级设置」无反应且入口在首屏外；删除整块检查卡及按钮绑定。
+- 首次进入继续隐藏校准题库/面试设置，完成第一场后 0.65s 入场展开；不再依赖已删除检查卡的 class 设置。
+- 验证：UI ASR 84/84、contract 50/50、health=True、verify_install 通过。
+- 未重打便携包/安装包。
