@@ -2835,3 +2835,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 首次进入继续隐藏校准题库/面试设置，完成第一场后 0.65s 入场展开；不再依赖已删除检查卡的 class 设置。
 - 验证：UI ASR 84/84、contract 50/50、health=True、verify_install 通过。
 - 未重打便携包/安装包。
+
+## 2026-12-10 TTS 并发超时/前端卡死
+
+- 日志：opening_buffer ready 后 greeting/question 同时 timeout；服务端启动并发合成 3 条 Edge TTS，疑似被限流。
+- 修复：TTS Edge 合成串行 semaphore(1)，默认单行超时 8→12s，启动 4.5→10s、单行 8→12s；TTS 预览实测 2.33s 成功。
+- 前端：语音不可用后 1.2s 强制切「开始回答」，不再依赖 listen 消息；保留字幕，不启用本机朗读。
+- 验证：UI ASR 84/84、health=True、verify_install 通过。

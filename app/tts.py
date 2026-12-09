@@ -62,7 +62,8 @@ MIN_AUDIO_BYTES = 256
 # Backchannels / common interviewer lines, synthesized once per voice and reused.
 BACKCHANNELS = ["嗯。", "好的。", "嗯，我理解。", "行。", "嗯，继续。"]
 
-DEFAULT_LINE_TIMEOUT_S = 8.0
+DEFAULT_LINE_TIMEOUT_S = 12.0
+_SYNTH_GATE = asyncio.Semaphore(1)
 
 
 class TTSError(RuntimeError):
@@ -357,7 +358,8 @@ async def speak(
             if provider == "deepseek":
                 await asyncio.wait_for(_synth_deepseek(clean, voice_id, part), timeout=remaining)
             else:
-                await asyncio.wait_for(_synth_once(clean, voice_id, rate, pitch, part), timeout=remaining)
+                async with _SYNTH_GATE:
+                    await asyncio.wait_for(_synth_once(clean, voice_id, rate, pitch, part), timeout=remaining)
             if not _valid_audio(part):
                 raise TTSError("empty_audio", "语音服务返回了空音频", retryable=True)
             os.replace(part, path)

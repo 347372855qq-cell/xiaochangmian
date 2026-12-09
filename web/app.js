@@ -4156,6 +4156,16 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   // Non-blocking Chinese notice for an unavailable interviewer voice (R01).
+  function forceManualStartAfterAudioFailure() {
+    if (S.ended || S.disconnected || S.listening || S.manualStartNeeded) return;
+    S.manualStartNeeded = true;
+    S.lineAudioUnavailable = false;
+    if (!S.awaiting) S.awaiting = "answer";
+    const btn = $("btn-finish");
+    if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
+    setAsrStatus("面试官语音未播放，请阅读字幕，点击开始回答继续。", "error");
+  }
+
   function noteLineAudioUnavailable(speech) {
     const code = speech && speech.error && speech.error.code ? `（${speech.error.code}）` : "";
     S.lineAudioUnavailable = true;

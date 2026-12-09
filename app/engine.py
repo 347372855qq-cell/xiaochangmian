@@ -392,8 +392,8 @@ class Engine:
 
         # Voice budgets: startup lines stay under the E2E 5s target, mid-session
         # lines tolerate a slow Edge call without switching voices.
-        self.tts_startup_budget_s = float(cfg.get("tts_startup_budget_s", 4.5))
-        self.tts_line_budget_s = float(cfg.get("tts_line_budget_s", 8.0))
+        self.tts_startup_budget_s = float(cfg.get("tts_startup_budget_s", 10.0))
+        self.tts_line_budget_s = float(cfg.get("tts_line_budget_s", 12.0))
 
         # hidden schedule (candidate never sees these); configurable for tests
         if cfg.get("min_minutes"):
