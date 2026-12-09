@@ -1215,7 +1215,9 @@ async def post_review_attempt(payload: dict[str, Any]) -> dict[str, Any]:
         )
         llm = build_llm()
         usage_before = dict(getattr(llm, "usage", {}) or {})
-        ev = await scoring.evaluate_answer(item, llm)
+        ev = await scoring.evaluate_answer_strict(item, llm, attempts=3)
+        if ev is None:
+            return JSONResponse({"ok": False, "message": "评分失败，请重试"}, status_code=503)
         dims = scoring._dim_scores(item, ev, None)
         score = scoring.entry_score(item, dims) or 0
         problems = scoring.build_problems(item, ev, dims)

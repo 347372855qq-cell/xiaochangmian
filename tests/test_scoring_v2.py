@@ -183,7 +183,7 @@ def test_constants() -> None:
     for block, dims in s.DIM_WEIGHTS.items():
         check(f"dims/sum/{block}", abs(sum(dims.values()) - 1.0) < 1e-9, str(round(sum(dims.values()), 6)))
     check("constants/banned", s.BANNED_PHRASES == ("我只是", "我没法", "我不记得", "我不是开发"), str(s.BANNED_PHRASES))
-    check("constants/timeup", s.TIMEUP_PENALTY == 8 and s.TIME_CUTOFF_MS == 90_000)
+    check("constants/timeup", s.TIMEUP_PENALTY == 0 and s.TIME_CUTOFF_MS == 90_000)
 
 
 def test_bands() -> None:
@@ -1026,7 +1026,7 @@ async def test_engine() -> None:
     check("engine/followup-entry", any(row["layer"] == 1 and row["parent_index"] == 1 for row in report["per_question"]))
     project_entry = next(row for row in report["per_question"] if row["question"].startswith("讲一个"))
     check("engine/attempts", project_entry["attempts_count"] == 2 and project_entry["attempts"][1]["kind"] == "retry", str(project_entry["attempts_count"]))
-    check("engine/timeup", project_entry["timed_out"] is True and report["timeup"]["count"] == 1 and report["timeup"]["penalty"] == 8, str(report["timeup"]))
+    check("engine/timeup", project_entry["timed_out"] is True and report["timeup"]["count"] == 1 and report["timeup"]["penalty"] == 0, str(report["timeup"]))
     check("engine/baseline", report["baseline"]["difficulty"] == 4 and report["baseline"]["training_line"] == 74, str(report["baseline"]))
     check("engine/qa-rich", report["qa"][0]["answer_turns"] and "relevance" in report["qa"][0], str(sorted(report["qa"][0])[:6]))
     check("engine/anchor-every-question", all(row["anchor"] and row["anchor"]["text"] for row in report["per_question"]))

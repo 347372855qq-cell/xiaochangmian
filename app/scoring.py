@@ -69,13 +69,13 @@ BLOCK_NAMES: dict[str, str] = {"got_it": "答对没", "said_it_clearly": "说清
 DIM_WEIGHTS: dict[str, dict[str, float]] = {
     "got_it": {"relevance": 0.45, "clue_usage": 0.25, "correction": 0.10, "fact_consistency": 0.20},
     "said_it_clearly": {
-        "first_sentence": 0.30,
-        "structure": 0.20,
-        "duration": 0.20,
-        "information_density": 0.20,
-        "closing": 0.10,
+        "first_sentence": 0.375,
+        "structure": 0.25,
+        "duration": 0.0,
+        "information_density": 0.25,
+        "closing": 0.125,
     },
-    "held_up": {"timeup": 0.35, "follow_up": 0.30, "banned_phrases": 0.15, "pressure_recovery": 0.20},
+    "held_up": {"timeup": 0.0, "follow_up": 0.45, "banned_phrases": 0.20, "pressure_recovery": 0.35},
 }
 DIM_NAMES: dict[str, str] = {
     "relevance": "切题",
@@ -133,8 +133,8 @@ PERSONAL_WINDOW: int = 5
 #: dimension scores ``TIMEUP_DIM_SCORE`` for that answer (the duration dimension
 #: is excluded for it, so the same behaviour is never punished twice).  The
 #: session ``timeup.penalty`` echoes the fixed deduction.
-TIMEUP_PENALTY: int = 8
-TIMEUP_DIM_SCORE: int = 50
+TIMEUP_PENALTY: int = 0
+TIMEUP_DIM_SCORE: int = 100
 TIME_CUTOFF_MS: int = 90_000
 TIME_BUDGET_S: int = 75
 FIRST_SENTENCE_FAST_MS: int = 5_000
@@ -2109,6 +2109,25 @@ async def evaluate_answer(item: AnswerInput, llm: Any = None, *, timeout_s: floa
     return merge_evaluation(rule, validate_answer_payload(payload))
 
 
+async def evaluate_answer_strict(item: AnswerInput, llm: Any = None, *, attempts: int = 3) -> dict | None:
+    """LLM-only evaluation with bounded retries; None means score failed."""
+    if llm is None or not getattr(llm, "enabled", False) or len(normalize_text(item.answer)) < LLM_TRIVIAL_CHARS:
+        return None
+    for attempt in range(max(1, attempts)):
+        try:
+            payload = await asyncio.wait_for(
+                llm.chat_json(ANSWER_SYSTEM, _answer_user_prompt(item), temperature=0.2, max_tokens=LLM_MAX_TOKENS),
+                timeout=LLM_CALL_TIMEOUT_S,
+            )
+            normalized = validate_answer_payload(payload)
+            if normalized:
+                return merge_evaluation(_rule_evaluation(item), normalized)
+        except Exception:  # noqa: BLE001
+            pass
+        await asyncio.sleep(min(4.0, 1.5 * (attempt + 1)))
+    return None
+
+
 def _rule_evaluation(item: AnswerInput) -> dict:
     return {
         "relevance": evaluate_relevance(item),
@@ -3022,10 +3041,19 @@ async def _gather_answer_calls(
 
 
 async def _call_answer(item: AnswerInput, llm: Any, timeout_s: float) -> Any:
-    return await asyncio.wait_for(
-        llm.chat_json(ANSWER_SYSTEM, _answer_user_prompt(item), temperature=0.2, max_tokens=LLM_MAX_TOKENS),
-        timeout=timeout_s,
-    )
+    last: Any = None
+    for attempt in range(3):
+        try:
+            last = await asyncio.wait_for(
+                llm.chat_json(ANSWER_SYSTEM, _answer_user_prompt(item), temperature=0.2, max_tokens=LLM_MAX_TOKENS),
+                timeout=timeout_s,
+            )
+            if last:
+                return last
+        except Exception:  # noqa: BLE001
+            pass
+        await asyncio.sleep(min(3.0, 1.0 * (attempt + 1)))
+    return last
 
 
 def _minimal_report(ctx: SessionInput) -> dict:
