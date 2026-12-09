@@ -5306,7 +5306,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     </div>`;
     if ($("review-main-btn")) $("review-main-btn").onclick = () => (result && !result.passed) ? (review.seq += 1, archiveReviewAttempt(), renderReview(), startReviewRecording()) : review.failed ? submitReview() : (review.recorder ? stopReviewRecording(true) : startReviewRecording());
     if ($("review-cancel")) $("review-cancel").onclick = () => { review.seq += 1; review.transcript = ""; review.result = null; review.failed = false; review.emptyNotice = false; teardownReviewCapture(); renderReview(); };
-    if ($("review-skip")) $("review-skip").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.history = []; review.emptyNotice = false; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
+    if ($("review-skip")) $("review-skip").onclick = () => { review.seq += 1; review.coachSeq += 1; if (review.coachAbort) { try { review.coachAbort.abort(); } catch (e) { /* noop */ } } review.index += 1; review.transcript = ""; review.result = null; review.history = []; review.emptyNotice = false; review.coach = null; review.failed = false; renderReview(); };
     if ($("review-retry")) $("review-retry").onclick = () => { review.seq += 1; archiveReviewAttempt(); review.failed = false; renderReview(); startReviewRecording(); };
     if ($("review-next")) $("review-next").onclick = () => { review.seq += 1; review.coachSeq += 1; review.index += 1; review.transcript = ""; review.result = null; review.history = []; review.emptyNotice = false; review.coach = null; review.failed = false; renderReview(); loadReviewCoach(); };
     if (result && result.passed) reviewCelebrate();

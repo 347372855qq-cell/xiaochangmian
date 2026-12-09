@@ -2763,3 +2763,9 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 删除固定超时扣分：TIMEUP_PENALTY=0、timeup 维度权重 0、duration 维度权重 0；权重重新归一到 1。
 - 剩余：I 表达评分移除、报告失败题不返回规则分的完整改造。
 - 测试：scoring 222/222、UI ASR 84/84、contract 49/49、health=True。
+
+## 2026-12-09 错题库诊断数据清理/卡顿
+
+- 诊断用 review_attempts 24–35 把我测试的 session105:q3、session112:q1 标成 reviewed，导致第一题消失；已备份 DB 后删除这些测试记录及对应 review_state。
+- 恢复后 unreviewed=32，第一题为「你项目没真人测过，上线前你会先找谁试？」；与外部 32 题一致。
+- 卡顿根因：每次跳过都调用 loadReviewCoach，30 次跳过=30 个 LLM 讲解请求；跳过已不再请求讲解，并 abort 上一题 coach；保存 DB 备份 `.before-review-cleanup-*`。
