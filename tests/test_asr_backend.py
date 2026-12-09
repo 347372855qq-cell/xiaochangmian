@@ -66,7 +66,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import app.asr as asr  # noqa: E402
 from app.server import app  # noqa: E402
 
-CLIENT = TestClient(app)
+CLIENT = TestClient(app, base_url="http://127.0.0.1")
 
 HEALTH_KEYS = {
     "ok",

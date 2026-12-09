@@ -5,9 +5,9 @@
   const $ = (id) => document.getElementById(id);
   // Update bridge: replace these two placeholders when the public GitHub
   // repository exists. Until then no network request is made.
-  const APP_VERSION = "0.1.1";
+  const APP_VERSION = "0.1.2";
   const FIRST_RUN_KEY = "youpu_first_run_pending";
-  const UPDATE_MANIFEST_URL = "https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO/updates/latest.json";
+  const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/347372855qq-cell/xiaochangmian/main/docs/updates/latest.json";
   const UPDATE_CHECK_KEY = "youpu_update_check_day";
   const UPDATE_DISMISS_KEY = "youpu_update_dismissed";
   // Cloudflare Worker endpoint. Replace after deploying cloudflare/telemetry-worker.

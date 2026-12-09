@@ -2789,3 +2789,12 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 新增 POST /api/review/restore，review_state 置 unreviewed、保留 attempts 历史；错题库“全部”视图里已复习行新增“放回未复习”。
 - 实测把 session112 q1「先简单介绍一下你自己」恢复成功，队列重新出现；当前 unreviewed=31。
 - 契约 50/50；health=True。
+
+## 2026-12-09 小范围内测候选 0.1.2
+
+- 版本：0.1.2；更新清单指向真实 raw GitHub URL；发布说明和 SHA256 已生成。
+- 构建：PyInstaller 服务端 + Inno Setup 安装包 + 免安装 ZIP。
+- 便携版实测：解压后启动 health=True，服务进程来自便携目录；数据仍在 %LOCALAPPDATA%\Youpu\data。
+- 安装器：本机 SmartScreen 拦截，静默安装未产生进程/日志/目录，未完成干净安装验证；不关闭系统安全伪造通过。
+- 全量门禁：check_quick 156/156；asr_backend 40/40（修 Host 门禁夹具）；e2e 35/35；仍剩 test_ui_history_report 的 report/fact-section=0。
+- 结论：可给内测用户发 Portable ZIP；Setup 待解除 SmartScreen 后验证。未签名。

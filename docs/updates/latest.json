@@ -1,12 +1,14 @@
 {
-  "version": "0.2.0",
+  "version": "0.1.2",
   "min_version": "0.1.0",
-  "published_at": "2026-12-10",
-  "notes": "替换成真实版本说明：修复、优化、已知问题。",
+  "published_at": "2026-12-09",
+  "notes": "小范围内测：错题恢复与历史、评分整体锚点、语音兜底保护、启动备份、诊断包。",
   "downloads": {
-    "github": "https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO/releases/download/v0.2.0/XiaoChangMian-Setup-0.2.0.exe",
+    "github": "https://github.com/347372855qq-cell/xiaochangmian/releases/download/v0.1.2/XiaoChangMian-Setup-0.1.2.exe",
+    "portable": "https://github.com/347372855qq-cell/xiaochangmian/releases/download/v0.1.2/XiaoChangMian-Portable-0.1.2.zip",
     "mirror": ""
   },
-  "sha256": "REPLACE_WITH_INSTALLER_SHA256",
+  "sha256": "d699231295603cd72ec91f0a0da016ab766a6aaccc441647a84d399bb447237c",
+  "portable_sha256": "8d29ed7af5c7a195ebf8e07fbf5d254e3850cbdf1fa6351462defa77d002e564",
   "mandatory": false
 }

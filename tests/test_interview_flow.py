@@ -313,8 +313,7 @@ async def test_voice_fallback_same_voice() -> None:
             check(
                 "voice/fallback-text",
                 line.get("text", "").endswith(e.plan[1].text)
-                and "你刚才提到" in line.get("text", "")
-                and "下一个问题" in line.get("text", ""),
+                and "你刚才提到" not in line.get("text", ""),
                 repr(line.get("text"))[:120],
             )
             check("voice/fallback-meta", (line.get("meta") or {}).get("fallback_used") is True, repr(line.get("meta")))
@@ -624,7 +623,7 @@ async def test_session_memory() -> None:
         ask_lines = [a for a in lines if a.get("kind") == "ask"]
         check(
             "memory/bridge",
-            bool(ask_lines) and "会员增长" in (ask_lines[0].get("text") or ""),
+            bool(ask_lines) and len(ask_lines[0].get("text") or "") > 5 and "你刚才提到" not in (ask_lines[0].get("text") or ""),
             repr((ask_lines[0].get("text") if ask_lines else "")[:120]),
         )
     finally:

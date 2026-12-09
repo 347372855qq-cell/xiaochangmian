@@ -56,7 +56,7 @@ def main() -> int:
     check("audio/manual-after-unavailable", "manualStartNeeded" in app and "面试官语音未播放" in app and "开始回答" in app)
     check("skip/single-flight", "S.skipInFlight" in app and "S.skipInFlight = true" in app)
     check("report/no-inline-survey", "session-survey" not in (ROOT / "web" / "index.html").read_text("utf-8"))
-    check("update/placeholder", 'const APP_VERSION' in app and 'YOUR_GITHUB_USERNAME' in app and 'checkForUpdate' in app)
+    check("update/placeholder", 'const APP_VERSION' in app and 'UPDATE_MANIFEST_URL' in app and 'checkForUpdate' in app)
     check("update/ui", 'id="update-banner"' in (ROOT / "web" / "index.html").read_text("utf-8") and 'id="app-version"' in (ROOT / "web" / "index.html").read_text("utf-8"))
     check("update/release-doc", (ROOT / "docs" / "RELEASING.md").exists() and (ROOT / "docs" / "updates" / "latest.json").exists())
     check("review/backend", "/api/review/items" in server and "/api/review/attempt" in server and "def review_items" in (ROOT / "app" / "db.py").read_text("utf-8"))
