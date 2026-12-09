@@ -2798,3 +2798,9 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 安装器：本机 SmartScreen 拦截，静默安装未产生进程/日志/目录，未完成干净安装验证；不关闭系统安全伪造通过。
 - 全量门禁：check_quick 156/156；asr_backend 40/40（修 Host 门禁夹具）；e2e 35/35；仍剩 test_ui_history_report 的 report/fact-section=0。
 - 结论：可给内测用户发 Portable ZIP；Setup 待解除 SmartScreen 后验证。未签名。
+
+## 2026-12-09 SignPath Foundation 未通过
+
+- SignPath 回复：Foundation 面向已有公开信任/社区信号的项目，当前 GitHub Star、外部文章、用户讨论不足；不是质量否定，可后续重新申请，也可用付费订阅。
+- 决策：小范围内测不依赖签名，先发 Portable ZIP + SHA；不自签名冒充可信；公开版前再走付费签名或积累外部信号后重申请。
+- 未变：0.1.2 仍是内测候选，安装器 SmartScreen 未验证、fact-section 全量测试未绿。
