@@ -1246,7 +1246,7 @@ async def test_empty_final_no_send(browser: Browser) -> None:
     check("ui/empty-final-no-send", user_utterances(snap) == [], f'utterances={len(user_utterances(snap))}')
     check(
         "ui/empty-final-hint-and-listen",
-        "没听清" in status and st.get("listening") is True and me == 0,
+        ("没听清" in status or "没有识别到内容" in status) and st.get("listening") is True and me == 0,
         f'status={status!r} listening={st.get("listening")} captions={me}',
     )
 
@@ -1832,8 +1832,8 @@ async def test_line_unavailable_no_browser_voice(browser: Browser) -> None:
         "(() => ({ on: document.getElementById('toast').classList.contains('on'), text: document.getElementById('toast').textContent }))()"
     )
     check(
-        "ui/line-unavailable-browser-fallback",
-        len(caps) >= 1 and any("如果这次没过" in c for c in caps) and len(snap["synth"]) >= 1 and snap["audios"] == 0,
+        "ui/line-unavailable-no-browser-voice",
+        len(caps) >= 1 and any("如果这次没过" in c for c in caps) and len(snap["synth"]) == 0 and snap["audios"] == 0,
         f'captions={len(caps)} synth={len(snap["synth"])} audios={snap["audios"]}',
     )
     check(

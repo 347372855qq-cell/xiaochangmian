@@ -1022,8 +1022,9 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .frc-item.ready b::after{content:" ✓";color:var(--yf-accent-ink)}
 .frc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .frc-foot span{font-size:12px;color:var(--yf-muted)}
-body.first-run-simple #cal-entry,body.first-run-simple #yf-settings{display:none}
 body.first-run-simple #btn-first-run-advanced{display:inline-block}
+@keyframes yfPostFirstRunReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body.post-first-run-reveal #cal-entry,body.post-first-run-reveal #yf-settings{animation:yfPostFirstRunReveal .65s ease both}
 @media(max-width:760px){.frc-items{grid-template-columns:1fr}}
 
 .session-survey{border:1px solid var(--yf-line);border-radius:14px;background:#fff;padding:16px;margin:16px 0}

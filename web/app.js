@@ -3898,9 +3898,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.asr.pending = false;
       resetCapture();
       clearPartial();
-      setAsrStatus("");
-      const micName = S.micLabel ? `「${S.micLabel}」` : "当前麦克风";
-      flashAsrNotice(`没听清：${micName}没有有效语音。请在开始页点「测试」或换一个输入设备。`, 7000);
+      setAsrStatus("没有识别到内容，再试一次吧。", "error");
+      toast("没有识别到内容，再试一次吧。");
       if (S.awaiting && !S.ended) startListening(true);
       else $("btn-finish").disabled = true;
       return;
@@ -4099,14 +4098,11 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       : item.audio_url;
     if (!url) {
       if (speech && speech.state === "unavailable") noteLineAudioUnavailable(speech);
-      // Online TTS is best-effort. Keep the interview audible with the
-      // browser's local voice instead of making the candidate read silently.
-      if (item.text) {
-        const spoke = await browserSpeechFallback(item.text);
-        if (spoke) toast("在线语音失败，已用本机语音朗读。");
-      }
+      // No local browser voice: it is unpredictable and often much louder or
+      // more robotic than the configured interviewer voice. Captions remain.
       S.playing = false;
       $("wave").classList.remove("on");
+      toast("面试官走神了，稍等一下...");
       playQueue();
       return;
     }
@@ -4131,11 +4127,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.currentAudio = null;
       S.playing = false;
       $("wave").classList.remove("on");
+      if (!item._playRetry) {
+        item._playRetry = true;
+        toast("面试官走神了，稍等一下...");
+        S.queue.unshift(item);
+        setTimeout(playQueue, 700);
+        return;
+      }
       // Keep the caption, tell the candidate once, and require a manual
       // "开始回答" instead of silently recording without audio.
       S.lineAudioUnavailable = true;
       clientLog("interviewer audio playback failed", `session=${S.sessionId || "-"}`);
-      toast("这一句面试官语音没播放成功，字幕已保留。");
+      toast("面试官走神了，字幕已保留，请阅读后继续。");
       playQueue();
     };
     // A stalled media element must not leave the call in "interviewer is

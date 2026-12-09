@@ -2812,3 +2812,12 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 原数据目录移至 %LOCALAPPDATA%\Youpu\data.sealed-20261209-230115；新 data 只复制 settings.json（保留 API Key），sessions/review/feedback 均为 0，health=True。
 - 恢复脚本：Documents\Youpu-sealed\RESTORE-DATA.ps1，会先备份当前干净数据再恢复，不删除任何现有数据。
 - 用途：干净环境验证首次路径/安装包；旧数据未丢失。
+
+## 2026-12-09 干净环境 UX 修复
+
+- 首页滑条消失：first-run-simple 强制隐藏 #cal-entry/#yf-settings；PRD-027 未批准，已恢复显示，保留首次检查卡。
+- TTS：删除浏览器本机语音兜底；服务端重试后仍失败只保留字幕，音频播放失败重试一次，提示“面试官走神了”，最终手动开始。
+- 空转写：持续显示“没有识别到内容，再试一次吧。”，不再只闪一下。
+- 隐私同意：干净环境 settings 曾保留旧 decided=true，已重置为 undecided；下次打开应弹共享改进计划。
+- 首场完成：校准题库/面试设置恢复显示时加 0.65s 入场动效。
+- 验证：UI ASR 84/84、health=True、verify_install 通过。未重打便携包。
