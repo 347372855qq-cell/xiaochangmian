@@ -955,8 +955,11 @@ html body.record-mode #screen-call .yf-feedback{display:none!important}
 .review-bank-row>div{flex:1;min-width:0;cursor:pointer}
 .review-bank-row span{display:block;font-size:11px;color:var(--yf-muted);margin-bottom:5px}
 .review-bank-row em{display:block;font-style:normal;font-size:13px;line-height:1.6}
-.review-bank-del{flex:none;border:1px solid var(--yf-line);border-radius:8px;background:transparent;color:var(--yf-muted);font:inherit;font-size:11px;padding:6px 9px;cursor:pointer}
+.review-bank-actions{flex:none;display:flex;align-items:flex-start;gap:6px;cursor:default}
+.review-bank-del,.review-bank-restore{flex:none;border:1px solid var(--yf-line);border-radius:8px;background:transparent;color:var(--yf-muted);font:inherit;font-size:11px;padding:6px 9px;cursor:pointer}
+.review-bank-restore{color:var(--yf-accent-ink);border-color:var(--yf-accent-ink)}
 .review-bank-del:hover{color:var(--yf-accent-ink);border-color:var(--yf-accent-ink)}
+.review-bank-row>.review-bank-actions{flex:none;cursor:default}
 .review-delete-modal{position:fixed;inset:0;z-index:80;background:rgba(23,63,53,.26);display:flex;align-items:flex-end;justify-content:center;padding:20px}
 .review-delete-modal[hidden]{display:none}
 .review-delete-card{position:relative;width:min(520px,100%);background:var(--yf-paper);border-radius:16px;padding:20px;box-shadow:0 18px 50px rgba(23,63,53,.24)}

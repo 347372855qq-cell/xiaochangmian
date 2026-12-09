@@ -442,6 +442,17 @@ def dismiss_review_item(session_id: int, question_index: int, question_text: str
         )
 
 
+def restore_review_item(session_id: int, question_index: int, question_text: str) -> None:
+    """Move a reviewed item back to the unreviewed queue without deleting history."""
+    now = time.time()
+    with connect() as c:
+        c.execute(
+            "INSERT INTO review_state (session_id, question_index, question_text, original_score, status, reviewed_at, updated_at) "
+            "VALUES (?,?,?,?,?,?,?) ON CONFLICT(session_id, question_index) DO UPDATE SET status='unreviewed', reviewed_at=NULL, updated_at=excluded.updated_at",
+            (session_id, question_index, question_text, None, "unreviewed", None, now),
+        )
+
+
 def recent_quality_context(limit: int = 6) -> str:
     """Local-only context for the next plan.
 

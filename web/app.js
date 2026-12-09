@@ -5423,9 +5423,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     host.innerHTML = '<p class="review-empty">正在读取错题库…</p>';
     try {
       const data = await (await fetch(`/api/review/items?filter=${encodeURIComponent(filter)}`)).json();
-      host.innerHTML = (data.items || []).map((x) => `<div class="review-bank-row" data-session="${x.session_id}" data-index="${x.question_index}" data-question="${escapeHtml(x.question_text)}"><div><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em>${x.question_context ? `<small class="review-bank-context">承接：${escapeHtml(x.question_context)}</small>` : ""}<small class="review-bank-tags">${(x.tags || []).map((t) => `<i>${escapeHtml(t)}</i>`).join("")}</small></div><button class="review-bank-del" type="button" aria-label="移出错题库">删除</button></div>`).join("") || '<p class="review-empty">暂无错题。</p>';
+      host.innerHTML = (data.items || []).map((x) => `<div class="review-bank-row" data-session="${x.session_id}" data-index="${x.question_index}" data-question="${escapeHtml(x.question_text)}"><div><span><b>${x.status === "reviewed" ? "已复习" : "未复习"}</b> · ${x.original_score == null ? "未答" : x.original_score} 分</span><em>${escapeHtml(x.question_text)}</em>${x.question_context ? `<small class="review-bank-context">承接：${escapeHtml(x.question_context)}</small>` : ""}<small class="review-bank-tags">${(x.tags || []).map((t) => `<i>${escapeHtml(t)}</i>`).join("")}</small></div><div class="review-bank-actions">${x.status === "reviewed" ? '<button class="review-bank-restore" type="button">放回未复习</button>' : ""}<button class="review-bank-del" type="button" aria-label="移出错题库">删除</button></div></div>`).join("") || '<p class="review-empty">暂无错题。</p>';
       host.querySelectorAll(".review-bank-row").forEach((row) => {
         row.querySelector("div").onclick = () => { closeDrawers(); startReview(); };
+        const restore = row.querySelector(".review-bank-restore");
+        if (restore) restore.onclick = async (ev) => {
+          ev.stopPropagation();
+          const resp = await fetch("/api/review/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: Number(row.dataset.session), question_index: Number(row.dataset.index), question_text: row.dataset.question }) });
+          if (resp.ok) {
+            row.querySelector("span b").textContent = "未复习";
+            restore.remove();
+            showReviewDeleteFeedback("已放回未复习");
+            loadReviewInvite();
+          }
+        };
         row.querySelector(".review-bank-del").onclick = async (ev) => {
           ev.stopPropagation();
           const resp = await fetch("/api/review/dismiss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: Number(row.dataset.session), question_index: Number(row.dataset.index), question_text: row.dataset.question }) });

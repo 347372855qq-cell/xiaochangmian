@@ -1185,6 +1185,15 @@ async def dismiss_review_item(payload: dict[str, Any]) -> dict[str, Any]:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
 
 
+@app.post("/api/review/restore")
+async def restore_review_item(payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        db.restore_review_item(int(payload["session_id"]), int(payload["question_index"]), str(payload.get("question_text") or ""))
+        return {"ok": True}
+    except (KeyError, TypeError, ValueError) as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
+
 @app.get("/api/review/items")
 async def get_review_items(filter: str = "all") -> dict[str, Any]:
     items = db.review_items()
