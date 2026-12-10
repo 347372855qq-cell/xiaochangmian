@@ -1,2 +1,2 @@
 d699231295603cd72ec91f0a0da016ab766a6aaccc441647a84d399bb447237c  XiaoChangMian-Setup-0.1.2.exe
-8d29ed7af5c7a195ebf8e07fbf5d254e3850cbdf1fa6351462defa77d002e564  XiaoChangMian-Portable-0.1.2.zip
+f947be988ddfe70d2ddfd32372355447ee9612a101205958e0b02c3bd952cb09  XiaoChangMian-Portable-0.1.2.zip
