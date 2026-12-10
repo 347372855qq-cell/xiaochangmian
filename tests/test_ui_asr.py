@@ -1246,7 +1246,7 @@ async def test_empty_final_no_send(browser: Browser) -> None:
     check("ui/empty-final-no-send", user_utterances(snap) == [], f'utterances={len(user_utterances(snap))}')
     check(
         "ui/empty-final-hint-and-listen",
-        ("没听清" in status or "没有识别到内容" in status) and st.get("listening") is True and me == 0,
+        ("没听清" in status or "没有识别到内容" in status) and st.get("listening") is False and me == 0,
         f'status={status!r} listening={st.get("listening")} captions={me}',
     )
 

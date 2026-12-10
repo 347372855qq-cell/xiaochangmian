@@ -3670,9 +3670,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
-      flashAsrNotice("没有检测到语音；可以再说一遍，或点「跳过本题」。", 7000);
-      armRecordSkip();
-      if (S.awaiting && !S.ended) startListening(true);
+      requireManualAnswer("没有识别到内容，再试一次吧。");
+      toast("没有识别到内容，再试一次吧。");
       return;
     }
     if (!wav) {
@@ -3681,10 +3680,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
-      $("btn-finish").textContent = "说完了";
-      setAsrStatus("录音没有生成可转写数据，请重说或重试", "error");
-      armRecordSkip();
-      if (S.awaiting && !S.ended) startListening(true);
+      requireManualAnswer("没有识别到内容，再试一次吧。");
+      toast("没有识别到内容，再试一次吧。");
       return;
     }
     setAsrStatus("录音已结束，正在转写…", "warming");
@@ -3896,12 +3893,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       );
       S.finalizing = false;
       S.asr.pending = false;
-      resetCapture();
       clearPartial();
-      setAsrStatus("没有识别到内容，再试一次吧。", "error");
+      requireManualAnswer("没有识别到内容，再试一次吧。");
       toast("没有识别到内容，再试一次吧。");
-      if (S.awaiting && !S.ended) startListening(true);
-      else $("btn-finish").disabled = true;
       return;
     }
     S.finalizing = false;
@@ -4156,8 +4150,23 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   // Non-blocking Chinese notice for an unavailable interviewer voice (R01).
+  function requireManualAnswer(message) {
+    stopListening();
+    endCapture();
+    resetCapture();
+    S.listening = false;
+    S.manualStartNeeded = true;
+    S.lineAudioUnavailable = false;
+    if (!S.awaiting) S.awaiting = "answer";
+    const btn = $("btn-finish");
+    if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
+    setAsrStatus(message, "error");
+  }
+
   function forceManualStartAfterAudioFailure() {
     if (S.ended || S.disconnected || S.listening || S.manualStartNeeded) return;
+    stopListening();
+    endCapture();
     S.manualStartNeeded = true;
     S.lineAudioUnavailable = false;
     if (!S.awaiting) S.awaiting = "answer";
@@ -4170,7 +4179,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const code = speech && speech.error && speech.error.code ? `（${speech.error.code}）` : "";
     S.lineAudioUnavailable = true;
     clientLog("interviewer audio unavailable", `code=${code || "unknown"}`);
-    toast("面试官语音暂时不可用" + code + "，字幕继续显示。");
+    toast("面试官走神了，稍等一下...");
   }
 
   function connectWS(cfg) {

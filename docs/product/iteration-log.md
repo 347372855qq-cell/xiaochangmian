@@ -2842,3 +2842,9 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 修复：TTS Edge 合成串行 semaphore(1)，默认单行超时 8→12s，启动 4.5→10s、单行 8→12s；TTS 预览实测 2.33s 成功。
 - 前端：语音不可用后 1.2s 强制切「开始回答」，不再依赖 listen 消息；保留字幕，不启用本机朗读。
 - 验证：UI ASR 84/84、health=True、verify_install 通过。
+
+## 2026-12-10 手动恢复/便携包
+
+- session 2 TTS 8 条全部 ready，串行化有效；但有 2 次空转写恢复，界面显示与麦克风实际采集不一致。
+- 修复：空转写/无音频/语音失败统一 requireManualAnswer：stopListening + endCapture + resetCapture，按钮切「开始回答」，不再自动开麦。
+- UI ASR 84/84；安装版已部署，便携包重打并校验 SHA；Setup 未重打。
