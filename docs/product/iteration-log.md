@@ -2848,3 +2848,9 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - session 2 TTS 8 条全部 ready，串行化有效；但有 2 次空转写恢复，界面显示与麦克风实际采集不一致。
 - 修复：空转写/无音频/语音失败统一 requireManualAnswer：stopListening + endCapture + resetCapture，按钮切「开始回答」，不再自动开麦。
 - UI ASR 84/84；安装版已部署，便携包重打并校验 SHA；Setup 未重打。
+
+## 2026-12-12 PRD-031 Draft
+
+- 昨天下达的语音状态一致性 PRD 未完成；今天补为 Draft，不进入新开发。
+- 范围：TTS/音频失败与空转写后停止采集、手动开始；不做本机语音兜底。
+- 待用户批准后，才按 PRD 验收。
