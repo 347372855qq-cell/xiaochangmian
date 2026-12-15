@@ -2950,3 +2950,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - PRD-031 补 5 步验收脚本（手动开始/麦克风停采）；
 - 新增 PRD-032 Draft：LLM 评分失败不静默降级规则分，解决 session 2 source=rules。
 - UI ASR 84/84；health=True。
+
+## 2026-12-15 Beta Go/No-Go
+
+- 仍无新会话、PRD-031/032 未批准；原计划已不成立，改用发版决策单。
+- 结论 No-Go：最新语音状态修复未复验；session 2 source=rules；fact-section 未绿；安装器/签名未过。
+- 推荐 A：复验 → 批准 PRD-031 → 修规则兜底/fact-section → 5–10 人便携版。
+- 便携 ZIP SHA 与 latest.json 一致；UI ASR 84/84；health=True。
