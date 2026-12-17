@@ -1,6 +1,11 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const KIND = { bug: "问题", idea: "建议", content: "题目反馈" };
+  let appVersion = "";
+
+  fetch("/api/health").then((r) => r.json()).then((d) => {
+    if (d && d.version) appVersion = String(d.version);
+  }).catch(() => {});
 
   // Back to the previous level, not always the product start page.
   // `from=ended&session=N` restores the ended screen with that report.
@@ -114,7 +119,7 @@
           kind: $("fb-kind").value,
           text,
           page: "feedback.html",
-          app_version: "",
+          app_version: appVersion,
         }),
       });
       const data = await resp.json();
@@ -131,7 +136,7 @@
           kind: $("fb-kind").value,
           text,
           page: "feedback.html",
-          app_version: "",
+          app_version: appVersion,
         });
         status.textContent = sent ? "已发送，谢谢" : "已保存在本机，尚未发送";
       } else {

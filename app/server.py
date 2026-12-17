@@ -35,6 +35,7 @@ from . import dpapi
 from . import local_guard
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
 from .llm import LLM, LLMError, shared_ssl_context
+from .version import APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 # PyInstaller puts bundled web assets in _MEIPASS while data stays in the
@@ -109,7 +110,7 @@ try:
 except Exception as exc:  # noqa: BLE001 - backup must never block startup
     logger.warning("backup: startup snapshot skipped: %s", type(exc).__name__)
 
-app = FastAPI(title="有谱 YOUPU", version="0.1.1")
+app = FastAPI(title="小场面", version=APP_VERSION)
 
 
 @app.middleware("http")
@@ -536,6 +537,7 @@ async def health() -> dict[str, Any]:
     s = load_settings()
     return {
         "ok": True,
+        "version": APP_VERSION,
         "llm_configured": bool(s["llm"].get("api_key")),
         "provider": s["llm"].get("provider"),
         "voice": s["tts"].get("voice"),
@@ -647,6 +649,7 @@ async def bootstrap() -> dict[str, Any]:
     unreachable" instead of silently rendering an empty form.
     """
     return {
+        "version": APP_VERSION,
         "settings": public_settings(),
         "profile": load_profile(),
         "bank_size": db.bank_count(),
@@ -1043,11 +1046,14 @@ async def post_feedback_entry(payload: dict[str, Any]) -> dict[str, Any]:
     text = str(payload.get("text") or "").strip()
     if not text or len(text) > 1000:
         return JSONResponse({"ok": False, "message": "反馈内容需要 1–1000 字"}, status_code=400)
+    ver = str(payload.get("app_version") or "").strip()[:40]
+    if not ver or ver == "local":
+        ver = APP_VERSION
     entry_id = db.add_feedback_entry(
         kind,
         text,
         str(payload.get("page") or "")[:200],
-        str(payload.get("app_version") or "")[:40],
+        ver,
     )
     # Web3Forms only allows browser-origin submissions for this free form.
     # Keep the durable local entry; the feed page performs the direct send.

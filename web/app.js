@@ -2075,17 +2075,17 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     if (!UPDATE_MANIFEST_URL || /YOUR_GITHUB|YOUR_REPO/.test(UPDATE_MANIFEST_URL)) return;
     const today = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem(UPDATE_CHECK_KEY) === today) return;
-    localStorage.setItem(UPDATE_CHECK_KEY, today);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
       const resp = await fetch(UPDATE_MANIFEST_URL, { cache: "no-store", signal: ctrl.signal });
       if (!resp.ok) return;
+      localStorage.setItem(UPDATE_CHECK_KEY, today);
       const data = await resp.json();
       const latest = String(data.version || "").replace(/^v/i, "");
       if (!latest || !versionNewer(latest, APP_VERSION)) return;
       if (localStorage.getItem(UPDATE_DISMISS_KEY) === latest) return;
-      const url = (data.downloads && (data.downloads.github || data.downloads.mirror)) || "";
+      const url = (data.downloads && (data.downloads.portable || data.downloads.github || data.downloads.mirror)) || "";
       if (!url) return;
       $("update-title").textContent = `发现新版本 v${latest}`;
       $("update-notes").textContent = String(data.notes || "").slice(0, 120);
@@ -5415,7 +5415,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const text = [tags.length ? "标签：" + tags.join("、") : "", note].filter(Boolean).join("；");
     $("review-delete-status").textContent = "保存中…";
     try {
-      const resp = await fetch("/api/feedback/entry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "content", text, page: "review-delete", app_version: "local" }) });
+      const resp = await fetch("/api/feedback/entry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "content", text, page: "review-delete", app_version: APP_VERSION }) });
       if (!resp.ok) throw new Error();
       $("review-delete-status").textContent = "已保存到本机";
     } catch (e) { $("review-delete-status").textContent = "保存失败，可稍后再试"; }
@@ -6345,7 +6345,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             kind: "content",
             text,
             page: `question-feedback:${S.sessionId}:${q.index};apply=${apply}`,
-            app_version: "local",
+            app_version: APP_VERSION,
           }),
         });
         const data = await resp.json();
