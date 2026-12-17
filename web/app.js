@@ -2403,7 +2403,6 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     setCheckState("key", hasKey ? "已配置" : "待配置", !!hasKey);
     setCheckState("mic", S.micTestPassed ? "已测试" : "可选", true);
 
-    ["v-interrupt", "v-harsh", "v-stress", "v-event"].forEach((id) => {});
     $("v-interrupt").textContent = $("p-interrupt").value + "%";
     $("v-harsh").textContent = $("p-harsh").value + " / 5";
     $("v-stress").textContent = $("p-stress").value + "%";
@@ -2461,6 +2460,12 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       });
       $(id).addEventListener("change", () => saveProfile());
     });
+    if (S.recordMode) {
+      const hint = $("p-interrupt") && $("p-interrupt").closest(".yf-range")
+        ? $("p-interrupt").closest(".yf-range").querySelector("small")
+        : null;
+      if (hint) hint.textContent = "录音模式暂不触发打断";
+    }
     $("f-voice").addEventListener("change", () => {
       if (S.previewAudio) { try { S.previewAudio.pause(); } catch (e) { /* noop */ } S.previewAudio = null; }
       if ($("btn-preview")) { $("btn-preview").textContent = "试听"; $("btn-preview").disabled = false; }
@@ -5439,7 +5444,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           if (resp.ok) {
             row.querySelector("span b").textContent = "未复习";
             restore.remove();
-            showReviewDeleteFeedback("已放回未复习");
+            toast("已放回未复习");
             loadReviewInvite();
           }
         };
@@ -6157,7 +6162,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (!ok) toast("读取设置失败，请稍后重试");
     };
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.querySelector(".drawer.on")) closeDrawers();
+      if (e.key !== "Escape") return;
+      const delModal = $("review-delete-modal");
+      if (delModal && !delModal.hidden) { delModal.hidden = true; return; }
+      const shareModal = $("share-modal");
+      if (shareModal && !shareModal.hidden) { closeSharePreview(); return; }
+      if (document.querySelector(".drawer.on")) closeDrawers();
     });
     $("btn-sound").onclick = toggleSound;
     $("btn-call-sound").onclick = toggleSound;
