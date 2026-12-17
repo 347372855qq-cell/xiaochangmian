@@ -13,9 +13,20 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 from typing import Any
 
 import httpx
+
+_SSL_CONTEXT: ssl.SSLContext | None = None
+
+
+def shared_ssl_context() -> ssl.SSLContext:
+    """Cache the default SSL context so repeated AsyncClient calls don't block the loop."""
+    global _SSL_CONTEXT
+    if _SSL_CONTEXT is None:
+        _SSL_CONTEXT = httpx.create_ssl_context()
+    return _SSL_CONTEXT
 
 
 class LLMError(RuntimeError):
@@ -88,7 +99,7 @@ class LLM:
         self._validate()
         headers = {"Authorization": f"Bearer {self.api_key}"}
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, verify=shared_ssl_context()) as client:
                 resp = await client.get(self._models_url(), headers=headers)
         except httpx.HTTPError as exc:
             raise LLMError(f"模型列表网络错误: {exc}") from exc
@@ -150,7 +161,7 @@ class LLM:
         payload = self._payload(system, user, temperature, max_tokens, json_mode)
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, verify=shared_ssl_context()) as client:
                 resp = await client.post(self._url(), json=payload, headers=headers)
         except httpx.HTTPError as exc:
             raise LLMError(f"网络错误: {exc}") from exc

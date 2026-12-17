@@ -12,6 +12,8 @@ from typing import Any
 
 import httpx
 
+from .llm import shared_ssl_context
+
 ASR_URL = "https://api.deepseek.com/v1/tools/asr"
 ASR_CNY_PER_HOUR = 0.39  # limited-time 50% price
 
@@ -49,12 +51,28 @@ def decode_to_wav(data: bytes, *, sample_rate: int = 16000) -> bytes:
     return bio.getvalue()
 
 
+def _is_16k_mono_pcm_wav(data: bytes) -> bool:
+    """Return True if data is already a non-empty 16 kHz mono 16-bit PCM WAV."""
+    if len(data) <= 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        return False
+    try:
+        with wave.open(io.BytesIO(data), "rb") as wf:
+            return (
+                wf.getnchannels() == 1
+                and wf.getsampwidth() == 2
+                and wf.getframerate() == 16000
+                and wf.getnframes() > 0
+            )
+    except Exception:  # noqa: BLE001
+        return False
+
+
 async def transcribe(data: bytes, api_key: str, *, timeout_s: float = 60.0) -> dict[str, Any]:
     if not api_key:
         raise ValueError("DeepSeek Key 未配置")
-    wav = decode_to_wav(data)
+    wav = data if _is_16k_mono_pcm_wav(data) else decode_to_wav(data)
     headers = {"Authorization": f"Bearer {api_key}"}
-    async with httpx.AsyncClient(timeout=timeout_s) as client:
+    async with httpx.AsyncClient(timeout=timeout_s, verify=shared_ssl_context()) as client:
         resp = await client.post(
             ASR_URL,
             headers=headers,

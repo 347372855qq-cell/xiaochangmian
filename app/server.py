@@ -34,7 +34,7 @@ from . import asr, db, tts, share_image, deepseek_asr, scoring, opening
 from . import dpapi
 from . import local_guard
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
-from .llm import LLM, LLMError
+from .llm import LLM, LLMError, shared_ssl_context
 
 ROOT = Path(__file__).resolve().parent.parent
 # PyInstaller puts bundled web assets in _MEIPASS while data stays in the
@@ -943,7 +943,7 @@ async def _relay_feedback(payload: dict[str, Any]) -> tuple[bool, str]:
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=15.0, verify=shared_ssl_context()) as client:
             resp = await client.post(
                 WEB3FORMS_URL,
                 json=body,
