@@ -153,6 +153,7 @@ FAKE_JS = r"""
     asrSockets: [],
     healthCalls: 0,
     transcribeCalls: [],
+    deepseekAsrCalls: [],
     clientLogs: [],
     profilePosts: [],
     asrFinals: 0,
@@ -178,6 +179,7 @@ FAKE_JS = r"""
         interview: (cfg.scenario.interview || {}),
         asr: (cfg.scenario.asr || {}),
         transcribe: cfg.scenario.transcribe || null,
+        deepseekAsr: cfg.scenario.deepseekAsr || null,
       };
     }
     if (cfg.amp != null) F.amp = cfg.amp;
@@ -242,6 +244,16 @@ FAKE_JS = r"""
       const t = F.scenario.transcribe;
       if (t) return jsonResponse(t, t.status || 200);
       return jsonResponse(Object.assign({ type: "final" }, DEFAULT_FINAL()));
+    }
+    if (u.indexOf("/api/asr/deepseek") === 0) {
+      const body = opts && opts.body;
+      F.deepseekAsrCalls.push({
+        method,
+        size: body && typeof body.size === "number" ? body.size : (typeof body === "string" ? body.length : 0),
+      });
+      const d = F.scenario.deepseekAsr;
+      if (d) return jsonResponse(d, d.status || 200);
+      return jsonResponse({ ok: true, text: FINAL_TEXT, duration_ms: 1200, est_cost_cny: 0.0001 });
     }
     if (u.indexOf("/api/bootstrap") === 0) {
       return jsonResponse({ settings: F.settings, profile: F.profile, bank_size: 0 });
@@ -639,6 +651,7 @@ FAKE_JS = r"""
     interviewSent: F.interviews.length ? F.interviews[F.interviews.length - 1].sent.slice() : [],
     interviewClosed: F.interviews.length ? F.interviews[F.interviews.length - 1].closed : null,
     transcribe: F.transcribeCalls.slice(),
+    deepseekAsr: F.deepseekAsrCalls.slice(),
     healthCalls: F.healthCalls,
     synth: F.synth.slice(),
     audios: F.audios.length,
@@ -1905,6 +1918,108 @@ async def test_closing_awaiting_answer(browser: Browser) -> None:
     )
 
 
+async def test_record_manual_recovery_no_silent_capture(browser: Browser) -> None:
+    """PRD-031 regression on the production record-mode path."""
+    await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=1000, record_mode=True)
+    await start_and_wait(browser)
+    # Finish without speaking -> must enter manual start and stop capture completely.
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__miAsrState && __miAsrState().manualStartNeeded", timeout=4)
+    st1 = await state(browser)
+    check(
+        "record/empty-stops-capture",
+        st1.get("listening") is False and st1.get("captureActive") is False
+        and st1.get("manualStartNeeded") is True and st1.get("finishLabel") == "开始回答",
+        json.dumps({k: st1.get(k) for k in ("listening", "captureActive", "manualStartNeeded", "finishLabel")}, ensure_ascii=False),
+    )
+    # Speak while manualStartNeeded is true -> must NOT record or upload anything.
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.8, 0.25)")
+    await asyncio.sleep(0.2)
+    st2 = await state(browser)
+    snap2 = await snapshot(browser)
+    check(
+        "record/manual-blocks-silent-capture",
+        st2.get("captureActive") is False and st2.get("hadSpeech") is False
+        and len(snap2["deepseekAsr"]) == 0 and user_utterances(snap2) == [],
+        f'active={st2.get("captureActive")} speech={st2.get("hadSpeech")} deepseek={len(snap2["deepseekAsr"])}',
+    )
+    # Click 开始回答 -> capture starts and answer transcribes + submits.
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, LISTENING, timeout=4)
+    await speak_then_silence(browser, 0.6, 1.4)
+    await wait_js(browser, "document.querySelectorAll('#captions .cap.me').length > 0", timeout=5)
+    snap3 = await snapshot(browser)
+    check(
+        "record/manual-resumes-and-submits",
+        len(snap3["deepseekAsr"]) == 1 and len(user_utterances(snap3)) == 1,
+        f'deepseek={len(snap3["deepseekAsr"])} utt={len(user_utterances(snap3))}',
+    )
+
+
+async def test_record_playback_failure_manual_start(browser: Browser) -> None:
+    """When interviewer audio fails playback after listen arrives, mic must stop."""
+    scenario = {
+        "interview": {
+            "line": {
+                "type": "line",
+                "text": "请讲一个你主导落地最困难的项目。",
+                "audio_url": "/audio/fake-line.mp3",
+                "speech": {"state": "ready", "audio_url": "/audio/fake-line.mp3"},
+                "kind": "question",
+            },
+            "listen": True,
+            "gapMs": 80,
+        }
+    }
+    await open_page(browser, scenario=scenario, end_silence=1000, record_mode=True)
+    await click_start(browser)
+    await wait_js(browser, "!!window.__fake.playingAudio", timeout=4)
+    await browser.evaluate("__fake.failAudio()")
+    await asyncio.sleep(0.9)
+    await wait_js(browser, "!!window.__fake.playingAudio", timeout=4)
+    await browser.evaluate("__fake.failAudio()")
+    await wait_js(browser, "window.__miAsrState && __miAsrState().manualStartNeeded", timeout=4)
+    st = await state(browser)
+    check(
+        "record/playback-failure-manual-start",
+        st.get("listening") is False and st.get("captureActive") is False
+        and st.get("manualStartNeeded") is True and st.get("finishLabel") == "开始回答",
+        json.dumps({k: st.get(k) for k in ("listening", "captureActive", "manualStartNeeded", "finishLabel")}, ensure_ascii=False),
+    )
+
+
+async def test_record_asr_failure_button_matches_skip(browser: Browser) -> None:
+    """After DeepSeek ASR fails twice, button must show 跳过本题 until speech resumes."""
+    await open_page(
+        browser,
+        scenario={"interview": {"listen": True}, "deepseekAsr": {"ok": False, "status": 502, "message": "upstream"}},
+        end_silence=3000,
+        record_mode=True,
+    )
+    await start_and_wait(browser)
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.6, 0.25)")
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().deepseekAsr.length >= 2 && window.__miAsrState().skipAnswerOnNextFinish", timeout=5)
+    st_fail = await state(browser)
+    check(
+        "record/asr-failure-label-matches-skip",
+        st_fail.get("skipAnswerOnNextFinish") is True and st_fail.get("finishLabel") == "跳过本题",
+        f'skip={st_fail.get("skipAnswerOnNextFinish")} label={st_fail.get("finishLabel")!r}',
+    )
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.8, 0.25)")
+    await asyncio.sleep(0.3)
+    st_retry = await state(browser)
+    check(
+        "record/asr-failure-speech-clears-skip",
+        st_retry.get("skipAnswerOnNextFinish") is False and st_retry.get("finishLabel") == "说完了",
+        f'skip={st_retry.get("skipAnswerOnNextFinish")} label={st_retry.get("finishLabel")!r}',
+    )
+
+
 async def test_no_js_errors(browser: Browser) -> None:
     await open_page(
         browser,
@@ -1941,6 +2056,9 @@ CHECKS = [
     ("no-speech", test_no_speech_no_upload),
     ("retry-after-silence", test_retry_after_silence_clears_skip),
     ("record-state", test_record_state_machine),
+    ("record-manual-recovery", test_record_manual_recovery_no_silent_capture),
+    ("record-playback-failure", test_record_playback_failure_manual_start),
+    ("record-asr-failure-skip", test_record_asr_failure_button_matches_skip),
     ("manual-finish", test_manual_finish_single_flight),
     ("mute", test_mute_no_upload),
     ("barge-in", test_barge_in_cancel_restart),

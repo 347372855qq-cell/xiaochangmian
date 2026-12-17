@@ -234,7 +234,7 @@ async def ws_full_session(mock: MockLLM, cfg: dict | None = None, send_metrics: 
                 if msg.get("awaiting") == "closing":
                     await ws.send(json.dumps({"type": "hangup"}))
                 elif answers < len(SHORT_ANSWERS):
-                    await asyncio.sleep(0.15)
+                    await asyncio.sleep(0.4)
                     payload = {"type": "user_utterance", "text": SHORT_ANSWERS[answers]}
                     if send_metrics:
                         payload["metrics"] = metrics
@@ -760,6 +760,21 @@ async def test_extract_json_unit(mock: MockLLM) -> None:
     ok("llm/json-extraction", "fenced + embedded json")
 
 
+async def test_ws_foreign_origin_rejected(mock: MockLLM) -> None:
+    import inspect
+    kw = "additional_headers" if "additional_headers" in inspect.signature(websockets.connect).parameters else "extra_headers"
+    for path in ("/ws/interview", "/ws/asr"):
+        url = f"ws://127.0.0.1:{SERVER.port}{path}"
+        rejected = False
+        try:
+            async with websockets.connect(url, ping_interval=None, **{kw: {"Origin": "https://evil.example"}}) as ws:
+                await asyncio.wait_for(ws.recv(), timeout=5)
+        except Exception:
+            rejected = True
+        assert rejected, f"foreign Origin was not rejected on {path}"
+    ok("ws/foreign-origin-rejected", "/ws/interview and /ws/asr reject foreign Origin")
+
+
 async def test_tts(mock: MockLLM) -> None:
     status, data = http_get("/api/tts/preview?voice=yunyang")
     if not data.get("ok"):
@@ -800,6 +815,7 @@ TESTS = [
     ("ping", test_ping),
     ("double-start", test_ws_double_start),
     ("disconnect", test_ws_disconnect_finalized),
+    ("ws-foreign-origin", test_ws_foreign_origin_rejected),
     ("logs", test_logs_endpoint),
     ("json-unit", test_extract_json_unit),
     ("tts", test_tts),
