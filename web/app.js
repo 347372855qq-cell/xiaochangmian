@@ -5024,7 +5024,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
     const blockRows = blockRowsHtml(report);
     const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
-    const evidence = `${evidenceSectionsHtml(report)}`;
+    const evidence = `${factSectionHtml(report)}${evidenceSectionsHtml(report)}`;
     body.innerHTML = `
       <div class="report-sheet report-v2 yf-report">
         ${sheetTopHtml(date)}
