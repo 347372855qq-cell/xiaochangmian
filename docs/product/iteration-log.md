@@ -2957,3 +2957,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 结论 No-Go：最新语音状态修复未复验；session 2 source=rules；fact-section 未绿；安装器/签名未过。
 - 推荐 A：复验 → 批准 PRD-031 → 修规则兜底/fact-section → 5–10 人便携版。
 - 便携 ZIP SHA 与 latest.json 一致；UI ASR 84/84；health=True。
+
+## 2026-12-18 Neon 协作工作区
+
+- 用户同意“独立 worktree + 分支 + PR + Lead 审核合并”；Neon 目标为整体审查并直接改代码。
+- 新增 NEON_BRIEF.md、docs/engineering/ai-collaboration.md；创建 mirror-interview-neon / neon/overall-review。
+- 边界：Neon 不碰 main、用户数据、Key、封存数据、签名/发布；不弱化测试；Lead 审核整合。
+- 当前仍等 A/B/C 决策；不影响冻结状态。
