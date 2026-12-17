@@ -5,8 +5,7 @@
 - 当前安装版 health=True；便携 ZIP SHA 与 latest.json 一致；
 - 新会话：无。当前库只有 12/10 的 2 场自测；最新“停止采集后手动开始”修复未被真实验证；
 - session 2：TTS 8/8 ready；报告 source=rules、58 分；
-- 全量门禁：
-eport/fact-section=0 未绿；
+- 全量门禁：`test_ui_history_report.py` 的 `report/fact-section=0` 未绿；
 - 安装器 SmartScreen 未验证；未签名；SignPath Foundation 未通过；
 - 外部用户/访谈/反馈：0；
 - PRD-031、PRD-032：Draft，未批准。
@@ -17,8 +16,7 @@ eport/fact-section=0 未绿；
 
 1. 用户用最新安装版完成一场 2–3 题面试，第二题手动开始时麦克风停采；
 2. PRD-031 批准并验收；
-3. 明确接受或修掉 source=rules / 
-eport/fact-section 两个已知缺陷。
+3. 明确接受或修掉 `source=rules` / `report/fact-section` 两个已知缺陷。
 
 ## 备选
 
