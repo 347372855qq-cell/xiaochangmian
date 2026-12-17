@@ -3297,7 +3297,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.resample.pos = 0;
     c.chunks = [];
     c.recoveryPcm = [];
-  c.recoveryBytes = 0;
     c.recoveryBytes = 0;
     c.recorder = null;
     c.recorderActive = false;
@@ -3362,7 +3361,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.resample.pos = 0;
     c.chunks = [];
     c.recoveryPcm = [];
-  c.recoveryBytes = 0;
     c.recoveryBytes = 0;
     c.recorder = null;
     c.recorderActive = false;
@@ -3406,7 +3404,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.resample.pos = 0;
     c.chunks = [];
     c.recoveryPcm = [];
-  c.recoveryBytes = 0;
     c.recoveryBytes = 0;
     c.recorder = null;
     c.recorderActive = false;
@@ -3717,10 +3714,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
-      setAsrStatus("转写失败，请重新说一遍再点「说完了」", "error");
+      setAsrStatus("转写失败，请重新说一遍，或点「跳过本题」继续", "error");
       armRecordSkip();
       if (S.awaiting && !S.ended) startListening(true);
-      $("btn-finish").textContent = "说完了";
       $("btn-finish").disabled = false;
     }
   }
@@ -4068,6 +4064,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!item) {
       S.forceInterrupting = false;
       if (S.ended) { showEnded(); return; }
+      if (S.awaiting && S.lineAudioUnavailable) {
+        requireManualAnswer("面试官语音未播放，请阅读字幕；点「开始回答」继续。");
+        return;
+      }
       if (S.awaiting && !S.manualStartNeeded) {
         S.agentEndedAt = performance.now();
         startListening(true);
@@ -4161,18 +4161,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const btn = $("btn-finish");
     if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
     setAsrStatus(message, "error");
-  }
-
-  function forceManualStartAfterAudioFailure() {
-    if (S.ended || S.disconnected || S.listening || S.manualStartNeeded) return;
-    stopListening();
-    endCapture();
-    S.manualStartNeeded = true;
-    S.lineAudioUnavailable = false;
-    if (!S.awaiting) S.awaiting = "answer";
-    const btn = $("btn-finish");
-    if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
-    setAsrStatus("面试官语音未播放，请阅读字幕，点击开始回答继续。", "error");
   }
 
   function noteLineAudioUnavailable(speech) {
@@ -4284,11 +4272,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           S.awaiting = msg.awaiting || "answer";
           S.canBargeIn = S.allowBargeIn === true;
           if (S.lineAudioUnavailable) {
-            S.manualStartNeeded = true;
-            S.lineAudioUnavailable = false;
-            $("btn-finish").textContent = "开始回答";
-            $("btn-finish").disabled = false;
-            setAsrStatus("面试官语音未播放，请阅读字幕；点「开始回答」继续。", "error");
+            requireManualAnswer("面试官语音未播放，请阅读字幕；点「开始回答」继续。");
           } else if (!S.playing && !S.queue.length) {
             S.agentEndedAt = performance.now();
             startListening(true);
