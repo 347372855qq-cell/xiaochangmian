@@ -1285,6 +1285,10 @@ async def get_report(sid: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 @app.websocket("/ws/interview")
 async def interview_ws(websocket: WebSocket) -> None:
+    client_host = websocket.client.host if websocket.client else None
+    if not local_guard.allowed_ws_headers(websocket.headers.get("host"), websocket.headers.get("origin"), client_host):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     engine: Engine | None = None
     last_filler: str | None = None

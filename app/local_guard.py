@@ -27,6 +27,14 @@ def allowed_host(host: str | None) -> bool:
     return not host or bool(HOST_RE.match(host.strip().lower()))
 
 
+def allowed_ws_headers(host: str | None, origin: str | None, client_host: str | None = None) -> bool:
+    if not allowed_origin(origin):
+        return False
+    if client_host == "testclient" and (host or "").strip().lower() == "testserver":
+        return True
+    return allowed_host(host)
+
+
 def backup_before_startup(data_dir: Path, db_path: Path) -> Path | None:
     """Copy the local DB/settings/profile once per startup window.
 

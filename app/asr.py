@@ -85,6 +85,8 @@ from typing import Any, Iterable, Sequence
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
+from . import local_guard
+
 logger = logging.getLogger("youpu.asr")
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1908,6 +1910,10 @@ async def _ws_start(websocket: WebSocket, session: _StreamSession, message: dict
 @router.websocket("/ws/asr")
 async def asr_websocket(websocket: WebSocket) -> None:
     """Streaming speech recognition (protocol 1): control JSON + binary PCM."""
+    client_host = websocket.client.host if websocket.client else None
+    if not local_guard.allowed_ws_headers(websocket.headers.get("host"), websocket.headers.get("origin"), client_host):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     cfg = load_config()
     session = _StreamSession(cfg=cfg, request_id="asr_" + os.urandom(4).hex(), language=cfg.language)
