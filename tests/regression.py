@@ -775,6 +775,52 @@ async def test_ws_foreign_origin_rejected(mock: MockLLM) -> None:
     ok("ws/foreign-origin-rejected", "/ws/interview and /ws/asr reject foreign Origin")
 
 
+async def test_local_token_port_scoping_and_403_log(mock: MockLLM) -> None:
+    # 1) Same-origin POST without cookie -> 403 + server.log warning.
+    payload = json.dumps({"message": "probe403", "context": "test"}).encode("utf-8")
+    req_403 = urllib.request.Request(
+        SERVER.base + "/api/client-log",
+        data=payload,
+        headers={"Content-Type": "application/json", "Origin": SERVER.base},
+        method="POST",
+    )
+    status_403 = 0
+    body_403: dict = {}
+    try:
+        with urllib.request.urlopen(req_403, timeout=10) as resp:
+            status_403 = resp.status
+    except urllib.error.HTTPError as exc:
+        status_403 = exc.code
+        body_403 = json.loads(exc.read().decode("utf-8", errors="replace"))
+    assert status_403 == 403 and body_403.get("message") == "local token missing", (status_403, body_403)
+
+    # 2) GET /api/health issues a port-scoped cookie with 7-day Max-Age.
+    with urllib.request.urlopen(urllib.request.Request(SERVER.base + "/api/health"), timeout=10) as resp:
+        assert resp.status == 200
+        set_cookies = resp.headers.get_all("Set-Cookie") or []
+    expected_name = f"xcm_local_token_{SERVER.port}="
+    matched = [c for c in set_cookies if expected_name in c]
+    assert matched, f"missing port-scoped cookie {expected_name!r} in {set_cookies!r}"
+    assert "Max-Age=604800" in matched[0], matched[0]
+    cookie_pair = matched[0].split(";", 1)[0].strip()
+
+    # 3) Retry POST /api/client-log with port-scoped cookie succeeds.
+    req_ok = urllib.request.Request(
+        SERVER.base + "/api/client-log",
+        data=payload,
+        headers={"Content-Type": "application/json", "Origin": SERVER.base, "Cookie": cookie_pair},
+        method="POST",
+    )
+    with urllib.request.urlopen(req_ok, timeout=10) as resp:
+        assert resp.status == 200
+        assert json.loads(resp.read().decode("utf-8")).get("ok") is True
+
+    # 4) Verify server.log recorded the 403 instead of failing silently.
+    server_log = (SERVER.data_dir / "logs" / "server.log").read_text("utf-8", errors="replace")
+    assert "local_guard: rejected POST /api/client-log" in server_log, server_log[-500:]
+    ok("auth/token-port-scoped-403-logged", f"{expected_name[:-1]} Max-Age=604800 + 403 logged")
+
+
 async def test_tts(mock: MockLLM) -> None:
     status, data = http_get("/api/tts/preview?voice=yunyang")
     if not data.get("ok"):
@@ -816,6 +862,7 @@ TESTS = [
     ("double-start", test_ws_double_start),
     ("disconnect", test_ws_disconnect_finalized),
     ("ws-foreign-origin", test_ws_foreign_origin_rejected),
+    ("token-port-scope", test_local_token_port_scoping_and_403_log),
     ("logs", test_logs_endpoint),
     ("json-unit", test_extract_json_unit),
     ("tts", test_tts),

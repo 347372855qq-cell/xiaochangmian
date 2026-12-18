@@ -154,6 +154,7 @@ FAKE_JS = r"""
     healthCalls: 0,
     transcribeCalls: [],
     deepseekAsrCalls: [],
+    rootHealthCalls: 0,
     clientLogs: [],
     profilePosts: [],
     asrFinals: 0,
@@ -180,6 +181,7 @@ FAKE_JS = r"""
         asr: (cfg.scenario.asr || {}),
         transcribe: cfg.scenario.transcribe || null,
         deepseekAsr: cfg.scenario.deepseekAsr || null,
+        deepseekAsrQueue: Array.isArray(cfg.scenario.deepseekAsrQueue) ? cfg.scenario.deepseekAsrQueue.slice() : null,
       };
     }
     if (cfg.amp != null) F.amp = cfg.amp;
@@ -230,6 +232,10 @@ FAKE_JS = r"""
       F.healthCalls += 1;
       return jsonResponse(F.health);
     }
+    if (u.indexOf("/api/health") === 0) {
+      F.rootHealthCalls += 1;
+      return jsonResponse({ ok: true, status: "ok", version: "0.1.2" });
+    }
     if (u.indexOf("/api/asr/transcribe") === 0) {
       const body = opts && opts.body;
       F.transcribeCalls.push({
@@ -251,6 +257,10 @@ FAKE_JS = r"""
         method,
         size: body && typeof body.size === "number" ? body.size : (typeof body === "string" ? body.length : 0),
       });
+      if (F.scenario.deepseekAsrQueue && F.scenario.deepseekAsrQueue.length) {
+        const next = F.scenario.deepseekAsrQueue.shift();
+        return jsonResponse(next, next.status || 200);
+      }
       const d = F.scenario.deepseekAsr;
       if (d) return jsonResponse(d, d.status || 200);
       return jsonResponse({ ok: true, text: FINAL_TEXT, duration_ms: 1200, est_cost_cny: 0.0001 });
@@ -653,6 +663,7 @@ FAKE_JS = r"""
     transcribe: F.transcribeCalls.slice(),
     deepseekAsr: F.deepseekAsrCalls.slice(),
     healthCalls: F.healthCalls,
+    rootHealthCalls: F.rootHealthCalls,
     synth: F.synth.slice(),
     audios: F.audios.length,
     intervals: F.intervals.slice(),
@@ -2020,6 +2031,195 @@ async def test_record_asr_failure_button_matches_skip(browser: Browser) -> None:
     )
 
 
+async def test_record_mode_second_session_worklet_fallback(browser: Browser) -> None:
+    """Session 2 in same tab must not reuse a stale AudioWorklet cache or leave ScriptProcessor disconnected."""
+    await open_page(browser, scenario={"interview": {"listen": True}}, end_silence=3000, record_mode=True)
+    await browser.evaluate(
+        """(() => {
+          window.__addModuleCalls = 0;
+          window.__workletNodes = [];
+          const Ctx = window.AudioContext;
+          Object.defineProperty(Ctx.prototype, 'audioWorklet', {
+            configurable: true,
+            get() {
+              if (!this.__aw) {
+                const idx = __fake.contexts.indexOf(this) + 1;
+                this.__aw = {
+                  addModule: async () => {
+                    window.__addModuleCalls += 1;
+                    if (idx >= 2) throw new Error('worklet unavailable on second context');
+                  },
+                };
+              }
+              return this.__aw;
+            },
+          });
+          window.AudioWorkletNode = class FakeWorkletNode {
+            constructor() {
+              this.port = { onmessage: null };
+              this.sourceConnected = false;
+              window.__workletNodes.push(this);
+            }
+            connect() {}
+            disconnect() {}
+          };
+        })()"""
+    )
+    await start_and_wait(browser)
+    # Session 1 ends via hangup
+    await browser.evaluate("document.getElementById('btn-hangup').click()")
+    await wait_js(browser, "document.getElementById('screen-ended').classList.contains('active')", timeout=4)
+    # Session 2 starts via 再练一场 on the same tab (new AudioContext, addModule rejects -> ScriptProcessor fallback)
+    await browser.evaluate("document.getElementById('btn-again').click()")
+    await wait_js(browser, LISTENING, timeout=5)
+    await asyncio.sleep(0.15)
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.6, 0.25)")
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().deepseekAsr.length >= 1", timeout=5)
+    info = await browser.evaluate(
+        """(() => {
+          const snap = __fake.snapshot();
+          const st = window.__miAsrState();
+          return {
+            addModuleCalls: window.__addModuleCalls,
+            contexts: __fake.contexts.length,
+            deepseek: snap.deepseekAsr,
+            utterances: snap.interviewSent.filter(m => m.type === 'user_utterance'),
+            errs: snap.errs,
+            sourceTapConnected: st.sourceTapConnected,
+          };
+        })()"""
+    ) or {}
+    check(
+        "record/second-session-worklet-fallback",
+        info.get("addModuleCalls", 0) >= 2
+        and info.get("contexts", 0) >= 2
+        and len(info.get("deepseek") or []) >= 1
+        and (info.get("deepseek") or [{}])[0].get("size", 0) > 44
+        and len(info.get("utterances") or []) == 1
+        and not info.get("errs"),
+        json.dumps(info, ensure_ascii=False),
+    )
+
+
+async def test_record_mode_403_refreshes_token_and_submits(browser: Browser) -> None:
+    """When /api/asr/deepseek hits 403 local token missing, frontend refreshes /api/health and retries once."""
+    await open_page(
+        browser,
+        scenario={
+            "interview": {"listen": True},
+            "deepseekAsrQueue": [
+                {"ok": False, "status": 403, "message": "local token missing"},
+                {"ok": True, "text": "刷新令牌后提交成功。", "duration_ms": 900},
+            ],
+        },
+        end_silence=3000,
+        record_mode=True,
+    )
+    await start_and_wait(browser)
+    health_before = await browser.evaluate("window.__fake.snapshot().rootHealthCalls")
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.6, 0.25)")
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().interviewSent.some(m => m.type === 'user_utterance')", timeout=5)
+    info = await browser.evaluate(
+        """(() => {
+          const snap = __fake.snapshot();
+          return {
+            healthAfter: snap.rootHealthCalls,
+            deepseekCount: snap.deepseekAsr.length,
+            utterances: snap.interviewSent.filter(m => m.type === 'user_utterance').map(m => m.text),
+            errs: snap.errs,
+          };
+        })()"""
+    ) or {}
+    check(
+        "record/403-refresh-and-retry",
+        info.get("healthAfter", 0) > health_before
+        and info.get("deepseekCount") == 2
+        and info.get("utterances") == ["刷新令牌后提交成功。"]
+        and not info.get("errs"),
+        f"before={health_before} info={json.dumps(info, ensure_ascii=False)}",
+    )
+
+
+async def test_record_mode_asr_failure_preserves_preview(browser: Browser) -> None:
+    """When record-mode DeepSeek ASR fails, live preview caption stays visible with unsubmitted tag and skip never leaks it."""
+    await open_page(
+        browser,
+        scenario={"interview": {"listen": True}, "deepseekAsr": {"ok": False, "status": 500, "message": "upstream boom"}},
+        end_silence=3000,
+        record_mode=True,
+    )
+    await browser.evaluate(
+        """(() => {
+          class FakeSpeechRecognition {
+            constructor() { this.lang = 'zh-CN'; this.continuous = true; this.interimResults = true; window.__fakeRec = this; }
+            start() { this.__running = true; }
+            stop() { this.__running = false; if (this.onend) this.onend(); }
+            abort() { this.stop(); }
+          }
+          window.SpeechRecognition = FakeSpeechRecognition;
+          window.webkitSpeechRecognition = FakeSpeechRecognition;
+        })()"""
+    )
+    await start_and_wait(browser)
+    await browser.evaluate("__fake.setAmp(0.25)")
+    await browser.evaluate("__fake.pump(0.5, 0.25)")
+    await browser.evaluate(
+        """(() => {
+          const rec = window.__fakeRec;
+          if (!rec || !rec.onresult) return false;
+          const res = Object.assign([{ transcript: '我做过三年产品增长。' }], { isFinal: true });
+          rec.onresult({ results: [res] });
+          return true;
+        })()"""
+    )
+    await browser.evaluate("__fake.setAmp(0)")
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().deepseekAsr.length >= 2 && window.__miAsrState().skipAnswerOnNextFinish", timeout=5)
+    after_fail = await browser.evaluate(
+        """(() => {
+          const partial = document.getElementById('asr-partial');
+          const btn = document.getElementById('btn-finish');
+          return {
+            hasPartial: !!partial,
+            partialText: partial ? partial.textContent : '',
+            unsubmittedClass: !!(partial && partial.classList.contains('cap-unsubmitted')),
+            btnLabel: btn ? btn.textContent : '',
+            btnAction: btn ? btn.dataset.action : '',
+            utterances: __fake.snapshot().interviewSent.filter(m => m.type === 'user_utterance').length,
+          };
+        })()"""
+    ) or {}
+    check(
+        "record/asr-failure-preserves-preview",
+        after_fail.get("hasPartial") is True
+        and "我做过三年产品增长。" in (after_fail.get("partialText") or "")
+        and after_fail.get("unsubmittedClass") is True
+        and after_fail.get("btnLabel") == "跳过本题"
+        and after_fail.get("btnAction") == "skip"
+        and after_fail.get("utterances") == 0,
+        json.dumps(after_fail, ensure_ascii=False),
+    )
+    await browser.evaluate("document.getElementById('btn-finish').click()")
+    await wait_js(browser, "window.__fake.snapshot().interviewSent.some(m => m.type === 'skip_answer')", timeout=4)
+    after_skip = await browser.evaluate(
+        """(() => ({
+          types: __fake.snapshot().interviewSent.map(m => m.type),
+          utterances: __fake.snapshot().interviewSent.filter(m => m.type === 'user_utterance').length,
+        }))()"""
+    ) or {}
+    check(
+        "record/skip-after-failure-never-submits-preview",
+        "skip_answer" in (after_skip.get("types") or []) and after_skip.get("utterances") == 0,
+        json.dumps(after_skip, ensure_ascii=False),
+    )
+
+
 async def test_no_js_errors(browser: Browser) -> None:
     await open_page(
         browser,
@@ -2059,6 +2259,9 @@ CHECKS = [
     ("record-manual-recovery", test_record_manual_recovery_no_silent_capture),
     ("record-playback-failure", test_record_playback_failure_manual_start),
     ("record-asr-failure-skip", test_record_asr_failure_button_matches_skip),
+    ("record-second-session-worklet", test_record_mode_second_session_worklet_fallback),
+    ("record-403-refresh", test_record_mode_403_refreshes_token_and_submits),
+    ("record-failure-preserves-preview", test_record_mode_asr_failure_preserves_preview),
     ("manual-finish", test_manual_finish_single_flight),
     ("mute", test_mute_no_upload),
     ("barge-in", test_barge_in_cancel_restart),

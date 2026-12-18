@@ -76,7 +76,19 @@ def main() -> int:
     check("refine/ws-roundtrip", 'refined_answer' in app and 'mtype == "refined_answer"' in server and "engine.on_refined_answer" in server)
     check("asr/deepseek-endpoint", "/api/asr/deepseek" in server)
     check("server/record-mode-set", '"record"' in app and "S.asr.transport = S.recordMode" in app)
-    check("report/fact-section-wired", "factSectionHtml(report)" in app)
+    share_js = (ROOT / "web" / "share.js").read_text("utf-8")
+    # User decision 2026-12-18: fact consistency removed from user-visible UI.
+    check(
+        "report/fact-section-removed",
+        "factSectionHtml" not in app
+        and "factBadgeForQuestion" not in app
+        and "## 事实一致性" not in app
+        and "factLines" not in share_js
+        and "factBadge" not in share_js,
+    )
+    check("auth/token-cookie-port-scoped", "_token_cookie_name" in server and "refreshLocalToken" in app)
+    check("voice/worklet-per-context", "workletModules" in app and "workletModulePromise" not in app)
+    check("record/preview-preserved", "markPartialUnsubmitted" in app)
     check("review/restore-no-delete-modal", 'showReviewDeleteFeedback("已放回未复习")' not in app)
     check(
         "ws/local-guard",
