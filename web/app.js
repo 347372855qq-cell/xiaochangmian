@@ -2483,7 +2483,13 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     const slot = $("cal-mic-slot");
     const btn = $("btn-mic-test");
     const group = btn && btn.closest ? btn.closest(".yf-group") : null;
-    if (slot && group) slot.appendChild(group);
+    if (slot && group) {
+      const oldCol = group.parentElement;
+      slot.appendChild(group);
+      if (oldCol && oldCol.classList && oldCol.classList.contains("yf-settings-col") && oldCol.children.length === 0) {
+        oldCol.remove();
+      }
+    }
   }
 
   function bindSetup() {
@@ -3293,7 +3299,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     // newly recognized answer is discarded and clicking finish skips it.
     if (S.skipAnswerOnNextFinish) {
       S.skipAnswerOnNextFinish = false;
-      if (S.listening && !S.finalizing) $("btn-finish").textContent = "说完了";
+      if (S.listening && !S.finalizing) { $("btn-finish").textContent = "说完了"; $("btn-finish").dataset.action = "finish"; }
       clientLog("record retry clears skip", `session=${S.sessionId || "-"}`);
     }
     // Keep a local audio copy even for online recognition. If the browser
@@ -3570,6 +3576,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (rec) rec.hidden = true;
     $("btn-finish").disabled = false;
     $("btn-finish").textContent = "开始答题";
+    $("btn-finish").dataset.action = "start";
     setAsrStatus("已暂停录音。想好了点「开始答题」，再开始说话。", "notice");
     $("call-sub").textContent = "已暂停录音；点「开始答题」后开始说话";
   }
@@ -3603,7 +3610,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.manualStartNeeded = false;
     setAnswerQuestion();
     $("btn-finish").disabled = false;
-    if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
+    if (!S.skipAnswerOnNextFinish) {
+      $("btn-finish").textContent = "说完了";
+      $("btn-finish").dataset.action = "finish";
+    } else {
+      $("btn-finish").dataset.action = "skip";
+    }
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
     if (S.recordMode) {
       setAsrStatus("等待你开始回答…", "notice");
@@ -3649,6 +3661,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.skipAnswerOnNextFinish = false;
       S.skipInFlight = false;
       $("btn-finish").textContent = "说完了";
+      $("btn-finish").dataset.action = "finish";
       sendUtterance(late, null, null);
       return;
     }
@@ -3700,7 +3713,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!S.recordMode) return;
     S.skipAnswerOnNextFinish = true;
     const btn = $("btn-finish");
-    if (btn) { btn.textContent = "跳过本题"; btn.disabled = false; }
+    if (btn) { btn.textContent = "跳过本题"; btn.dataset.action = "skip"; btn.disabled = false; }
   }
 
   async function finishRecordedAnswer(opts = {}) {
@@ -3773,6 +3786,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
       $("btn-finish").textContent = "说完了";
+      $("btn-finish").dataset.action = "finish";
       setAsrStatus("");
       sendUtterance(text, metrics, null);
       resetCapture();
@@ -3905,6 +3919,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           startListening(true);
           S.skipAnswerOnNextFinish = true;
           $("btn-finish").textContent = "跳过本题";
+          $("btn-finish").dataset.action = "skip";
         } else {
           $("btn-finish").disabled = true;
         }
@@ -4075,7 +4090,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function restoreFinishButton() {
     S.skipAnswerOnNextFinish = false;
     const btn = $("btn-finish");
-    if (btn) { btn.textContent = "说完了"; btn.disabled = false; }
+    if (btn) { btn.textContent = "说完了"; btn.dataset.action = "finish"; btn.disabled = false; }
   }
 
   function sendUtterance(text, metrics, asrObj) {
@@ -4251,7 +4266,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.lineAudioUnavailable = false;
     if (!S.awaiting) S.awaiting = "answer";
     const btn = $("btn-finish");
-    if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
+    if (btn) { btn.textContent = "开始回答"; btn.dataset.action = "start"; btn.disabled = false; }
     setAsrStatus(message, "error");
   }
 
@@ -6765,6 +6780,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     window.__miTestArmSkip = () => {
       S.skipAnswerOnNextFinish = true;
       $("btn-finish").textContent = "跳过本题";
+      $("btn-finish").dataset.action = "skip";
       return true;
     };
     window.__miTestPauseNow = () => { pauseListeningForSilence(); return true; };
