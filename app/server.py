@@ -104,6 +104,13 @@ PROFILE_PATH = DATA_DIR / "profile.json"
 # as an HttpOnly SameSite cookie; foreign pages cannot read or replay it.
 APP_TOKEN = secrets.token_urlsafe(32)
 TOKEN_COOKIE = "xcm_local_token"
+TOKEN_COOKIE_MAX_AGE = 7 * 86400
+
+
+def _token_cookie_name(request: Request) -> str:
+    port = request.url.port
+    return f"{TOKEN_COOKIE}_{port}" if port else TOKEN_COOKIE
+
 
 try:
     local_guard.backup_before_startup(DATA_DIR, db.DB_PATH)
@@ -117,22 +124,27 @@ app = FastAPI(title="小场面", version=APP_VERSION)
 async def _local_api_guard(request: Request, call_next):
     host = request.headers.get("host")
     origin = request.headers.get("origin")
+    path = request.url.path
     if not local_guard.allowed_host(host):
+        logger.warning("local_guard: rejected %s %s (invalid host)", request.method, path)
         return JSONResponse({"ok": False, "message": "invalid host"}, status_code=403)
     if not local_guard.allowed_origin(origin):
+        logger.warning("local_guard: rejected %s %s (origin not allowed)", request.method, path)
         return JSONResponse({"ok": False, "message": "origin not allowed"}, status_code=403)
-    path = request.url.path
+    cookie_name = _token_cookie_name(request)
     # Browser same-origin POSTs carry Origin. Require the per-process cookie
     # for them; direct local tooling without Origin remains usable for tests.
     if origin and path.startswith("/api/") and path not in ("/api/health", "/api/bootstrap"):
-        if request.cookies.get(TOKEN_COOKIE) != APP_TOKEN:
+        token = request.cookies.get(cookie_name) or request.cookies.get(TOKEN_COOKIE)
+        if token != APP_TOKEN:
+            logger.warning("local_guard: rejected %s %s (local token missing; cookie=%s)", request.method, path, cookie_name)
             return JSONResponse({"ok": False, "message": "local token missing"}, status_code=403)
     response = await call_next(request)
-    if path in ("/", "/index.html", "/api/bootstrap") or path.endswith(".html"):
+    if path in ("/", "/index.html", "/api/bootstrap", "/api/health") or path.endswith(".html"):
         response.set_cookie(
-            TOKEN_COOKIE,
+            cookie_name,
             APP_TOKEN,
-            max_age=8 * 3600,
+            max_age=TOKEN_COOKIE_MAX_AGE,
             httponly=True,
             samesite="strict",
             path="/",

@@ -281,12 +281,29 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     el._t = setTimeout(() => el.classList.remove("on"), ms);
   }
 
-  function clientLog(message, context = "") {
-    fetch("/api/client-log", {
+  async function refreshLocalToken() {
+    try {
+      await fetch("/api/health", { cache: "no-store", credentials: "same-origin" });
+    } catch (e) { /* noop */ }
+  }
+
+  async function clientLog(message, context = "") {
+    const body = JSON.stringify({
+      message: String(message).slice(0, 2000),
+      context: String(context).slice(0, 2000),
+    });
+    const post = () => fetch("/api/client-log", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: String(message).slice(0, 2000), context: String(context).slice(0, 2000) }),
-    }).catch(() => {});
+      body,
+    });
+    try {
+      let resp = await post();
+      if (resp && resp.status === 403) {
+        await refreshLocalToken();
+        resp = await post();
+      }
+    } catch (e) { /* noop */ }
   }
 
   function showError(msg, context = "") {
@@ -406,9 +423,9 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
           interim += text;
         }
       }
-      if (finalText && !S.previewOnly) {
+      if (finalText) {
         S.asr.speech.finalText += finalText;
-        restoreFinishButton();
+        if (!S.previewOnly) restoreFinishButton();
       }
       S.asr.speech.interimText = interim;
       const shown = (S.asr.speech.finalText + S.asr.speech.interimText).trim();
@@ -469,7 +486,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       rec.start();
       S.asr.speech.active = true;
       S.asr.online = true;
-      S.asr.transport = "online";
+      if (!S.recordMode) S.asr.transport = "online";
       S.asr.ready = true;
       return true;
     } catch (e) {
@@ -968,19 +985,32 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
 
   // Raw body, not multipart: app/asr.py reads request.body() and rejects
   // multipart bodies as unsupported_media_type.
+  async function deepseekTranscribeOnce(blob, signal) {
+    return fetch("/api/asr/deepseek", {
+      method: "POST",
+      headers: { "Content-Type": baseMime(blob.type || S.asr.recMime) },
+      body: blob,
+      signal,
+    });
+  }
+
   async function deepseekTranscribe(blob) {
     if (!blob || !blob.size) throw { code: "audio_empty", message: "没有听到声音" };
     const controller = new AbortController();
     const timer = setTimeout(() => { try { controller.abort(); } catch (e) { /* noop */ } }, 45000);
     try {
-      const resp = await fetch("/api/asr/deepseek", {
-        method: "POST",
-        headers: { "Content-Type": baseMime(blob.type || S.asr.recMime) },
-        body: blob,
-        signal: controller.signal,
-      });
+      let resp = await deepseekTranscribeOnce(blob, controller.signal);
+      if (resp.status === 403) {
+        await refreshLocalToken();
+        resp = await deepseekTranscribeOnce(blob, controller.signal);
+      }
       const data = await resp.json().catch(() => null);
-      if (!resp.ok || !data || !data.ok) throw new Error((data && data.message) || "DeepSeek 转录失败");
+      if (!resp.ok || !data || !data.ok) {
+        const err = new Error((data && data.message) || "DeepSeek 转录失败");
+        err.status = resp.status;
+        err.code = (data && data.code) || (resp.status === 403 ? "local_token_missing" : "asr_http_error");
+        throw err;
+      }
       return String(data.text || "").trim();
     } finally {
       clearTimeout(timer);
@@ -1071,11 +1101,35 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       $("captions").appendChild(el);
       S.asr.partialEl = el;
     }
+    el.classList.remove("cap-unsubmitted");
+    delete el.dataset.unsubmitted;
+    const oldTag = el.querySelector(".cap-unsubmitted-tag");
+    if (oldTag) oldTag.remove();
     const stableEl = el.querySelector(".cap-stable");
     const tentativeEl = el.querySelector(".cap-tentative");
     const k = Math.max(0, Math.min(text.length, stableChars || 0));
     if (stableEl) stableEl.textContent = text.slice(0, k);
     if (tentativeEl) tentativeEl.textContent = text.slice(k);
+  }
+
+  function markPartialUnsubmitted(text, label = "预览 · 未提交") {
+    const trimmed = String(text || S.asr.partialText || "").trim();
+    if (!trimmed) return;
+    let el = S.asr.partialEl;
+    if (!el || !el.isConnected) {
+      renderPartial(trimmed, trimmed.length);
+      el = S.asr.partialEl;
+    }
+    if (!el) return;
+    el.classList.add("cap-unsubmitted");
+    el.dataset.unsubmitted = "1";
+    let tag = el.querySelector(".cap-unsubmitted-tag");
+    if (!tag) {
+      tag = document.createElement("span");
+      tag.className = "cap-unsubmitted-tag";
+      el.appendChild(tag);
+    }
+    tag.textContent = label;
   }
 
   function clearPartial() {
@@ -2852,6 +2906,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const c = S.capture;
     if (!c.tap) return;
     if (on && !c.tapConnected) {
+      if (!c.ctx) return;
       try {
         // The analyser path and the PCM tap are parallel branches of the same
         // source. Without this explicit source->tap edge the VAD sees speech
@@ -2983,7 +3038,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     frames.forEach((f) => sendPcmFrame(f));
   }
 
-  let workletModulePromise = null;
+  const workletModules = new WeakMap();
 
   function ensureTap() {
     const c = S.capture;
@@ -3000,6 +3055,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         };
         c.tap = node;
         c.tapKind = "script";
+        if (c.active) setTapEnabled(true);
       } catch (e) {
         c.tap = null;
       }
@@ -3008,19 +3064,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       finishWithScript();
       return;
     }
-    // AudioWorklet keeps the tap off the main thread; if the module cannot be
-    // loaded or produces no audio quickly, fall back to ScriptProcessor so
-    // capture never stays silently dead.
+    // AudioWorklet keeps the tap off the main thread; track module loads per
+    // AudioContext so session 2+ never skips addModule on a new context, and
+    // always wire ScriptProcessor when falling back.
     try {
-      if (!workletModulePromise) {
+      const ctx = c.ctx;
+      let modPromise = workletModules.get(ctx);
+      if (!modPromise) {
         const url = URL.createObjectURL(new Blob([PCM_TAP_WORKLET], { type: "application/javascript" }));
-        workletModulePromise = c.ctx.audioWorklet
+        modPromise = ctx.audioWorklet
           .addModule(url)
           .then(() => { try { URL.revokeObjectURL(url); } catch (e) { /* noop */ } })
-          .catch((e) => { workletModulePromise = null; throw e; });
+          .catch((e) => { workletModules.delete(ctx); throw e; });
+        workletModules.set(ctx, modPromise);
       }
-      const ctx = c.ctx;
-      workletModulePromise
+      modPromise
         .then(() => {
           if (c.tap || c.ctx !== ctx) return;
           const node = new AudioWorkletNode(ctx, "mirror-pcm-tap", {
@@ -3047,7 +3105,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           }, 1500);
         })
         .catch(() => {
-          if (!c.tap) finishWithScript();
+          if (!c.tap && c.ctx === ctx) finishWithScript();
         });
     } catch (e) {
       finishWithScript();
@@ -3242,7 +3300,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     // speech service drops mid-answer, we can still transcribe the blob with
     // the local model instead of telling the candidate they said nothing.
     startRecorder();
-    if (S.asr.transport === "online" && !c.onlineSpeechWatch) {
+    if (!S.recordMode && S.asr.transport === "online" && !c.onlineSpeechWatch) {
       c.onlineSpeechWatch = setTimeout(() => {
         c.onlineSpeechWatch = null;
         if (!c.active || !c.hadSpeech || S.ended || !S.listening || S.finalizing) return;
@@ -3575,17 +3633,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.answerPhase = "idle";
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
     if (S.micWarnTimer) { clearTimeout(S.micWarnTimer); S.micWarnTimer = null; }
-    if (S.asr.transport === "online") stopOnlineRecognition(500);
+    if (S.asr.transport === "online" || (S.recordMode && S.previewOnly)) stopOnlineRecognition(500);
   }
 
   async function skipAnswer() {
     if (S.skipInFlight) return;
     S.skipInFlight = true;
     $("btn-finish").disabled = true;
-    // A late browser final can arrive while the user is clicking skip. Prefer
-    // that transcript over throwing the whole answer away.
-    await new Promise((r) => setTimeout(r, 1200));
-    const late = onlineTranscript();
+    // A late browser final can arrive while the user is clicking skip in online
+    // mode; in record mode browser text is only unverified preview and must
+    // never be submitted instead of an explicit skip.
+    await new Promise((r) => setTimeout(r, S.recordMode ? 200 : 1200));
+    const late = S.recordMode ? "" : onlineTranscript();
     if (late) {
       S.skipAnswerOnNextFinish = false;
       S.skipInFlight = false;
@@ -3595,6 +3654,9 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     }
     S.skipAnswerOnNextFinish = false;
     S.listening = false;
+    S.asr.speech.finalText = "";
+    S.asr.speech.interimText = "";
+    S.asr.speech.finalResultIndex = -1;
     S.asr.speech.ignoreRecognizedResults = true;
     resetCapture();
     clearPartial();
@@ -3645,12 +3707,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const c = S.capture;
     const reason = opts.reason || "manual";
     if (S.ended || S.disconnected) return;
-    if (S.finalizing || S.asr.pending) return;
-    if (!S.listening && !c.active) return;
+    if (S.finalizing || S.asr.pending || (!S.listening && !c.active)) {
+      if (reason === "manual") {
+        clientLog(
+          "record finish ignored",
+          `phase=${S.answerPhase}; listening=${!!S.listening}; active=${!!c.active}; finalizing=${!!S.finalizing}; pending=${!!S.asr.pending}; manual=${!!S.manualStartNeeded}; playing=${!!S.playing}; session=${S.sessionId || "-"}`
+        );
+      }
+      return;
+    }
     if (S.skipAnswerOnNextFinish) {
       if (reason === "manual") skipAnswer();
       return;
     }
+    const previewText = onlineTranscript();
     playSfx("submit");
     S.finalizing = true;
     S.listening = false;
@@ -3658,7 +3728,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-finish").disabled = true;
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
     clearCaptureTimers();
-    clientLog("Recorded finish", `reason=${reason}; active=${!!c.active}; hadSpeech=${!!c.hadSpeech}; pcm=${c.recoveryPcm ? c.recoveryPcm.length : 0}; session=${S.sessionId || "-"}`);
+    if ((c.hadSpeech || previewText) && c.preroll && c.preroll.length) {
+      const pre = c.preroll.splice(0);
+      c.recoveryPcm.unshift(...pre);
+    }
+    if (c.carry && c.carry.length >= 2 && (c.hadSpeech || previewText || (c.recoveryPcm && c.recoveryPcm.length))) {
+      const even = c.carry.length - (c.carry.length % 2);
+      if (even > 0) c.recoveryPcm.push(c.carry.slice(0, even));
+    }
+    clientLog(
+      "Recorded finish",
+      `reason=${reason}; phase=${S.answerPhase}; active=${!!c.active}; hadSpeech=${!!c.hadSpeech}; pcm=${c.recoveryPcm ? c.recoveryPcm.length : 0}; samples16k=${c.samples16k || 0}; tap=${c.tapKind || "none"}; tapConn=${!!c.tapConnected}; hasPreview=${previewText ? 1 : 0}; session=${S.sessionId || "-"}`
+    );
     stopListening();
     if (S.previewOnly) stopOnlineRecognition(200);
     const wav = (c.recoveryPcm && c.recoveryPcm.length) ? pcm16ToWavBlob(c.recoveryPcm) : null;
@@ -3667,23 +3748,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     endCapture();
     const metrics = finalizeProsody();
     const spoken = !!((c.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS) || wav);
-    if (!spoken) {
+    if (!spoken || !wav) {
       resetCapture();
-      clearPartial();
-      S.finalizing = false;
-      S.asr.pending = false;
-      requireManualAnswer("没有识别到内容，再试一次吧。");
-      toast("没有识别到内容，再试一次吧。");
-      return;
-    }
-    if (!wav) {
-      resetCapture();
-      clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
-      requireManualAnswer("没有识别到内容，再试一次吧。");
-      toast("没有识别到内容，再试一次吧。");
+      if (previewText) {
+        markPartialUnsubmitted(previewText, "未采到录音 · 未提交");
+        requireManualAnswer("未采到有效录音，右侧预览未提交；点「开始回答」重说，或检查麦克风。");
+        toast("未采到有效录音，预览已保留但未提交。");
+      } else {
+        clearPartial();
+        requireManualAnswer("没有识别到内容，再试一次吧。");
+        toast("没有识别到内容，再试一次吧。");
+      }
       return;
     }
     setAsrStatus("录音已结束，正在转写…", "warming");
@@ -3713,13 +3791,22 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         }
       } catch (retryError) { /* fall through to visible retry state */ }
       trackEvent("asr_failed", { code: (e && e.code) || "error" });
-      clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}; msg=${e && e.message ? e.message : ""}`);
+      clientLog(
+        "Recorded ASR failed",
+        `session=${S.sessionId || "-"}; code=${e && e.code ? e.code : "error"}; status=${e && e.status ? e.status : ""}; hasPreview=${previewText ? 1 : 0}; msg=${e && e.message ? e.message : ""}`
+      );
       resetCapture();
-      clearPartial();
+      if (previewText) markPartialUnsubmitted(previewText, "转写失败 · 未提交");
+      else clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
-      setAsrStatus("转写失败，请重新说一遍，或点「跳过本题」继续", "error");
+      setAsrStatus(
+        previewText
+          ? "转写失败，请重新说一遍（预览已保留，未提交），或点「跳过本题」继续"
+          : "转写失败，请重新说一遍，或点「跳过本题」继续",
+        "error"
+      );
       armRecordSkip();
       if (S.awaiting && !S.ended) startListening(true);
       $("btn-finish").disabled = false;
@@ -6065,6 +6152,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       screen("call");
       updateCallChrome();
       if (S.asr.warming) setAsrStatus("本地语音模型加载中…", "warming");
+      await refreshLocalToken();
       connectWS(collectConfig());
       updateReady();
     } catch (e) {
