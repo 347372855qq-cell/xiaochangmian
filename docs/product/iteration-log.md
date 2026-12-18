@@ -2964,3 +2964,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 新增 NEON_BRIEF.md、docs/engineering/ai-collaboration.md；创建 mirror-interview-neon / neon/overall-review。
 - 边界：Neon 不碰 main、用户数据、Key、封存数据、签名/发布；不弱化测试；Lead 审核整合。
 - 当前仍等 A/B/C 决策；不影响冻结状态。
+
+## 2026-12-18 Neon 首轮审查/Lead 独立复核
+
+- Neon 在 neon/overall-review 提交 8 个 commit（SSL 缓存/部分评分、fact-section、语音手动开始、版本单一来源、WS 守卫、SQLite、UI 缺陷、回归测试）。
+- Lead 独立复核：check_quick 156/156、test_ui_history_report 124/124、regression 33/33 全绿；未合并 main。
+- 预览：8766 独立端口 + %TEMP% 数据副本；原安装 8765/D:\小场面 未动；预览尚无新会话。
+- 待用户体验 8766 后，再按 commit 审阅并整合；PRD-031/032 仍未批准。
