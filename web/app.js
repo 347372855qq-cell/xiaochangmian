@@ -4653,16 +4653,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         lines.push("");
       });
     }
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (fact && fact.status && fact.status !== "unknown") {
-      lines.push("", "## 事实一致性");
-      lines.push(`- ${factStatusLabel(fact.status)}`);
-      (fact.contradictions || []).forEach((c) => {
-        const first = c.first || {};
-        const later = c.later || {};
-        lines.push(`- ${c.topic || "说法"}：Q${first.question != null ? first.question : "?"} 说 ${first.text || "—"}，Q${later.question != null ? later.question : "?"} 说 ${later.text || "—"}`);
-      });
-    }
     if ((report.events || []).length) {
       lines.push("", "## 事件");
       report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? "：" + evDetail(e.kind, e.detail) : ""}`));
@@ -4854,26 +4844,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     </div>`;
   }
 
-  function factStatusLabel(status) {
-    if (status === "ok") return "一致";
-    if (status === "major") return "与前面矛盾";
-    if (status === "minor") return "有小出入";
-    return "";
-  }
-
-  function factSectionHtml(report) {
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (!fact || !fact.status || fact.status === "unknown") return "";
-    const label = factStatusLabel(fact.status);
-    const rows = (fact.contradictions || []).filter((c) => c && typeof c === "object").map((c) => {
-      const first = c.first && typeof c.first === "object" ? c.first : {};
-      const later = c.later && typeof c.later === "object" ? c.later : {};
-      return `<p class="fact-row">${escapeHtml(c.topic || "说法")}：Q${first.question != null ? escapeHtml(first.question) : "?"} 说 ${escapeHtml(first.text || "—")}，Q${later.question != null ? escapeHtml(later.question) : "?"} 说 ${escapeHtml(later.text || "—")}</p>`;
-    }).join("");
-    return `<div class="sheet-section fact-section yf-evidence yf-fact"><h4>事实一致性</h4>
-      <div class="fact-head"><span class="diag-badge yf-badge" data-kind="fact" data-value="${escapeHtml(fact.status)}"><b>事实</b>${escapeHtml(label)}</span></div>${rows}</div>`;
-  }
-
   function expressionSectionHtml(report) {
     if (!report.expression) return "";
     const text = exprText(report.expression);
@@ -4890,14 +4860,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const expression = expressionSectionHtml(report);
     if (expression) out.push(expression);
     return out.join("");
-  }
-
-  function factBadgeForQuestion(question, report) {
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (!fact || !Array.isArray(fact.contradictions) || !fact.contradictions.length) return null;
-    const involved = fact.contradictions.some((c) => c && ((c.first && c.first.question === question.index) || (c.later && c.later.question === question.index)));
-    if (!involved) return null;
-    return { kind: "fact", label: "事实", value: factStatusLabel("major") || "与前面矛盾", raw: "contradiction" };
   }
 
   function diagBadges(question, report) {
@@ -4918,8 +4880,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const suffix = duration.timed_out ? " · 超时" : duration.over_budget ? " · 超预算" : "";
       out.push({ kind: "duration", label: "时长", value: `${Math.round(seconds)} 秒${suffix}`, raw: over ? "over" : "ok" });
     }
-    const fact = factBadgeForQuestion(question, report);
-    if (fact) out.push(fact);
     const correction = ev.correction && typeof ev.correction === "object" ? ev.correction : null;
     if (correction && correction.verdict && correction.verdict !== "not_applicable") {
       out.push({ kind: "correction", label: "前提", value: BADGE_LABELS.correction[correction.verdict] || String(correction.verdict), raw: correction.verdict });
@@ -5100,7 +5060,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
     const blockRows = blockRowsHtml(report);
     const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
-    const evidence = `${factSectionHtml(report)}${evidenceSectionsHtml(report)}`;
+    const evidence = evidenceSectionsHtml(report);
     body.innerHTML = `
       <div class="report-sheet report-v2 yf-report">
         ${sheetTopHtml(date)}
