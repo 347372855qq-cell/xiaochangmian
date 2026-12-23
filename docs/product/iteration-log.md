@@ -3056,3 +3056,10 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 合并后门禁：check_quick 156/156、事实 124/124、regression 34/34、版本同步 9/9。
 - 版本 0.1.3：已部署 D:\小场面（health=True、verify_install 通过）；便携 ZIP + 安装器已构建；SHA 写入 latest.json/校验文件。
 - 未完成：GitHub Release 资产上传/推送、check_all 合并后全量、安装器干净安装/签名、PRD-032/033、外部内测。
+
+## 2026-12-23 瘦身构建
+
+- 根因：打包带入本地 Whisper 周边依赖（llvmlite/pyarrow/scipy/pandas 等），并非基础服务所需。
+- spec 排除 scipy/pandas/pyarrow/numba/llvmlite/hf_xet/soundfile/tokenizers/huggingface_hub；解压 475→160MB，便携 ZIP 191.8→69.5MB。
+- 验证：D:\小场面 0.1.3 部署 health=True，verify_install 通过；源 tests 仅跑过既有门禁，待跑 check_all 后发版。
+- 发现：工作区路径下启动的瘦身 exe 写 %LOCALAPPDATA% 被本机安全策略拒绝；复制到 D:\ 后正常，属环境限制。

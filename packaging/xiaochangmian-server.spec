@@ -31,7 +31,11 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["faster_whisper", "ctranslate2", "onnxruntime", "torch"],
+    excludes=[
+        "faster_whisper", "ctranslate2", "onnxruntime", "torch",
+        "scipy", "pandas", "pyarrow", "numba", "llvmlite",
+        "hf_xet", "soundfile", "tokenizers", "huggingface_hub",
+    ],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
