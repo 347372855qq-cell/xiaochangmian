@@ -1084,3 +1084,6 @@ body.post-first-run-reveal #cal-entry,body.post-first-run-reveal #yf-settings{an
 .review-history-attempt{display:flex;flex-direction:column;gap:10px;padding:0 0 14px;margin:0 0 4px;border-bottom:1px solid var(--yf-line)}
 .review-empty-hint{color:var(--yf-accent-ink);font-size:12px;margin:8px 0 0}
 .review-cost{font-family:var(--yf-sans);font-size:10px;letter-spacing:.02em;color:var(--yf-muted-2);opacity:.72;margin:8px 0 0}
+
+.mic-help{margin-top:8px;padding:10px 12px;border:1px solid var(--yf-line);border-radius:8px;background:#fff;font-size:12px;line-height:1.7;color:var(--yf-muted)}
+.mic-help b{display:block;color:var(--yf-ink);margin-bottom:4px}.mic-help p{margin:2px 0}

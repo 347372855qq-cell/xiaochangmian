@@ -2544,6 +2544,8 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
         updateMicHint();
       });
       $("btn-mic-test").addEventListener("click", () => { testMic().catch(() => {}); });
+  const micHelpBtn = $("btn-mic-help");
+  if (micHelpBtn) micHelpBtn.onclick = () => { const el = $("mic-help"); if (el) el.hidden = !el.hidden; };
       refreshMicDevices(true).catch(() => {});
     }
     $("f-endsilence").addEventListener("input", () => {
