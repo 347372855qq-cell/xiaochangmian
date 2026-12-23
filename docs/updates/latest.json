@@ -1,14 +1,14 @@
 {
-  "version": "0.1.2",
+  "version": "0.1.3",
   "min_version": "0.1.0",
-  "published_at": "2026-12-09",
-  "notes": "小范围内测：错题恢复与历史、评分整体锚点、语音兜底保护、启动备份、诊断包。",
+  "published_at": "2026-12-23",
+  "notes": "0.1.3 内测候选：Neon 两轮修复（第一题提交/token 端口隔离、AudioWorklet、预览保留）、删除事实一致性、交互与布局修复、评分 SSL 缓存。",
   "downloads": {
-    "github": "https://github.com/347372855qq-cell/xiaochangmian/releases/download/v0.1.2/XiaoChangMian-Setup-0.1.2.exe",
-    "portable": "https://github.com/347372855qq-cell/xiaochangmian/releases/download/v0.1.2/XiaoChangMian-Portable-0.1.2.zip",
+    "github": "https://github.com/347372855qq-cell/xiaochangmian/releases/download/v0.1.3/XiaoChangMian-Setup-0.1.3.exe",
+    "portable": "https://github.com/347372855qq-cell/xiaochangmian/releases/download/v0.1.3/XiaoChangMian-Portable-0.1.3.zip",
     "mirror": ""
   },
-  "sha256": "d699231295603cd72ec91f0a0da016ab766a6aaccc441647a84d399bb447237c",
-  "portable_sha256": "f947be988ddfe70d2ddfd32372355447ee9612a101205958e0b02c3bd952cb09",
+  "sha256": "PENDING",
+  "portable_sha256": "PENDING",
   "mandatory": false
 }

@@ -3,7 +3,7 @@
 ; Requires dist\小场面-server from PyInstaller.
 
 #define MyAppName "小场面"
-#define MyAppVersion "0.1.2"
+#define MyAppVersion "0.1.3"
 #define MyAppPublisher "小场面"
 #define MyAppExeName "xiaochangmian-launcher.exe"
 
