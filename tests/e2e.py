@@ -77,7 +77,7 @@ async def run_ws_session(server: Server) -> dict:
                 if msg.get("awaiting") == "closing":
                     await ws.send(json.dumps({"type": "user_utterance", "text": "我暂时没有问题了，谢谢。"}, ensure_ascii=False))
                 elif answers < len(SHORT_ANSWERS):
-                    await asyncio.sleep(0.12)
+                    await asyncio.sleep(0.4)
                     await ws.send(json.dumps({"type": "user_utterance", "text": SHORT_ANSWERS[answers]}, ensure_ascii=False))
                     answers += 1
                 else:

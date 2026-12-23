@@ -76,6 +76,37 @@ def main() -> int:
     check("refine/ws-roundtrip", 'refined_answer' in app and 'mtype == "refined_answer"' in server and "engine.on_refined_answer" in server)
     check("asr/deepseek-endpoint", "/api/asr/deepseek" in server)
     check("server/record-mode-set", '"record"' in app and "S.asr.transport = S.recordMode" in app)
+    share_js = (ROOT / "web" / "share.js").read_text("utf-8")
+    # User decision 2026-12-18: fact consistency removed from user-visible UI.
+    check(
+        "report/fact-section-removed",
+        "factSectionHtml" not in app
+        and "factBadgeForQuestion" not in app
+        and "## 事实一致性" not in app
+        and "factLines" not in share_js
+        and "factBadge" not in share_js,
+    )
+    check("auth/token-cookie-port-scoped", "_token_cookie_name" in server and "refreshLocalToken" in app)
+    check("voice/worklet-per-context", "workletModules" in app and "workletModulePromise" not in app)
+    check("record/preview-preserved", "markPartialUnsubmitted" in app)
+    check("review/restore-no-delete-modal", 'showReviewDeleteFeedback("已放回未复习")' not in app)
+    check(
+        "ws/local-guard",
+        "local_guard.allowed_ws_headers" in server and "local_guard.allowed_ws_headers" in (ROOT / "app" / "asr.py").read_text("utf-8"),
+    )
+    version_text = (ROOT / "VERSION").read_text("utf-8").strip()
+    m_js = re.search(r'const\s+APP_VERSION\s*=\s*"([^"]+)"', app)
+    m_iss = re.search(r'#define\s+MyAppVersion\s+"([^"]+)"', (ROOT / "packaging" / "xiaochangmian.iss").read_text("utf-8"))
+    import json as _json
+    manifest_ver = _json.loads((ROOT / "docs" / "updates" / "latest.json").read_text("utf-8")).get("version")
+    check(
+        "version/sync",
+        bool(version_text)
+        and (m_js.group(1) if m_js else None) == version_text
+        and (m_iss.group(1) if m_iss else None) == version_text
+        and manifest_ver == version_text,
+        f"VERSION={version_text} js={m_js.group(1) if m_js else None} iss={m_iss.group(1) if m_iss else None} manifest={manifest_ver}",
+    )
 
     failed = [r for r in RESULTS if not r[1]]
     print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} checks passed")

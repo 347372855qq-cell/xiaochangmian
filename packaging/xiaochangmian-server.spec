@@ -11,7 +11,7 @@ from PyInstaller.utils.hooks import collect_submodules
 ROOT = Path(SPECPATH).parent
 WEB = ROOT / "web"
 
-datas = [(str(WEB), "web")]
+datas = [(str(WEB), "web"), (str(ROOT / "VERSION"), ".")]
 hiddenimports = (
     ["app.server"]
     + collect_submodules("uvicorn")

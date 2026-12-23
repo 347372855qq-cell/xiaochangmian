@@ -478,6 +478,7 @@ REPORT_STATE_JS = """(() => {
     betterText: text('#report-body .better-answer'),
     missingPoints: all('#report-body .missing-points').length,
     nextAction: text('#report-body .next-action'),
+    factSectionCount: all('#report-body .fact-section').length,
     factContradictions: all('#report-body .fact-row').length,
     dimNames: all('#report-body .report-legacy .dim-row .nm').map(e => e.textContent),
     copy: !!document.getElementById('btn-copy-report'),
@@ -514,6 +515,7 @@ SHARE_STATE_JS = """(() => {
     legacyStamp: text('.legacy-stamp'),
     legacyNote: !!q('.legacy-note'),
     legacyDims: all('.dim-name').map(e => e.textContent),
+    factBlockCount: all('.fact-block').length,
     factRows: all('.fact-row').length,
     progressDisplay: getComputedStyle(document.getElementById('reading-progress')).display,
     cardOpacity: q('.qa-card') ? getComputedStyle(q('.qa-card')).opacity : '',
@@ -672,13 +674,19 @@ async def main() -> int:
         check("report/block-names", [b["name"] for b in report.get("blocks") or []] == ["答对没", "说清没", "说住没"], str([b["name"] for b in report.get("blocks") or []]))
         check("report/block-scores", [b["score"] for b in report.get("blocks") or []] == ["65", "80", "70"], str([b["score"] for b in report.get("blocks") or []]))
         check("report/questions", report.get("cards") == 3, str(report.get("cards")))
-        for kind in ("relevance", "duration", "first", "fact", "correction", "retry"):
+        # User decision 2026-12-18: fact consistency removed from user-visible UI.
+        for kind in ("relevance", "duration", "first", "correction", "retry"):
             check(f"report/badge-{kind}", kind in (report.get("badgeKinds") or []), str(report.get("badgeKinds")))
+        check("report/no-fact-badge", "fact" not in (report.get("badgeKinds") or []), str(report.get("badgeKinds")))
         check("report/attempts", report.get("attemptKinds") == ["first", "retry", "first", "first"], str(report.get("attemptKinds")))
         check("report/better-answer", report.get("betterAnswers") == 3 and "更好的回答" in (report.get("betterText") or ""), f'count={report.get("betterAnswers")}')
         check("report/missing-points", report.get("missingPoints", 0) >= 1, str(report.get("missingPoints")))
         check("report/next-action", "下一场只练一件事" in (report.get("nextAction") or "") and "先回答问题" in (report.get("nextAction") or ""), report.get("nextAction"))
-        check("report/fact-section", report.get("factContradictions", 0) >= 1, str(report.get("factContradictions")))
+        check(
+            "report/fact-section-removed",
+            report.get("factSectionCount", 0) == 0 and report.get("factContradictions", 0) == 0,
+            f"sections={report.get('factSectionCount')} rows={report.get('factContradictions')}",
+        )
         check("report/actions", report.get("copy") and report.get("share") and report.get("shareLabel") == "分享版", f'copy={report.get("copy")} share={report.get("share")}')
         check("report/no-js-errors", not report.get("errs"), repr(report.get("errs")))
 
@@ -726,12 +734,18 @@ async def main() -> int:
         check("share/reference-line", "训练线 74" in (share.get("refLine") or ""), share.get("refLine"))
         check("share/blocks", share.get("blocks") == ["got_it", "said_it_clearly", "held_up"] and share.get("blockNames") == ["答对没", "说清没", "说住没"], str(share.get("blockNames")))
         check("share/cards", share.get("cards") == 3, str(share.get("cards")))
-        for kind in ("relevance", "duration", "first", "fact", "correction", "retry"):
+        # User decision 2026-12-18: fact consistency removed from user-visible UI.
+        for kind in ("relevance", "duration", "first", "correction", "retry"):
             check(f"share/badge-{kind}", kind in (share.get("badgeKinds") or []), str(share.get("badgeKinds")))
+        check("share/no-fact-badge", "fact" not in (share.get("badgeKinds") or []), str(share.get("badgeKinds")))
         check("share/attempts", share.get("attemptKinds") == ["first", "retry", "first", "first"], str(share.get("attemptKinds")))
         check("share/better-answer", share.get("betterAnswers") == 3 and "更好的回答" in (share.get("betterText") or ""), str(share.get("betterAnswers")))
         check("share/next-card", "下一场只练一件事" in (share.get("next") or ""), share.get("next"))
-        check("share/fact-rows", share.get("factRows", 0) >= 1, str(share.get("factRows")))
+        check(
+            "share/fact-section-removed",
+            share.get("factBlockCount", 0) == 0 and share.get("factRows", 0) == 0,
+            f"blocks={share.get('factBlockCount')} rows={share.get('factRows')}",
+        )
         check("share/no-js-errors", not share.get("errs"), repr(share.get("errs")))
 
         # 10. print media

@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+
+from .llm import shared_ssl_context
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -259,7 +261,7 @@ async def _synth_deepseek(text: str, voice_id: str, dest: Path) -> None:
     if not key:
         raise TTSError("deepseek_key_missing", "未配置 DeepSeek Key，不能使用 DeepSeek 音色", retryable=False)
     payload = {"text": text, "voice_id": voice_id, "format": DEEPSEEK_TTS_FORMAT}
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with httpx.AsyncClient(timeout=60, verify=shared_ssl_context()) as client:
         resp = await client.post(
             DEEPSEEK_TTS_URL,
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},

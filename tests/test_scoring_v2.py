@@ -861,6 +861,58 @@ async def test_llm_timeout() -> None:
     check("llm-timeout/complete", report["score"] is not None and bool(report["per_question"]))
 
 
+async def test_llm_partial_timeout_preserves_completed() -> None:
+    section("llm: partial timeout keeps completed answers")
+
+    class PartialSlowLLM:
+        enabled = True
+
+        async def chat_json(self, system: str, user: str, temperature: float = 0.4, max_tokens: int = 900):
+            if "复盘" in system:
+                return VALID_SESSION_PAYLOAD
+            if GOOD_ANSWERS[2].question in user:
+                await asyncio.sleep(2.0)
+                return VALID_ANSWER_PAYLOAD
+            await asyncio.sleep(0.02)
+            return VALID_ANSWER_PAYLOAD
+
+    started = time.monotonic()
+    report = await s.evaluate_session(session(GOOD_ANSWERS), PartialSlowLLM(), timeout_s=0.4)
+    elapsed = time.monotonic() - started
+    check("llm-partial/bounded", elapsed < 1.5, f"{elapsed:.2f}s")
+    check("llm-partial/source-llm", report["source"] == "llm", report["source"])
+    check("llm-partial/mixed", report["source_detail"]["per_question"] == "mixed", str(report["source_detail"]))
+    check(
+        "llm-partial/q1-q2-kept",
+        report["per_question"][0]["evaluation"]["relevance"]["source"] == "llm"
+        and report["per_question"][1]["evaluation"]["relevance"]["source"] == "llm",
+    )
+
+
+def test_deepseek_wav_passthrough() -> None:
+    section("asr: 16k mono PCM WAV passthrough")
+    import io
+    import wave
+    from app import deepseek_asr
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x00\x00" * 1600)
+    check("deepseek-wav/valid-16k", deepseek_asr._is_16k_mono_pcm_wav(buf.getvalue()) is True)
+
+    buf8 = io.BytesIO()
+    with wave.open(buf8, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(8000)
+        wf.writeframes(b"\x00\x00" * 800)
+    check("deepseek-wav/reject-8k", deepseek_asr._is_16k_mono_pcm_wav(buf8.getvalue()) is False)
+    check("deepseek-wav/reject-garbage", deepseek_asr._is_16k_mono_pcm_wav(b"not-a-wav") is False)
+
+
 async def test_llm_disabled() -> None:
     section("llm: rules-only path")
     report = await s.evaluate_session(session(GOOD_ANSWERS), None)
@@ -1074,6 +1126,7 @@ async def async_main() -> None:
     await test_llm_valid()
     await test_llm_garbage()
     await test_llm_timeout()
+    await test_llm_partial_timeout_preserves_completed()
     await test_llm_disabled()
     await test_engine()
 
@@ -1103,6 +1156,7 @@ def main() -> int:
     test_trend()
     test_db()
     test_adapter()
+    test_deepseek_wav_passthrough()
     asyncio.run(async_main())
 
     passed = sum(1 for _, ok, _ in RESULTS if ok)

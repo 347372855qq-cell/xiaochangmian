@@ -34,7 +34,8 @@ from . import asr, db, tts, share_image, deepseek_asr, scoring, opening
 from . import dpapi
 from . import local_guard
 from .engine import Engine, FIXED_OPENING, GREETING, clear_plan_cache, prewarm_plan
-from .llm import LLM, LLMError
+from .llm import LLM, LLMError, shared_ssl_context
+from .version import APP_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 # PyInstaller puts bundled web assets in _MEIPASS while data stays in the
@@ -103,35 +104,47 @@ PROFILE_PATH = DATA_DIR / "profile.json"
 # as an HttpOnly SameSite cookie; foreign pages cannot read or replay it.
 APP_TOKEN = secrets.token_urlsafe(32)
 TOKEN_COOKIE = "xcm_local_token"
+TOKEN_COOKIE_MAX_AGE = 7 * 86400
+
+
+def _token_cookie_name(request: Request) -> str:
+    port = request.url.port
+    return f"{TOKEN_COOKIE}_{port}" if port else TOKEN_COOKIE
+
 
 try:
     local_guard.backup_before_startup(DATA_DIR, db.DB_PATH)
 except Exception as exc:  # noqa: BLE001 - backup must never block startup
     logger.warning("backup: startup snapshot skipped: %s", type(exc).__name__)
 
-app = FastAPI(title="有谱 YOUPU", version="0.1.1")
+app = FastAPI(title="小场面", version=APP_VERSION)
 
 
 @app.middleware("http")
 async def _local_api_guard(request: Request, call_next):
     host = request.headers.get("host")
     origin = request.headers.get("origin")
+    path = request.url.path
     if not local_guard.allowed_host(host):
+        logger.warning("local_guard: rejected %s %s (invalid host)", request.method, path)
         return JSONResponse({"ok": False, "message": "invalid host"}, status_code=403)
     if not local_guard.allowed_origin(origin):
+        logger.warning("local_guard: rejected %s %s (origin not allowed)", request.method, path)
         return JSONResponse({"ok": False, "message": "origin not allowed"}, status_code=403)
-    path = request.url.path
+    cookie_name = _token_cookie_name(request)
     # Browser same-origin POSTs carry Origin. Require the per-process cookie
     # for them; direct local tooling without Origin remains usable for tests.
     if origin and path.startswith("/api/") and path not in ("/api/health", "/api/bootstrap"):
-        if request.cookies.get(TOKEN_COOKIE) != APP_TOKEN:
+        token = request.cookies.get(cookie_name) or request.cookies.get(TOKEN_COOKIE)
+        if token != APP_TOKEN:
+            logger.warning("local_guard: rejected %s %s (local token missing; cookie=%s)", request.method, path, cookie_name)
             return JSONResponse({"ok": False, "message": "local token missing"}, status_code=403)
     response = await call_next(request)
-    if path in ("/", "/index.html", "/api/bootstrap") or path.endswith(".html"):
+    if path in ("/", "/index.html", "/api/bootstrap", "/api/health") or path.endswith(".html"):
         response.set_cookie(
-            TOKEN_COOKIE,
+            cookie_name,
             APP_TOKEN,
-            max_age=8 * 3600,
+            max_age=TOKEN_COOKIE_MAX_AGE,
             httponly=True,
             samesite="strict",
             path="/",
@@ -536,6 +549,7 @@ async def health() -> dict[str, Any]:
     s = load_settings()
     return {
         "ok": True,
+        "version": APP_VERSION,
         "llm_configured": bool(s["llm"].get("api_key")),
         "provider": s["llm"].get("provider"),
         "voice": s["tts"].get("voice"),
@@ -647,6 +661,7 @@ async def bootstrap() -> dict[str, Any]:
     unreachable" instead of silently rendering an empty form.
     """
     return {
+        "version": APP_VERSION,
         "settings": public_settings(),
         "profile": load_profile(),
         "bank_size": db.bank_count(),
@@ -943,7 +958,7 @@ async def _relay_feedback(payload: dict[str, Any]) -> tuple[bool, str]:
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=15.0, verify=shared_ssl_context()) as client:
             resp = await client.post(
                 WEB3FORMS_URL,
                 json=body,
@@ -1043,11 +1058,14 @@ async def post_feedback_entry(payload: dict[str, Any]) -> dict[str, Any]:
     text = str(payload.get("text") or "").strip()
     if not text or len(text) > 1000:
         return JSONResponse({"ok": False, "message": "反馈内容需要 1–1000 字"}, status_code=400)
+    ver = str(payload.get("app_version") or "").strip()[:40]
+    if not ver or ver == "local":
+        ver = APP_VERSION
     entry_id = db.add_feedback_entry(
         kind,
         text,
         str(payload.get("page") or "")[:200],
-        str(payload.get("app_version") or "")[:40],
+        ver,
     )
     # Web3Forms only allows browser-origin submissions for this free form.
     # Keep the durable local entry; the feed page performs the direct send.
@@ -1279,6 +1297,10 @@ async def get_report(sid: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 @app.websocket("/ws/interview")
 async def interview_ws(websocket: WebSocket) -> None:
+    client_host = websocket.client.host if websocket.client else None
+    if not local_guard.allowed_ws_headers(websocket.headers.get("host"), websocket.headers.get("origin"), client_host):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     engine: Engine | None = None
     last_filler: str | None = None

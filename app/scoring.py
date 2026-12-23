@@ -43,11 +43,14 @@ scored as their own entries with ``layer``/``parent_index``.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import statistics
 import time
 from dataclasses import dataclass, field
 from typing import Any
+
+logger = logging.getLogger("youpu")
 
 # ---------------------------------------------------------------------------
 # PROVISIONAL constants — every tunable number lives here once.
@@ -154,8 +157,8 @@ FOLLOWUP_REPEAT_OVERLAP = 0.75
 #: LLM guard rails (plan §8): cap, skip trivial answers, per-call + total budget.
 LLM_MAX_ANSWERS = 12
 LLM_TRIVIAL_CHARS = 8
-LLM_CALL_TIMEOUT_S = 8.0
-LLM_TOTAL_BUDGET_S = 15.0
+LLM_CALL_TIMEOUT_S = 15.0
+LLM_TOTAL_BUDGET_S = 35.0
 LLM_MAX_TOKENS = 700
 
 DISCLAIMER = "本报告仅作参考，不构成任何录用判断。"
@@ -2901,7 +2904,8 @@ async def evaluate_session(
     """Produce a schema-v2 report.  Never raises (plan §8)."""
     try:
         return await _evaluate_session(ctx, llm, prior_scores=prior_scores, timeout_s=timeout_s, rules_only=rules_only)
-    except Exception:  # noqa: BLE001 - a broken report must never break the WS reply
+    except Exception as exc:  # noqa: BLE001 - a broken report must never break the WS reply
+        logger.warning("scoring: evaluate_session fell back to rules (%s)", type(exc).__name__)
         try:
             return evaluate_session_rules(ctx, prior_scores)
         except Exception:  # noqa: BLE001
@@ -2953,7 +2957,7 @@ async def _evaluate_session(
                 meta["fallback_fields"].append(f"Q{entry.index}:capped")
                 continue
             targets.append(item)
-        call_timeout = max(1.0, min(LLM_CALL_TIMEOUT_S, timeout_s))
+        call_timeout = max(0.05, min(LLM_CALL_TIMEOUT_S, timeout_s))
         results = await _gather_answer_calls(targets, llm, call_timeout, timeout_s)
         meta["llm_calls"] = len(targets)
         used = 0
@@ -2964,6 +2968,7 @@ async def _evaluate_session(
                 continue
             payload = validate_answer_payload(result)
             if not payload:
+                logger.warning("scoring: empty validated payload for Q%s", item.index)
                 meta["llm_failures"] += 1
                 meta["fallback_fields"].append(f"Q{item.index}:rules")
                 continue
@@ -2998,27 +3003,41 @@ async def _evaluate_session(
                     meta["session_pass"] = "llm"
                     meta["session_contributed"] = True
                 else:
+                    logger.warning("scoring: session_pass returned empty validated payload")
                     meta["session_pass"] = "rules"
                     meta["llm_failures"] += 1
                     meta["fallback_fields"].append("session:rules")
-            except Exception:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("scoring: session_pass failed: %s", type(exc).__name__)
                 meta["session_pass"] = "rules"
                 meta["llm_failures"] += 1
                 meta["fallback_fields"].append("session:rules")
         else:
+            logger.warning("scoring: session_pass skipped (remaining=%.2fs)", remaining)
             meta["session_pass"] = "rules"
             meta["fallback_fields"].append("session:budget")
     else:
         meta["per_question"] = "rules"
         meta["session_pass"] = "rules"
 
-    return _build_report(
+    report = _build_report(
         ctx,
         llm_answers=llm_answers,
         session_payload=session_payload,
         meta=meta,
         prior_scores=prior_scores,
     )
+    logger.info(
+        "scoring: session=%s source=%s per_q=%s session_pass=%s calls=%s failures=%s fallback=%s",
+        ctx.session_id,
+        report.get("source"),
+        meta.get("per_question"),
+        meta.get("session_pass"),
+        meta.get("llm_calls"),
+        meta.get("llm_failures"),
+        meta.get("fallback_fields"),
+    )
+    return report
 
 
 def _preview_blocks(entries: list[_Entry], llm_answers: dict[int, dict]) -> list[dict]:
@@ -3055,30 +3074,46 @@ def _preview_blocks(entries: list[_Entry], llm_answers: dict[int, dict]) -> list
 async def _gather_answer_calls(
     items: list[AnswerInput], llm: Any, call_timeout: float, total_timeout: float
 ) -> list[Any]:
-    tasks = [asyncio.create_task(_call_answer(item, llm, call_timeout)) for item in items]
+    tasks = [asyncio.create_task(_call_answer(item, llm, call_timeout, total_timeout)) for item in items]
     if not tasks:
         return []
-    try:
-        return list(await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), timeout=total_timeout))
-    except asyncio.TimeoutError:
-        for task in tasks:
-            task.cancel()
-        return [None for _ in tasks]
+    done, pending = await asyncio.wait(tasks, timeout=total_timeout)
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+    results: list[Any] = []
+    for task in tasks:
+        if task in done and not task.cancelled():
+            try:
+                results.append(task.result())
+            except Exception:  # noqa: BLE001
+                results.append(None)
+        else:
+            results.append(None)
+    return results
 
 
-async def _call_answer(item: AnswerInput, llm: Any, timeout_s: float) -> Any:
+async def _call_answer(item: AnswerInput, llm: Any, timeout_s: float, total_timeout: float | None = None) -> Any:
     last: Any = None
+    deadline = time.monotonic() + (total_timeout if total_timeout is not None else timeout_s * 3)
     for attempt in range(3):
+        rem = deadline - time.monotonic()
+        if rem <= 0.05:
+            break
         try:
             last = await asyncio.wait_for(
                 llm.chat_json(ANSWER_SYSTEM, _answer_user_prompt(item), temperature=0.2, max_tokens=LLM_MAX_TOKENS),
-                timeout=timeout_s,
+                timeout=min(timeout_s, rem),
             )
             if last:
                 return last
-        except Exception:  # noqa: BLE001
-            pass
-        await asyncio.sleep(min(3.0, 1.0 * (attempt + 1)))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("scoring: answer Q%s attempt %s failed: %s", item.index, attempt + 1, type(exc).__name__)
+        if attempt + 1 < 3:
+            delay = min(3.0, 1.0 * (attempt + 1), max(0.0, deadline - time.monotonic() - 0.05))
+            if delay > 0:
+                await asyncio.sleep(delay)
     return last
 
 

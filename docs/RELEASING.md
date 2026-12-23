@@ -23,9 +23,11 @@ const UPDATE_MANIFEST_URL = "https://YOUR_GITHUB_USERNAME.github.io/xiaochangmia
 
 ## 2. 每次发版
 
-1. 修改版本号：
+1. 修改版本号并校验一致性：
+   - 根目录 `VERSION`（后端与打包唯一版本源）
    - `web/app.js` 的 `APP_VERSION`
    - `packaging/xiaochangmian.iss` 的 `MyAppVersion`
+   - 运行 `python tools/check_version_sync.py` 确认与 `docs/updates/latest.json` 一致
 2. 构建安装包。
 3. 计算 SHA256：
 

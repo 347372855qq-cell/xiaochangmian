@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).**
+**Planned free code signing via [SignPath.io](https://about.signpath.io) / [SignPath Foundation](https://signpath.org) (application declined on 2026-12-07 due to insufficient community signals; current 0.1.2 pre-release binaries are unsigned).**
 
 This policy applies only to binaries built from the source code in this repository by the project's release workflow.
 

@@ -281,12 +281,29 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     el._t = setTimeout(() => el.classList.remove("on"), ms);
   }
 
-  function clientLog(message, context = "") {
-    fetch("/api/client-log", {
+  async function refreshLocalToken() {
+    try {
+      await fetch("/api/health", { cache: "no-store", credentials: "same-origin" });
+    } catch (e) { /* noop */ }
+  }
+
+  async function clientLog(message, context = "") {
+    const body = JSON.stringify({
+      message: String(message).slice(0, 2000),
+      context: String(context).slice(0, 2000),
+    });
+    const post = () => fetch("/api/client-log", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: String(message).slice(0, 2000), context: String(context).slice(0, 2000) }),
-    }).catch(() => {});
+      body,
+    });
+    try {
+      let resp = await post();
+      if (resp && resp.status === 403) {
+        await refreshLocalToken();
+        resp = await post();
+      }
+    } catch (e) { /* noop */ }
   }
 
   function showError(msg, context = "") {
@@ -406,9 +423,9 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
           interim += text;
         }
       }
-      if (finalText && !S.previewOnly) {
+      if (finalText) {
         S.asr.speech.finalText += finalText;
-        restoreFinishButton();
+        if (!S.previewOnly) restoreFinishButton();
       }
       S.asr.speech.interimText = interim;
       const shown = (S.asr.speech.finalText + S.asr.speech.interimText).trim();
@@ -469,7 +486,7 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       rec.start();
       S.asr.speech.active = true;
       S.asr.online = true;
-      S.asr.transport = "online";
+      if (!S.recordMode) S.asr.transport = "online";
       S.asr.ready = true;
       return true;
     } catch (e) {
@@ -968,19 +985,32 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
 
   // Raw body, not multipart: app/asr.py reads request.body() and rejects
   // multipart bodies as unsupported_media_type.
+  async function deepseekTranscribeOnce(blob, signal) {
+    return fetch("/api/asr/deepseek", {
+      method: "POST",
+      headers: { "Content-Type": baseMime(blob.type || S.asr.recMime) },
+      body: blob,
+      signal,
+    });
+  }
+
   async function deepseekTranscribe(blob) {
     if (!blob || !blob.size) throw { code: "audio_empty", message: "没有听到声音" };
     const controller = new AbortController();
     const timer = setTimeout(() => { try { controller.abort(); } catch (e) { /* noop */ } }, 45000);
     try {
-      const resp = await fetch("/api/asr/deepseek", {
-        method: "POST",
-        headers: { "Content-Type": baseMime(blob.type || S.asr.recMime) },
-        body: blob,
-        signal: controller.signal,
-      });
+      let resp = await deepseekTranscribeOnce(blob, controller.signal);
+      if (resp.status === 403) {
+        await refreshLocalToken();
+        resp = await deepseekTranscribeOnce(blob, controller.signal);
+      }
       const data = await resp.json().catch(() => null);
-      if (!resp.ok || !data || !data.ok) throw new Error((data && data.message) || "DeepSeek 转录失败");
+      if (!resp.ok || !data || !data.ok) {
+        const err = new Error((data && data.message) || "DeepSeek 转录失败");
+        err.status = resp.status;
+        err.code = (data && data.code) || (resp.status === 403 ? "local_token_missing" : "asr_http_error");
+        throw err;
+      }
       return String(data.text || "").trim();
     } finally {
       clearTimeout(timer);
@@ -1071,11 +1101,35 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       $("captions").appendChild(el);
       S.asr.partialEl = el;
     }
+    el.classList.remove("cap-unsubmitted");
+    delete el.dataset.unsubmitted;
+    const oldTag = el.querySelector(".cap-unsubmitted-tag");
+    if (oldTag) oldTag.remove();
     const stableEl = el.querySelector(".cap-stable");
     const tentativeEl = el.querySelector(".cap-tentative");
     const k = Math.max(0, Math.min(text.length, stableChars || 0));
     if (stableEl) stableEl.textContent = text.slice(0, k);
     if (tentativeEl) tentativeEl.textContent = text.slice(k);
+  }
+
+  function markPartialUnsubmitted(text, label = "预览 · 未提交") {
+    const trimmed = String(text || S.asr.partialText || "").trim();
+    if (!trimmed) return;
+    let el = S.asr.partialEl;
+    if (!el || !el.isConnected) {
+      renderPartial(trimmed, trimmed.length);
+      el = S.asr.partialEl;
+    }
+    if (!el) return;
+    el.classList.add("cap-unsubmitted");
+    el.dataset.unsubmitted = "1";
+    let tag = el.querySelector(".cap-unsubmitted-tag");
+    if (!tag) {
+      tag = document.createElement("span");
+      tag.className = "cap-unsubmitted-tag";
+      el.appendChild(tag);
+    }
+    tag.textContent = label;
   }
 
   function clearPartial() {
@@ -2075,17 +2129,17 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     if (!UPDATE_MANIFEST_URL || /YOUR_GITHUB|YOUR_REPO/.test(UPDATE_MANIFEST_URL)) return;
     const today = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem(UPDATE_CHECK_KEY) === today) return;
-    localStorage.setItem(UPDATE_CHECK_KEY, today);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
       const resp = await fetch(UPDATE_MANIFEST_URL, { cache: "no-store", signal: ctrl.signal });
       if (!resp.ok) return;
+      localStorage.setItem(UPDATE_CHECK_KEY, today);
       const data = await resp.json();
       const latest = String(data.version || "").replace(/^v/i, "");
       if (!latest || !versionNewer(latest, APP_VERSION)) return;
       if (localStorage.getItem(UPDATE_DISMISS_KEY) === latest) return;
-      const url = (data.downloads && (data.downloads.github || data.downloads.mirror)) || "";
+      const url = (data.downloads && (data.downloads.portable || data.downloads.github || data.downloads.mirror)) || "";
       if (!url) return;
       $("update-title").textContent = `发现新版本 v${latest}`;
       $("update-notes").textContent = String(data.notes || "").slice(0, 120);
@@ -2403,7 +2457,6 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     setCheckState("key", hasKey ? "已配置" : "待配置", !!hasKey);
     setCheckState("mic", S.micTestPassed ? "已测试" : "可选", true);
 
-    ["v-interrupt", "v-harsh", "v-stress", "v-event"].forEach((id) => {});
     $("v-interrupt").textContent = $("p-interrupt").value + "%";
     $("v-harsh").textContent = $("p-harsh").value + " / 5";
     $("v-stress").textContent = $("p-stress").value + "%";
@@ -2430,7 +2483,13 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
     const slot = $("cal-mic-slot");
     const btn = $("btn-mic-test");
     const group = btn && btn.closest ? btn.closest(".yf-group") : null;
-    if (slot && group) slot.appendChild(group);
+    if (slot && group) {
+      const oldCol = group.parentElement;
+      slot.appendChild(group);
+      if (oldCol && oldCol.classList && oldCol.classList.contains("yf-settings-col") && oldCol.children.length === 0) {
+        oldCol.remove();
+      }
+    }
   }
 
   function bindSetup() {
@@ -2461,6 +2520,12 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       });
       $(id).addEventListener("change", () => saveProfile());
     });
+    if (S.recordMode) {
+      const hint = $("p-interrupt") && $("p-interrupt").closest(".yf-range")
+        ? $("p-interrupt").closest(".yf-range").querySelector("small")
+        : null;
+      if (hint) hint.textContent = "录音模式暂不触发打断";
+    }
     $("f-voice").addEventListener("change", () => {
       if (S.previewAudio) { try { S.previewAudio.pause(); } catch (e) { /* noop */ } S.previewAudio = null; }
       if ($("btn-preview")) { $("btn-preview").textContent = "试听"; $("btn-preview").disabled = false; }
@@ -2847,6 +2912,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const c = S.capture;
     if (!c.tap) return;
     if (on && !c.tapConnected) {
+      if (!c.ctx) return;
       try {
         // The analyser path and the PCM tap are parallel branches of the same
         // source. Without this explicit source->tap edge the VAD sees speech
@@ -2978,7 +3044,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     frames.forEach((f) => sendPcmFrame(f));
   }
 
-  let workletModulePromise = null;
+  const workletModules = new WeakMap();
 
   function ensureTap() {
     const c = S.capture;
@@ -2995,6 +3061,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         };
         c.tap = node;
         c.tapKind = "script";
+        if (c.active) setTapEnabled(true);
       } catch (e) {
         c.tap = null;
       }
@@ -3003,19 +3070,21 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       finishWithScript();
       return;
     }
-    // AudioWorklet keeps the tap off the main thread; if the module cannot be
-    // loaded or produces no audio quickly, fall back to ScriptProcessor so
-    // capture never stays silently dead.
+    // AudioWorklet keeps the tap off the main thread; track module loads per
+    // AudioContext so session 2+ never skips addModule on a new context, and
+    // always wire ScriptProcessor when falling back.
     try {
-      if (!workletModulePromise) {
+      const ctx = c.ctx;
+      let modPromise = workletModules.get(ctx);
+      if (!modPromise) {
         const url = URL.createObjectURL(new Blob([PCM_TAP_WORKLET], { type: "application/javascript" }));
-        workletModulePromise = c.ctx.audioWorklet
+        modPromise = ctx.audioWorklet
           .addModule(url)
           .then(() => { try { URL.revokeObjectURL(url); } catch (e) { /* noop */ } })
-          .catch((e) => { workletModulePromise = null; throw e; });
+          .catch((e) => { workletModules.delete(ctx); throw e; });
+        workletModules.set(ctx, modPromise);
       }
-      const ctx = c.ctx;
-      workletModulePromise
+      modPromise
         .then(() => {
           if (c.tap || c.ctx !== ctx) return;
           const node = new AudioWorkletNode(ctx, "mirror-pcm-tap", {
@@ -3042,7 +3111,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           }, 1500);
         })
         .catch(() => {
-          if (!c.tap) finishWithScript();
+          if (!c.tap && c.ctx === ctx) finishWithScript();
         });
     } catch (e) {
       finishWithScript();
@@ -3230,14 +3299,14 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     // newly recognized answer is discarded and clicking finish skips it.
     if (S.skipAnswerOnNextFinish) {
       S.skipAnswerOnNextFinish = false;
-      if (S.listening && !S.finalizing) $("btn-finish").textContent = "说完了";
+      if (S.listening && !S.finalizing) { $("btn-finish").textContent = "说完了"; $("btn-finish").dataset.action = "finish"; }
       clientLog("record retry clears skip", `session=${S.sessionId || "-"}`);
     }
     // Keep a local audio copy even for online recognition. If the browser
     // speech service drops mid-answer, we can still transcribe the blob with
     // the local model instead of telling the candidate they said nothing.
     startRecorder();
-    if (S.asr.transport === "online" && !c.onlineSpeechWatch) {
+    if (!S.recordMode && S.asr.transport === "online" && !c.onlineSpeechWatch) {
       c.onlineSpeechWatch = setTimeout(() => {
         c.onlineSpeechWatch = null;
         if (!c.active || !c.hadSpeech || S.ended || !S.listening || S.finalizing) return;
@@ -3297,7 +3366,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.resample.pos = 0;
     c.chunks = [];
     c.recoveryPcm = [];
-  c.recoveryBytes = 0;
     c.recoveryBytes = 0;
     c.recorder = null;
     c.recorderActive = false;
@@ -3362,7 +3430,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.resample.pos = 0;
     c.chunks = [];
     c.recoveryPcm = [];
-  c.recoveryBytes = 0;
     c.recoveryBytes = 0;
     c.recorder = null;
     c.recorderActive = false;
@@ -3406,7 +3473,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     c.resample.pos = 0;
     c.chunks = [];
     c.recoveryPcm = [];
-  c.recoveryBytes = 0;
     c.recoveryBytes = 0;
     c.recorder = null;
     c.recorderActive = false;
@@ -3510,6 +3576,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (rec) rec.hidden = true;
     $("btn-finish").disabled = false;
     $("btn-finish").textContent = "开始答题";
+    $("btn-finish").dataset.action = "start";
     setAsrStatus("已暂停录音。想好了点「开始答题」，再开始说话。", "notice");
     $("call-sub").textContent = "已暂停录音；点「开始答题」后开始说话";
   }
@@ -3543,7 +3610,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.manualStartNeeded = false;
     setAnswerQuestion();
     $("btn-finish").disabled = false;
-    if (!S.skipAnswerOnNextFinish) $("btn-finish").textContent = "说完了";
+    if (!S.skipAnswerOnNextFinish) {
+      $("btn-finish").textContent = "说完了";
+      $("btn-finish").dataset.action = "finish";
+    } else {
+      $("btn-finish").dataset.action = "skip";
+    }
     $("call-sub").textContent = `说完后停顿 ${(S.endSilenceMs / 1000).toFixed(1)} 秒自动提交，或点「说完了」`;
     if (S.recordMode) {
       setAsrStatus("等待你开始回答…", "notice");
@@ -3573,26 +3645,31 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.answerPhase = "idle";
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
     if (S.micWarnTimer) { clearTimeout(S.micWarnTimer); S.micWarnTimer = null; }
-    if (S.asr.transport === "online") stopOnlineRecognition(500);
+    if (S.asr.transport === "online" || (S.recordMode && S.previewOnly)) stopOnlineRecognition(500);
   }
 
   async function skipAnswer() {
     if (S.skipInFlight) return;
     S.skipInFlight = true;
     $("btn-finish").disabled = true;
-    // A late browser final can arrive while the user is clicking skip. Prefer
-    // that transcript over throwing the whole answer away.
-    await new Promise((r) => setTimeout(r, 1200));
-    const late = onlineTranscript();
+    // A late browser final can arrive while the user is clicking skip in online
+    // mode; in record mode browser text is only unverified preview and must
+    // never be submitted instead of an explicit skip.
+    await new Promise((r) => setTimeout(r, S.recordMode ? 200 : 1200));
+    const late = S.recordMode ? "" : onlineTranscript();
     if (late) {
       S.skipAnswerOnNextFinish = false;
       S.skipInFlight = false;
       $("btn-finish").textContent = "说完了";
+      $("btn-finish").dataset.action = "finish";
       sendUtterance(late, null, null);
       return;
     }
     S.skipAnswerOnNextFinish = false;
     S.listening = false;
+    S.asr.speech.finalText = "";
+    S.asr.speech.interimText = "";
+    S.asr.speech.finalResultIndex = -1;
     S.asr.speech.ignoreRecognizedResults = true;
     resetCapture();
     clearPartial();
@@ -3636,19 +3713,27 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!S.recordMode) return;
     S.skipAnswerOnNextFinish = true;
     const btn = $("btn-finish");
-    if (btn) { btn.textContent = "跳过本题"; btn.disabled = false; }
+    if (btn) { btn.textContent = "跳过本题"; btn.dataset.action = "skip"; btn.disabled = false; }
   }
 
   async function finishRecordedAnswer(opts = {}) {
     const c = S.capture;
     const reason = opts.reason || "manual";
     if (S.ended || S.disconnected) return;
-    if (S.finalizing || S.asr.pending) return;
-    if (!S.listening && !c.active) return;
+    if (S.finalizing || S.asr.pending || (!S.listening && !c.active)) {
+      if (reason === "manual") {
+        clientLog(
+          "record finish ignored",
+          `phase=${S.answerPhase}; listening=${!!S.listening}; active=${!!c.active}; finalizing=${!!S.finalizing}; pending=${!!S.asr.pending}; manual=${!!S.manualStartNeeded}; playing=${!!S.playing}; session=${S.sessionId || "-"}`
+        );
+      }
+      return;
+    }
     if (S.skipAnswerOnNextFinish) {
       if (reason === "manual") skipAnswer();
       return;
     }
+    const previewText = onlineTranscript();
     playSfx("submit");
     S.finalizing = true;
     S.listening = false;
@@ -3656,7 +3741,18 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     $("btn-finish").disabled = true;
     if (S.tickTimer) { clearInterval(S.tickTimer); S.tickTimer = null; }
     clearCaptureTimers();
-    clientLog("Recorded finish", `reason=${reason}; active=${!!c.active}; hadSpeech=${!!c.hadSpeech}; pcm=${c.recoveryPcm ? c.recoveryPcm.length : 0}; session=${S.sessionId || "-"}`);
+    if ((c.hadSpeech || previewText) && c.preroll && c.preroll.length) {
+      const pre = c.preroll.splice(0);
+      c.recoveryPcm.unshift(...pre);
+    }
+    if (c.carry && c.carry.length >= 2 && (c.hadSpeech || previewText || (c.recoveryPcm && c.recoveryPcm.length))) {
+      const even = c.carry.length - (c.carry.length % 2);
+      if (even > 0) c.recoveryPcm.push(c.carry.slice(0, even));
+    }
+    clientLog(
+      "Recorded finish",
+      `reason=${reason}; phase=${S.answerPhase}; active=${!!c.active}; hadSpeech=${!!c.hadSpeech}; pcm=${c.recoveryPcm ? c.recoveryPcm.length : 0}; samples16k=${c.samples16k || 0}; tap=${c.tapKind || "none"}; tapConn=${!!c.tapConnected}; hasPreview=${previewText ? 1 : 0}; session=${S.sessionId || "-"}`
+    );
     stopListening();
     if (S.previewOnly) stopOnlineRecognition(200);
     const wav = (c.recoveryPcm && c.recoveryPcm.length) ? pcm16ToWavBlob(c.recoveryPcm) : null;
@@ -3665,23 +3761,20 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     endCapture();
     const metrics = finalizeProsody();
     const spoken = !!((c.hadSpeech && metrics && metrics.speech_ms >= ASR_SPEECH_MIN_MS) || wav);
-    if (!spoken) {
+    if (!spoken || !wav) {
       resetCapture();
-      clearPartial();
-      S.finalizing = false;
-      S.asr.pending = false;
-      requireManualAnswer("没有识别到内容，再试一次吧。");
-      toast("没有识别到内容，再试一次吧。");
-      return;
-    }
-    if (!wav) {
-      resetCapture();
-      clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
-      requireManualAnswer("没有识别到内容，再试一次吧。");
-      toast("没有识别到内容，再试一次吧。");
+      if (previewText) {
+        markPartialUnsubmitted(previewText, "未采到录音 · 未提交");
+        requireManualAnswer("未采到有效录音，右侧预览未提交；点「开始回答」重说，或检查麦克风。");
+        toast("未采到有效录音，预览已保留但未提交。");
+      } else {
+        clearPartial();
+        requireManualAnswer("没有识别到内容，再试一次吧。");
+        toast("没有识别到内容，再试一次吧。");
+      }
       return;
     }
     setAsrStatus("录音已结束，正在转写…", "warming");
@@ -3693,6 +3786,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
       $("btn-finish").textContent = "说完了";
+      $("btn-finish").dataset.action = "finish";
       setAsrStatus("");
       sendUtterance(text, metrics, null);
       resetCapture();
@@ -3711,16 +3805,24 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         }
       } catch (retryError) { /* fall through to visible retry state */ }
       trackEvent("asr_failed", { code: (e && e.code) || "error" });
-      clientLog("Recorded ASR failed", `session=${S.sessionId || "-"}; ${e && e.code ? e.code : "error"}; msg=${e && e.message ? e.message : ""}`);
+      clientLog(
+        "Recorded ASR failed",
+        `session=${S.sessionId || "-"}; code=${e && e.code ? e.code : "error"}; status=${e && e.status ? e.status : ""}; hasPreview=${previewText ? 1 : 0}; msg=${e && e.message ? e.message : ""}`
+      );
       resetCapture();
-      clearPartial();
+      if (previewText) markPartialUnsubmitted(previewText, "转写失败 · 未提交");
+      else clearPartial();
       S.finalizing = false;
       S.asr.pending = false;
       S.skipAnswerOnNextFinish = false;
-      setAsrStatus("转写失败，请重新说一遍再点「说完了」", "error");
+      setAsrStatus(
+        previewText
+          ? "转写失败，请重新说一遍（预览已保留，未提交），或点「跳过本题」继续"
+          : "转写失败，请重新说一遍，或点「跳过本题」继续",
+        "error"
+      );
       armRecordSkip();
       if (S.awaiting && !S.ended) startListening(true);
-      $("btn-finish").textContent = "说完了";
       $("btn-finish").disabled = false;
     }
   }
@@ -3817,6 +3919,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           startListening(true);
           S.skipAnswerOnNextFinish = true;
           $("btn-finish").textContent = "跳过本题";
+          $("btn-finish").dataset.action = "skip";
         } else {
           $("btn-finish").disabled = true;
         }
@@ -3987,7 +4090,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   function restoreFinishButton() {
     S.skipAnswerOnNextFinish = false;
     const btn = $("btn-finish");
-    if (btn) { btn.textContent = "说完了"; btn.disabled = false; }
+    if (btn) { btn.textContent = "说完了"; btn.dataset.action = "finish"; btn.disabled = false; }
   }
 
   function sendUtterance(text, metrics, asrObj) {
@@ -4068,6 +4171,10 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     if (!item) {
       S.forceInterrupting = false;
       if (S.ended) { showEnded(); return; }
+      if (S.awaiting && S.lineAudioUnavailable) {
+        requireManualAnswer("面试官语音未播放，请阅读字幕；点「开始回答」继续。");
+        return;
+      }
       if (S.awaiting && !S.manualStartNeeded) {
         S.agentEndedAt = performance.now();
         startListening(true);
@@ -4159,20 +4266,8 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     S.lineAudioUnavailable = false;
     if (!S.awaiting) S.awaiting = "answer";
     const btn = $("btn-finish");
-    if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
+    if (btn) { btn.textContent = "开始回答"; btn.dataset.action = "start"; btn.disabled = false; }
     setAsrStatus(message, "error");
-  }
-
-  function forceManualStartAfterAudioFailure() {
-    if (S.ended || S.disconnected || S.listening || S.manualStartNeeded) return;
-    stopListening();
-    endCapture();
-    S.manualStartNeeded = true;
-    S.lineAudioUnavailable = false;
-    if (!S.awaiting) S.awaiting = "answer";
-    const btn = $("btn-finish");
-    if (btn) { btn.textContent = "开始回答"; btn.disabled = false; }
-    setAsrStatus("面试官语音未播放，请阅读字幕，点击开始回答继续。", "error");
   }
 
   function noteLineAudioUnavailable(speech) {
@@ -4284,11 +4379,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           S.awaiting = msg.awaiting || "answer";
           S.canBargeIn = S.allowBargeIn === true;
           if (S.lineAudioUnavailable) {
-            S.manualStartNeeded = true;
-            S.lineAudioUnavailable = false;
-            $("btn-finish").textContent = "开始回答";
-            $("btn-finish").disabled = false;
-            setAsrStatus("面试官语音未播放，请阅读字幕；点「开始回答」继续。", "error");
+            requireManualAnswer("面试官语音未播放，请阅读字幕；点「开始回答」继续。");
           } else if (!S.playing && !S.queue.length) {
             S.agentEndedAt = performance.now();
             startListening(true);
@@ -4577,16 +4668,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
         lines.push("");
       });
     }
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (fact && fact.status && fact.status !== "unknown") {
-      lines.push("", "## 事实一致性");
-      lines.push(`- ${factStatusLabel(fact.status)}`);
-      (fact.contradictions || []).forEach((c) => {
-        const first = c.first || {};
-        const later = c.later || {};
-        lines.push(`- ${c.topic || "说法"}：Q${first.question != null ? first.question : "?"} 说 ${first.text || "—"}，Q${later.question != null ? later.question : "?"} 说 ${later.text || "—"}`);
-      });
-    }
     if ((report.events || []).length) {
       lines.push("", "## 事件");
       report.events.forEach((e) => lines.push(`- ${evLabel(e.kind)}${evDetail(e.kind, e.detail) ? "：" + evDetail(e.kind, e.detail) : ""}`));
@@ -4778,26 +4859,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     </div>`;
   }
 
-  function factStatusLabel(status) {
-    if (status === "ok") return "一致";
-    if (status === "major") return "与前面矛盾";
-    if (status === "minor") return "有小出入";
-    return "";
-  }
-
-  function factSectionHtml(report) {
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (!fact || !fact.status || fact.status === "unknown") return "";
-    const label = factStatusLabel(fact.status);
-    const rows = (fact.contradictions || []).filter((c) => c && typeof c === "object").map((c) => {
-      const first = c.first && typeof c.first === "object" ? c.first : {};
-      const later = c.later && typeof c.later === "object" ? c.later : {};
-      return `<p class="fact-row">${escapeHtml(c.topic || "说法")}：Q${first.question != null ? escapeHtml(first.question) : "?"} 说 ${escapeHtml(first.text || "—")}，Q${later.question != null ? escapeHtml(later.question) : "?"} 说 ${escapeHtml(later.text || "—")}</p>`;
-    }).join("");
-    return `<div class="sheet-section fact-section yf-evidence yf-fact"><h4>事实一致性</h4>
-      <div class="fact-head"><span class="diag-badge yf-badge" data-kind="fact" data-value="${escapeHtml(fact.status)}"><b>事实</b>${escapeHtml(label)}</span></div>${rows}</div>`;
-  }
-
   function expressionSectionHtml(report) {
     if (!report.expression) return "";
     const text = exprText(report.expression);
@@ -4814,14 +4875,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const expression = expressionSectionHtml(report);
     if (expression) out.push(expression);
     return out.join("");
-  }
-
-  function factBadgeForQuestion(question, report) {
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (!fact || !Array.isArray(fact.contradictions) || !fact.contradictions.length) return null;
-    const involved = fact.contradictions.some((c) => c && ((c.first && c.first.question === question.index) || (c.later && c.later.question === question.index)));
-    if (!involved) return null;
-    return { kind: "fact", label: "事实", value: factStatusLabel("major") || "与前面矛盾", raw: "contradiction" };
   }
 
   function diagBadges(question, report) {
@@ -4842,8 +4895,6 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       const suffix = duration.timed_out ? " · 超时" : duration.over_budget ? " · 超预算" : "";
       out.push({ kind: "duration", label: "时长", value: `${Math.round(seconds)} 秒${suffix}`, raw: over ? "over" : "ok" });
     }
-    const fact = factBadgeForQuestion(question, report);
-    if (fact) out.push(fact);
     const correction = ev.correction && typeof ev.correction === "object" ? ev.correction : null;
     if (correction && correction.verdict && correction.verdict !== "not_applicable") {
       out.push({ kind: "correction", label: "前提", value: BADGE_LABELS.correction[correction.verdict] || String(correction.verdict), raw: correction.verdict });
@@ -5024,7 +5075,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const questions = (report.per_question || []).filter((q) => q && typeof q === "object");
     const blockRows = blockRowsHtml(report);
     const warnings = (report.warnings || []).filter((w) => w && typeof w === "object" && w.message);
-    const evidence = `${evidenceSectionsHtml(report)}`;
+    const evidence = evidenceSectionsHtml(report);
     body.innerHTML = `
       <div class="report-sheet report-v2 yf-report">
         ${sheetTopHtml(date)}
@@ -5431,7 +5482,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     const text = [tags.length ? "标签：" + tags.join("、") : "", note].filter(Boolean).join("；");
     $("review-delete-status").textContent = "保存中…";
     try {
-      const resp = await fetch("/api/feedback/entry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "content", text, page: "review-delete", app_version: "local" }) });
+      const resp = await fetch("/api/feedback/entry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "content", text, page: "review-delete", app_version: APP_VERSION }) });
       if (!resp.ok) throw new Error();
       $("review-delete-status").textContent = "已保存到本机";
     } catch (e) { $("review-delete-status").textContent = "保存失败，可稍后再试"; }
@@ -5455,7 +5506,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
           if (resp.ok) {
             row.querySelector("span b").textContent = "未复习";
             restore.remove();
-            showReviewDeleteFeedback("已放回未复习");
+            toast("已放回未复习");
             loadReviewInvite();
           }
         };
@@ -6076,6 +6127,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       screen("call");
       updateCallChrome();
       if (S.asr.warming) setAsrStatus("本地语音模型加载中…", "warming");
+      await refreshLocalToken();
       connectWS(collectConfig());
       updateReady();
     } catch (e) {
@@ -6173,7 +6225,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       if (!ok) toast("读取设置失败，请稍后重试");
     };
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.querySelector(".drawer.on")) closeDrawers();
+      if (e.key !== "Escape") return;
+      const delModal = $("review-delete-modal");
+      if (delModal && !delModal.hidden) { delModal.hidden = true; return; }
+      const shareModal = $("share-modal");
+      if (shareModal && !shareModal.hidden) { closeSharePreview(); return; }
+      if (document.querySelector(".drawer.on")) closeDrawers();
     });
     $("btn-sound").onclick = toggleSound;
     $("btn-call-sound").onclick = toggleSound;
@@ -6361,7 +6418,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
             kind: "content",
             text,
             page: `question-feedback:${S.sessionId}:${q.index};apply=${apply}`,
-            app_version: "local",
+            app_version: APP_VERSION,
           }),
         });
         const data = await resp.json();
@@ -6723,6 +6780,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
     window.__miTestArmSkip = () => {
       S.skipAnswerOnNextFinish = true;
       $("btn-finish").textContent = "跳过本题";
+      $("btn-finish").dataset.action = "skip";
       return true;
     };
     window.__miTestPauseNow = () => { pauseListeningForSilence(); return true; };

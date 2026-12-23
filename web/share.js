@@ -192,25 +192,6 @@
     }).join("")}</div>`;
   }
 
-  function factLines(report) {
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (!fact || !fact.status || fact.status === "unknown") return "";
-    const label = fact.status === "ok" ? "一致" : fact.status === "major" ? "与前面矛盾" : "有小出入";
-    const rows = (fact.contradictions || []).map((c) => {
-      const first = c.first || {};
-      const later = c.later || {};
-      return `<p class="fact-row">${esc(c.topic || "说法")}：Q${esc(first.question != null ? first.question : "?")} 说 ${esc(first.text || "—")}，Q${esc(later.question != null ? later.question : "?")} 说 ${esc(later.text || "—")}</p>`;
-    }).join("");
-    return `<div class="fact-block reveal"><span class="diag-badge" data-kind="fact" data-value="${esc(fact.status)}"><b>事实</b>${esc(label)}</span>${rows}</div>`;
-  }
-
-  function factBadge(question, report) {
-    const fact = report.fact_consistency && typeof report.fact_consistency === "object" ? report.fact_consistency : null;
-    if (!fact || !Array.isArray(fact.contradictions) || !fact.contradictions.length) return null;
-    const involved = fact.contradictions.some((c) => c && ((c.first && c.first.question === question.index) || (c.later && c.later.question === question.index)));
-    return involved ? { kind: "fact", label: "事实", value: "与前面矛盾", raw: "contradiction" } : null;
-  }
-
   function diagBadges(question, report) {
     const ev = question.evaluation && typeof question.evaluation === "object" ? question.evaluation : {};
     const out = [];
@@ -224,8 +205,6 @@
       const suffix = duration.timed_out ? " · 超时" : duration.over_budget ? " · 超预算" : "";
       out.push({ kind: "duration", label: "时长", value: `${Math.round(seconds)} 秒${suffix}`, raw: duration.timed_out || duration.over_budget ? "over" : "ok" });
     }
-    const fact = factBadge(question, report);
-    if (fact) out.push(fact);
     const correction = ev.correction && typeof ev.correction === "object" ? ev.correction : null;
     if (correction && correction.verdict && correction.verdict !== "not_applicable") {
       out.push({ kind: "correction", label: "前提", value: BADGE_LABELS.correction[correction.verdict] || String(correction.verdict), raw: correction.verdict });
@@ -356,7 +335,6 @@
         ${scoreLineHtml(report, false)}
         <div class="score-meta">${metaBits(report, role).map((x) => `<span>${esc(x)}</span>`).join("")}</div>
         ${blockListHtml(report.blocks)}
-        ${factLines(report)}
       </section>
       <section class="section">
         <div class="section-head"><span class="section-index">02 / 03</span><h2>逐题诊断</h2></div>
