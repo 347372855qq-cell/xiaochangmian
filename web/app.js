@@ -2546,6 +2546,16 @@ const RECORD_TRANSCRIBE_ONLY = !new URLSearchParams(location.search).has("asr-te
       $("btn-mic-test").addEventListener("click", () => { testMic().catch(() => {}); });
   const micHelpBtn = $("btn-mic-help");
   if (micHelpBtn) micHelpBtn.onclick = () => { const el = $("mic-help"); if (el) el.hidden = !el.hidden; };
+  const openMicBtn = $("btn-open-mic-settings");
+  if (openMicBtn) openMicBtn.onclick = async () => {
+    try {
+      const r = await fetch("/api/system/open-mic-settings", { method: "POST" });
+      if (!r.ok) throw new Error();
+      toast("已打开 Windows 麦克风设置；打开三个开关后回来点「测试」。");
+    } catch (e) {
+      toast("没能自动打开；请按下面文字手动设置。");
+    }
+  };
       refreshMicDevices(true).catch(() => {});
     }
     $("f-endsilence").addEventListener("input", () => {

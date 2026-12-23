@@ -15,6 +15,7 @@ import random
 import re
 import secrets
 import sqlite3
+import subprocess
 import sys
 import time
 import traceback
@@ -555,6 +556,18 @@ async def health() -> dict[str, Any]:
         "voice": s["tts"].get("voice"),
         "bank_size": db.bank_count(),
     }
+
+
+@app.post("/api/system/open-mic-settings")
+async def open_mic_settings() -> dict[str, Any]:
+    """Open Windows microphone privacy settings from a user click."""
+    if os.name != "nt":
+        return {"ok": False, "message": "only supported on Windows"}
+    try:
+        subprocess.Popen(["cmd", "/c", "start", "", "ms-settings:privacy-microphone"])
+        return {"ok": True}
+    except Exception as exc:  # noqa: BLE001 - user still gets manual steps
+        return {"ok": False, "message": type(exc).__name__}
 
 
 @app.get("/api/settings")
