@@ -3048,3 +3048,11 @@ PRD-005 仍是 Draft，等待确认；没有改产品代码。
 - 新增 PRD-033 Draft（开机自启/守护）；不进入开发，待用户批准。
 - 新增桌面快捷方式“小场面-Neon预览” + start-neon-preview.ps1，用于一键拉起 8766 预览。
 - 主分支/Neon 分支未变；Beta 继续冻结。
+
+## 2026-12-23 合并 Neon/0.1.3 内测候选
+
+- 用户真机复验通过：预览 session 3 三题有答案，source=llm；第一题 Recorded finish/DeepSeek ASR 成功；TTS 3 条 ready、1 条 unavailable（不启用本机朗读）。
+- Neon 分支整体合并 main（3cd74dc）；不单独 cherry-pick b6c906f；事实区删除保留。
+- 合并后门禁：check_quick 156/156、事实 124/124、regression 34/34、版本同步 9/9。
+- 版本 0.1.3：已部署 D:\小场面（health=True、verify_install 通过）；便携 ZIP + 安装器已构建；SHA 写入 latest.json/校验文件。
+- 未完成：GitHub Release 资产上传/推送、check_all 合并后全量、安装器干净安装/签名、PRD-032/033、外部内测。
