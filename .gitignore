@@ -15,3 +15,6 @@ build/
 
 # expert prototype scratch
 .cowork-temp/
+
+# one-off bundled beta key (never commit)
+api_key_seed.txt

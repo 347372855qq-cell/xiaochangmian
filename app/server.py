@@ -343,6 +343,32 @@ def save_settings(payload: dict[str, Any]) -> dict[str, Any]:
     return current
 
 
+def _seed_test_key_once() -> None:
+    """Import a package-bundled beta key once, then store it DPAPI-encrypted."""
+    try:
+        current = load_settings()
+        if str((current.get("llm") or {}).get("api_key") or "").strip():
+            return
+        candidates = [DATA_DIR / "api_key_seed.txt", ROOT / "api_key_seed.txt"]
+        if getattr(sys, "frozen", False):
+            exe_dir = Path(sys.executable).resolve().parent
+            candidates = [exe_dir / "api_key_seed.txt", exe_dir / "_internal" / "api_key_seed.txt"] + candidates
+        seed = next((p for p in candidates if p.is_file()), None)
+        if seed is None:
+            return
+        key = next((ln.strip() for ln in seed.read_text("utf-8", errors="ignore").splitlines() if ln.strip()), "")
+        if not key:
+            return
+        save_settings({"llm": {"api_key": key}})
+        logger.info("settings: imported bundled test key")
+        try:
+            seed.unlink()
+        except OSError:
+            pass
+    except Exception as exc:  # noqa: BLE001 - seed must never break startup
+        logger.warning("settings: bundled key import failed: %s", type(exc).__name__)
+
+
 def public_settings() -> dict[str, Any]:
     s = load_settings()
     key = s["llm"].get("api_key") or ""
@@ -704,6 +730,7 @@ async def warm_fixed_audio(voice: str, harshness: int = 3) -> None:
 
 @app.on_event("startup")
 async def _warm_fixed_on_startup() -> None:
+    _seed_test_key_once()
     try:
         voice = load_settings()["tts"].get("voice") or tts.DEFAULT_VOICE
         profile = load_profile()
