@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>隐私说明 · 小场面</title>
+<script>document.documentElement.classList.add("js");</script>
+<meta name="description" content="小场面是本机优先的面试练习工具。面试记录在本机；语音转写、模型、朗读和匿名使用数据会按你的选择调用外部服务。" />
+<meta name="theme-color" content="#f3efe7" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
+<link rel="stylesheet" href="/share.css" />
+<link rel="stylesheet" href="/improvement-modal.css" />
+<style>.inline-plan-link{appearance:none;border:0;background:transparent;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}</style>
+<link rel="stylesheet" href="/static-theme.css" />
+</head>
+<body class="brand-page">
+<main class="page" id="page">
+  <a class="page-back privacy-back" href="/">返回首页</a>
+  <header class="masthead brand-hero privacy-hero">
+    <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" srcset="/assets/brand/logo-96.webp 96w, /assets/brand/logo-192.webp 192w" sizes="132px" width="132" height="132" alt="小场面" /></div>
+    <h1>隐私说明</h1>
+  </header>
+
+  <section class="brand-intro privacy-intro" id="positioning">
+    <p class="lede">小场面不建账号，也没有保存面试内容的云端数据库；部分功能会联网调用必要的服务，匿名使用数据只在你同意后发送。</p>
+  </section>
+
+  <section class="section" id="local">
+    <div class="section-head">
+      <span class="section-index">01</span>
+      <h2>只在本机发生的事</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>面试记录、题库和复盘在本机。</b>
+          <p>不用账号；删掉本机 <code>data/</code> 目录即可删除。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>Key 和设置保存在本机。</b>
+          <p>Windows DPAPI 加密，存 <code>data/settings.json</code>；不写日志。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>页面和后台只在本机通信。</b>
+          <p>本地进程只监听 <code>127.0.0.1</code>，不对局域网或公网开放。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>反馈默认发送到反馈邮箱。</b>
+          <p>本机只保留提交队列和记录；不包含录音、逐字稿或 API Key。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="remote">
+    <div class="section-head">
+      <span class="section-index">02</span>
+      <h2>会离开本机的事</h2>
+    </div>
+    <p class="lede">下面这些内容会离开本机。除匿名使用数据外，都只在你使用对应功能时发生。</p>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>DeepSeek 语音转写（录音模式默认路径）。</b>
+          <p>你说完后，整段 WAV 录音会先发给本机小场面服务，再由它上传到 api.deepseek.com 的语音接口转成文字。录音只用于这次转写，不保存在本机或小场面服务器；使用前需要 DeepSeek Key。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>Edge 在线语音识别（兼容/测试路径）。</b>
+          <p>在启用在线识别时，音频会离开本机由浏览器送到微软的在线语音服务；小场面只接收转写文字。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">可选</span>
+        <div>
+          <b><button type="button" class="inline-plan-link" data-improvement-open>共享改进计划</button>。</b>
+          <p>随机安装 ID、版本、系统、功能是否成功、失败类型、功能日志摘要等脱敏数据，用于小场面优化和修复产品，可随时在设置里关闭。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>你填写的 API 厂商。</b>
+          <p>面试文字、JD/背景、回答和复盘请求发给你选的模型服务；Key 只作为请求凭证。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>微软朗读服务（Edge TTS）。</b>
+          <p>面试官台词在线合成语音；不包含你的录音；结果缓存在本机。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>反馈与可选校准上传。</b>
+          <p>你主动提交反馈时，文字会经 Web3Forms 发到反馈邮箱；题库校准/复盘反馈默认关闭，只有你在设置里打开后才会按周期发送角色、题目、备注等内容，不包含录音、逐字稿或 API Key。</p>
+        </div>
+      </li>
+      
+    </ul>
+  </section>
+
+  <section class="section" id="not-collect">
+    <div class="section-head">
+      <span class="section-index">03</span>
+      <h2>小场面不做什么</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">不收集</span>
+        <div>
+          <b>不建账号、不接广告；匿名遥测默认关闭。</b>
+          <p>只有你同意后才发送匿名使用数据；没有用户画像、广告画像或数据交易。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">不存云端</span>
+        <div>
+          <b>不把录音、逐字稿或面试记录存到小场面云端。</b>
+          <p>录音仅按上述转写路径临时传输，不在小场面服务端保存；不用于训练，也不转卖。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">不记录</span>
+        <div>
+          <b>不把 API Key 写进日志。</b>
+          <p>日志只有运行状态和错误；不要公开粘贴 Key。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="key">
+    <div class="section-head">
+      <span class="section-index">04</span>
+      <h2>API Key 怎么保管</h2>
+    </div>
+    <p class="lede">Key 是你和 API 厂商之间的付费凭证，不是小场面账号。</p>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>只保存在本机设置文件。</b>
+          <p>Windows DPAPI 加密，绑定当前 Windows 用户；换用户或机器无法解密。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">请求</span>
+        <div>
+          <b>只作为请求凭证发给你填写的厂商。</b>
+          <p>没有第三方中转；删除后需重新填写。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag note">建议</span>
+        <div>
+          <b>用专用 Key，先充小额，设好额度。</b>
+          <p>不要用公司主账号；可随时在厂商后台吊销。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section" id="delete">
+    <div class="section-head">
+      <span class="section-index">05</span>
+      <h2>怎么删除本机数据</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">删除</span>
+        <div>
+          <b>关闭应用后，删除本机 <code>data/</code> 目录。</b>
+          <p>会删除记录、设置、Key 和缓存，不可恢复。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">删除</span>
+        <div>
+          <b>API Key 也可以在设置里清除。</b>
+          <p>不影响本机历史记录。</p>
+        </div>
+      </li>
+    </ul>
+    <p class="privacy-footnote">最后更新：2026-12-07。匿名使用数据、校准和反馈上传默认关闭；你可以在设置里随时关闭。删除本机数据：关闭小场面后删除 <code>%LOCALAPPDATA%\Youpu\data</code>。</p>
+  </section>
+
+  <footer class="page-foot">
+    <span>小场面</span>
+    <span>本地优先 · 无需账号 · <a href="/">回到开始页</a> · <a href="/brand.html">关于小场面</a></span>
+  </footer>
+</main>
+<script src="/improvement-modal.js"></script>
+<script src="/brand.js"></script>
+</body>
+</html>
