@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小场面·AI 语音面试</title>
+<script>document.documentElement.classList.add("js");</script>
+<meta name="description" content="小场面·AI 语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
+<meta name="theme-color" content="#f3efe7" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="小场面" />
+<meta property="og:title" content="小场面·AI 语音面试" />
+<meta property="og:description" content="小场面·AI 语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
+<meta property="og:locale" content="zh_CN" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
+<link rel="stylesheet" href="/share.css" />
+<link rel="stylesheet" href="/static-theme.css" />
+</head>
+<body class="brand-page">
+<main class="page" id="page">
+  <a class="page-back" href="/">← 返回小场面</a>
+  <header class="masthead brand-hero">
+    <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" srcset="/assets/brand/logo-96.webp 96w, /assets/brand/logo-192.webp 192w" sizes="132px" width="132" height="132" alt="小场面" /></div>
+    <div class="mast-kicker">小场面 · 语音面试</div>
+    <h1 style="text-align:left">小场面</h1>
+    <p class="dek brand-slogan" style="text-align:left">练过了，都是小场面。</p>
+    <div class="mast-rule" aria-hidden="true"></div>
+  </header>
+
+
+
+  <section class="section" id="how-it-works">
+    <div class="section-head">
+      <span class="section-index">01</span>
+      <h2>怎么练</h2>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-num">01</span>
+        <h3>填三样东西</h3>
+        <p>目标岗位、个人背景、工作描述（JD）。可以再选填目标城市、工作年限、期望月薪，用来校准题目难度；不填就按常规难度出题。</p>
+      </li>
+      <li class="step">
+        <span class="step-num">02</span>
+        <h3>打一场真的</h3>
+        <p>面试官顺着你的回答追问，也会打断、质疑、加压力题；一题答太久会被叫停。说完停顿几秒自动提交，像真的通话一样。</p>
+      </li>
+      <li class="step">
+        <span class="step-num">03</span>
+        <h3>看复盘，练下一场</h3>
+        <p>答对没、说清没、说住没三块分数，加上逐题诊断、参考区间和历史趋势。面试记录留在本机，能看到自己这一阵有没有往上走。</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section" id="privacy">
+    <div class="section-head">
+      <span class="section-index">02</span>
+      <h2>哪些在本机，哪些会联网</h2>
+    </div>
+    <p class="lede">小场面跑在你自己的电脑上，但有些事要联网。下面把每一条写清楚。</p>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>语音识别使用 Edge 的在线语音服务。</b>
+          <p>面试语音由浏览器送给它的在线语音服务转成文字；小场面只接收文字，不保存、不中转录音。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>面试记录、题库和复盘在本机。</b>
+          <p>不用注册，也没有云端账号。数据在 data/ 目录里，删掉目录就删掉了。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>Key 用 Windows DPAPI 加密，只保存在本机。</b>
+          <p>模型用你自己的 Key，费用直接付给模型服务商，我们不抽成。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>回答文字会发给你自己配置的模型服务，用来追问和评分。</b>
+          <p>回答文字会离开这台电脑；在线识别的音频也会离开，但不会经过小场面服务器。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag net">联网</span>
+        <div>
+          <b>面试官语音由在线语音服务合成，合成结果缓存在本机。</b>
+          <p>第一次合成需要联网，之后同样的句子优先用本机缓存。</p>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag note">注意</span>
+        <div>
+          <b>不是 100% 离线。</b>
+          <p>断网或 Key 不可用时，面试官的声音和追问会失败，页面会明确告诉你，不会假装还在跑。</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+
+
+  <footer class="page-foot">
+    <span>小场面</span>
+    <span>本地运行 · 无需账号 · <a href="/privacy.html">隐私说明</a> · <a href="/">回到开始页</a></span>
+  </footer>
+</main>
+<script src="/brand.js"></script>
+</body>
+</html>

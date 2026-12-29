@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API Key 申请 · 小场面</title>
+<script>document.documentElement.classList.add("js");</script>
+<meta name="description" content="小场面的 API Key 申请教程：在 DeepSeek 平台创建 Key、小额充值、回到小场面粘贴并测试连接。Key 只保存在本机，直连你填写的 API 厂商。" />
+<meta name="theme-color" content="#f3efe7" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
+<link rel="stylesheet" href="/share.css" />
+<link rel="stylesheet" href="/static-theme.css" />
+</head>
+<body class="brand-page guide-page">
+<main class="page" id="page">
+  <a class="page-back" href="/">← 返回小场面</a>
+  <header class="masthead guide-hero">
+    <div class="brand-hero-logo"><img src="/assets/brand/logo-192.webp" srcset="/assets/brand/logo-96.webp 96w, /assets/brand/logo-192.webp 192w" sizes="132px" width="132" height="132" alt="小场面" /></div>
+    <div class="mast-kicker">API Key 申请</div>
+    <h1>3 分钟拿到 API Key</h1>
+    <div class="mast-rule" aria-hidden="true"></div>
+  </header>
+
+  <section class="section" id="get-key">
+    <div class="section-head">
+      <span class="section-index">01</span>
+      <h2>去 DeepSeek 创建 Key</h2>
+    </div>
+    <ol class="guide-steps">
+      <li class="guide-step">
+        <span class="guide-num">STEP 01</span>
+        <div>
+          <h3>打开 DeepSeek 开放平台</h3>
+          <p>点按钮打开 DeepSeek，注册或登录。</p>
+        </div>
+      </li>
+      <li class="guide-step">
+        <span class="guide-num">STEP 02</span>
+        <div>
+          <h3>进入 API Keys，创建一个 Key</h3>
+          <p>名称可填「小场面」。复制后立即保存，不要把 Key 上传到任何公开区域。</p>
+        </div>
+      </li>
+      <li class="guide-step">
+        <span class="guide-num">STEP 03</span>
+        <div>
+          <h3>小额充值</h3>
+          <p>按平台提示充值，先小额，设置消费提醒或额度。</p>
+        </div>
+      </li>
+    </ol>
+    <div class="guide-cta">
+      <a class="hero-cta" href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer">打开 DeepSeek 平台 <span class="arw">↗</span></a>
+      <a class="quiet-link" href="/privacy.html">先看隐私边界</a>
+    </div>
+    <p class="guide-note">只从官方入口 <code>platform.deepseek.com</code> 进入。</p>
+  </section>
+
+  <section class="section" id="connect">
+    <div class="section-head">
+      <span class="section-index">02</span>
+      <h2>回到小场面，连接模型</h2>
+    </div>
+    <ol class="guide-steps">
+      <li class="guide-step">
+        <span class="guide-num">STEP 04</span>
+        <div>
+          <h3>粘贴 Key</h3>
+          <p>回到小场面 → 模型设置，粘贴到「API Key」。</p>
+        </div>
+      </li>
+      <li class="guide-step">
+        <span class="guide-num">STEP 05</span>
+        <div>
+          <h3>测试连接</h3>
+          <p>点「测试连接」，成功会自动保存。</p>
+        </div>
+      </li>
+      <li class="guide-step">
+        <span class="guide-num">STEP 06</span>
+        <div>
+          <h3>开始面试</h3>
+          <p>看到「已配置」后即可开始。</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section" id="trust">
+    <div class="section-head">
+      <span class="section-index">03</span>
+      <h2>为什么可以放心填</h2>
+    </div>
+    <ul class="claim-list">
+      <li class="claim">
+        <span class="claim-tag yes">本机</span>
+        <div>
+          <b>Key 用 Windows DPAPI 加密，只存本机。</b>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">直连</span>
+        <div>
+          <b>请求从本机直连厂商，小场面不中转。</b>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag note">建议</span>
+        <div>
+          <b>专用 Key、先小额、设限额。</b>
+        </div>
+      </li>
+      <li class="claim">
+        <span class="claim-tag yes">可删</span>
+        <div>
+          <b>随时更换或删除。</b>
+        </div>
+      </li>
+    </ul>
+    <p><a class="guide-link" href="/privacy.html">完整边界见隐私说明 →</a></p>
+  </section>
+
+  <section class="section" id="errors">
+    <div class="section-head">
+      <span class="section-index">04</span>
+      <h2>常见错误</h2>
+    </div>
+    <ul class="guide-errors">
+      <li><b>401 / 认证失败</b><span>Key 复制错、已删除，或厂商选错。</span></li>
+      <li><b>余额不足</b><span>去厂商后台充值；小场面不代收。</span></li>
+      <li><b>模型不存在</b><span>模型名或 Base URL 不匹配。</span></li>
+      <li><b>网络错误</b><span>检查网络/代理，或稍后重试。</span></li>
+    </ul>
+  </section>
+
+  <section class="section" id="other-providers">
+    <div class="section-head">
+      <span class="section-index">05</span>
+      <h2>用其他厂商也可以</h2>
+    </div>
+    <p class="lede">不用 DeepSeek？在设置里选厂商，按厂商文档填 Base URL 和模型名。</p>
+  </section>
+
+  <footer class="page-foot">
+    <span>小场面 · 最后更新：2026-11-14</span>
+    <span><a href="/">回到开始页</a> · <a href="/privacy.html">隐私说明</a> · <a href="/brand.html">关于小场面</a></span>
+  </footer>
+</main>
+</body>
+</html>

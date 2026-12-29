@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小场面·AI 语音面试</title>
+<meta name="description" content="小场面·AI 语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
+<meta name="theme-color" content="#f3efe7" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="小场面" />
+<meta property="og:title" content="小场面·AI 语音面试" />
+<meta property="og:description" content="小场面·AI 语音面试：跑在你自己电脑上的本地语音面试练习器。面试官会追问、打断、施压，练完有复盘和历史趋势。不用注册，记录和 Key 只在本机。" />
+<meta property="og:locale" content="zh_CN" />
+<link rel="icon" href="/favicon-20261112.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=20261112" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261112" />
+<link rel="apple-touch-icon" href="/icon-192.png?v=20261112" />
+<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/practice.css" />
+<link rel="stylesheet" href="/improvement-modal.css" />
+</head>
+<body data-screen="setup">
+<div class="error-banner" id="error-banner">
+  <div class="eb-msg" id="error-msg"></div>
+  <div class="eb-actions">
+    <button class="ghost-btn small" id="btn-retry">重试</button>
+    <button class="ghost-btn small" id="eb-copy">复制</button>
+    <button class="ghost-btn small" id="eb-close">关闭</button>
+  </div>
+</div>
+
+<div id="app">
+  <!-- ================= ONBOARDING ================= -->
+  <section id="screen-onboarding" class="screen yf-onboarding">
+    <header class="yf-topbar">
+      <div class="studio-shell yf-shell yf-topbar-in">
+        <a class="yf-lockup" href="#main" aria-label="小场面练习场"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>面试模拟</span></a>
+        <span class="yf-badge off">首次设置</span>
+      </div>
+    </header>
+    <main class="studio-shell yf-shell onb-main">
+      <div class="onb-kicker">欢迎使用小场面</div>
+      <h1>告诉我你的目标，<br />让我们开始属于你的面试。</h1>
+      <p class="onb-sub">这些信息只保存在本机，用来生成更贴近你的题。</p>
+
+      <div class="onb-steps">
+        <div class="onb-step" data-onb-step="1">
+          <h2>先认识你的目标</h2>
+          <label class="yf-field"><span class="yf-field-label"><b>目标岗位</b><em>*</em></span><input class="yf-input" id="onb-role" type="text" placeholder="例如：AI 产品经理（助理/专员）" autocomplete="off" /></label>
+          <div class="onb-grid">
+            <label class="yf-field"><span class="yf-field-label"><b>城市</b><small>选填</small></span><input class="yf-input" id="onb-city" type="text" placeholder="上海" autocomplete="off" /></label>
+            <label class="yf-field"><span class="yf-field-label"><b>期望月薪（K）</b><small>选填</small></span><input class="yf-input" id="onb-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
+          </div>
+          <p class="onb-hint">岗位、城市和薪资只用于面试上下文，不会上传。</p>
+        </div>
+
+        <div class="onb-step" data-onb-step="2" hidden>
+          <h2>你的经历和目标 JD</h2>
+          <label class="yf-field"><span class="yf-field-label"><b>个人背景</b><em>*</em><small>至少 10 个字</small></span><textarea class="yf-input yf-area" id="onb-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea></label>
+          <label class="yf-field"><span class="yf-field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span><textarea class="yf-input yf-area" id="onb-jd" rows="5" placeholder="负责 AI 产品规划与落地；主导需求、评测和迭代。"></textarea></label>
+          <p class="onb-hint">面试官会围绕这些信息提问；不会把完整内容上传到小场面服务器。</p>
+        </div>
+
+        <div class="onb-step" data-onb-step="3" hidden>
+          <h2>最后，连接你的模型</h2>
+          <label class="yf-field"><span class="yf-field-label"><b>API Key</b><em>*</em><small>用你自己的 Key</small></span><input class="yf-input" id="onb-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+          <p class="onb-hint" id="onb-key-hint">Key 用 Windows DPAPI 加密保存在本机；只作为请求凭证发送给你选择的模型厂商。</p>
+          <p class="onb-hint"><a href="/guide-api-key.html" target="_blank" rel="noopener">还没有 Key？看 3 分钟申请教程 →</a></p>
+          <div class="onb-review" id="onb-review"></div>
+        </div>
+      </div>
+
+      <div class="onb-foot">
+        <button class="yf-link" id="onb-skip" type="button">暂时跳过</button>
+        <div class="onb-actions">
+          <button class="yf-btn yf-btn-ghost" id="onb-back" type="button" hidden>上一步</button>
+          <button class="yf-primary" id="onb-next" type="button">下一步</button>
+          <button class="yf-primary" id="onb-finish" type="button" hidden>完成，开始第一场</button>
+        </div>
+      </div>
+      <p class="onb-status" id="onb-status" role="status" aria-live="polite"></p>
+    </main>
+  </section>
+
+  <!-- ================= SETUP ================= -->
+  <section id="screen-setup" class="screen active yf-setup">
+    <header class="yf-topbar">
+      <div class="studio-shell yf-shell yf-topbar-in">
+        <a class="yf-lockup" href="#main" aria-label="小场面练习场">
+          <img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" />
+          <b>小场面</b><span>面试模拟</span>
+        </a>
+        <nav class="yf-nav" aria-label="主导航">
+          <button class="yf-nav-btn" id="btn-settings" type="button">设置与配置</button>
+          <span class="yf-badge off" id="llm-badge">未配置</span>
+        </nav>
+      </div>
+    </header>
+
+    <div class="update-banner" id="update-banner" hidden role="status" aria-live="polite">
+      <div><b id="update-title">有新版本</b><span id="update-notes"></span></div>
+      <div class="update-actions"><a class="yf-btn yf-btn-ghost" id="update-link" href="#" target="_blank" rel="noopener">下载新版</a><button class="yf-btn yf-btn-ghost" id="update-later" type="button">稍后</button></div>
+    </div>
+    <main id="main" class="studio-shell yf-shell yf-page">
+      <div class="yf-legacy-brand" hidden>
+        <div class="brand-lockup"><img class="brand-logo" src="/assets/brand/logo-96.webp" srcset="/assets/brand/logo-40.webp 40w, /assets/brand/logo-96.webp 96w" sizes="40px" width="40" height="40" alt="小场面" /><div class="brand-text"><b>小场面</b></div></div>
+        <div class="mast-kicker">小场面 · 语音面试</div>
+        <h1>小场面·AI 语音面试</h1>
+        <p class="mast-dek" style="text-align:left">练过了，都是小场面。</p>
+        <p class="brand-about"><a href="/brand.html">关于小场面</a></p>
+      </div>
+      <section class="yf-focus" id="focus-card" aria-labelledby="focus-title">
+        <p class="yf-focus-k">当前目标</p>
+        <h2 id="focus-title">先把一件经历说清楚</h2>
+        <p class="yf-focus-why" id="focus-why">回答时先给结论，再展开过程；这一场先建立基线。</p>
+        <div class="yf-focus-foot">
+          <span id="focus-source">还没有上一场记录</span>
+          <button class="yf-btn yf-btn-ghost" id="btn-focus-refresh" type="button">刷新目标</button>
+        </div>
+      </section>
+
+      <section class="yf-review-invite" id="review-invite">
+        <div><p class="yf-focus-k">待复习</p><h2 id="review-invite-title">错题复习</h2><p id="review-invite-sub">先语音重答，再看参考。</p></div>
+        <div class="yf-review-cta"><button class="yf-primary" id="btn-review-start" type="button">错题复习</button><button class="yf-btn yf-btn-ghost" id="btn-review-bank" type="button">错题库</button></div>
+      </section>
+
+      <section class="yf-brief" aria-label="本场资料">
+        <div class="yf-brief-main" id="brief-main">面试资料待填写</div>
+        <div class="yf-brief-sub" id="brief-sub">标准压力 · 声音默认</div>
+        <button class="yf-btn yf-btn-ghost" id="btn-setup" type="button">展开面试资料</button>
+      </section>
+
+
+      <div class="yf-cal-row">
+        <section class="yf-cal-entry" id="cal-entry">
+          <div><b>校准题库</b><span>约 2 分钟，评价 5 题即可结束；你的偏好会用于下一场出题。</span></div>
+          <button class="yf-btn yf-btn-ghost" id="btn-calibration" type="button">开始校准</button>
+        </section>
+        <section class="yf-mic-entry" id="cal-mic-slot" aria-label="麦克风测试"></section>
+      </div>
+
+      <section class="yf-settings" id="yf-settings" aria-labelledby="settings-h">
+        <div class="yf-settings-head"><h2 id="settings-h">面试设置</h2><span>开场前调整，随时可改</span></div>
+        <div class="yf-settings-grid">
+          <div class="yf-settings-col">          <div class="yf-group">
+          <div class="yf-field"><span class="yf-field-label"><b>面试官声音</b></span><div class="yf-row"><select class="yf-input" id="f-voice"></select><button class="yf-btn yf-btn-ghost" id="btn-preview" type="button">试听</button></div></div>
+          <div class="yf-field"><span class="yf-field-label"><b>压力强度</b><small>预设会同时调整下面四项</small></span><div class="yf-preset-row" role="group" aria-label="压力预设">
+            <button class="yf-preset preset" id="preset-gentle" type="button" data-preset="gentle">温和</button>
+            <button class="yf-preset preset" id="preset-standard" type="button" data-preset="standard">标准</button>
+            <button class="yf-preset preset" id="preset-pressure" type="button" data-preset="pressure">压力面</button>
+          </div></div>
+          <div class="yf-range"><label for="p-interrupt"><span>打断</span><b id="v-interrupt">15%</b><small>面试官突然插话的频率</small></label><input id="p-interrupt" type="range" min="0" max="60" step="5" value="15" /></div>
+          <div class="yf-range"><label for="p-harsh"><span>严厉</span><b id="v-harsh">3 / 5</b><small>质疑和追问的力度</small></label><input id="p-harsh" type="range" min="1" max="5" step="1" value="3" /></div>
+          <div class="yf-range"><label for="p-stress"><span>压力测试</span><b id="v-stress">15%</b><small>出压力题的概率</small></label><input id="p-stress" type="range" min="0" max="50" step="5" value="15" /></div>
+          <div class="yf-range"><label for="p-event"><span>意外事件</span><b id="v-event">25%</b><small>接电话、卡顿、冷场等</small></label><input id="p-event" type="range" min="0" max="50" step="5" value="25" /></div>
+          <div class="yf-range"><label for="f-endsilence"><span>停顿时长</span><b id="v-endsilence">3.5 秒</b><small>自动提交；推荐 3–5 秒</small></label><input id="f-endsilence" type="range" min="1000" max="10000" step="100" value="3500" /></div>
+          </div>
+
+</div>
+          <div class="yf-settings-col">          <div class="yf-group">
+          <h3>麦克风</h3>
+          <div class="yf-row"><select class="yf-input" id="f-mic" aria-label="麦克风设备"><option value="">系统默认麦克风</option></select><button class="yf-btn yf-btn-ghost" id="btn-mic-test" type="button">测试</button></div>
+          <div class="yf-meter" id="mic-meter" aria-hidden="true"><span id="mic-meter-bar"></span></div>
+          <div class="yf-hint" id="mic-hint">正在读取麦克风设备…</div>
+          <button class="yf-link" id="btn-mic-help" type="button" style="margin-top:6px">麦克风没权限？查看设置步骤</button>
+          <div class="mic-help" id="mic-help" hidden>
+            <b>三步打开麦克风</b>
+            <button class="yf-btn yf-btn-ghost" id="btn-open-mic-settings" type="button" style="margin:4px 0 8px">打开 Windows 麦克风设置</button>
+            <p>1. Windows 设置 → 隐私和安全性 → 麦克风：打开「麦克风访问」「允许应用访问麦克风」「允许桌面应用访问麦克风」。</p>
+            <p>2. 浏览器地址栏左侧的锁/权限图标 → 麦克风 → 允许；刷新页面。</p>
+            <p>3. 上面的麦克风下拉框选择你的耳机/USB 麦克风；Windows 声音设置 → 输入，确认设备已启用且未静音。</p>
+            <p>仍不行：换一个麦克风或发诊断包。</p>
+          </div>
+          </div>
+</div>
+        </div>
+      </section>
+
+      <section class="yf-trend" id="start-trend" aria-labelledby="trend-h">
+        <div class="yf-trend-head">
+          <h2 id="trend-h">近 10 场</h2>
+          <span id="trend-sub"></span>
+          <button class="yf-link" id="btn-trend-all" type="button">看全部</button>
+        </div>
+        <div class="yf-trend-bars" id="start-trend-bars"></div>
+        <p class="yf-trend-empty" id="start-trend-empty" hidden></p>
+      </section>
+    </main>
+
+    <footer class="yf-actionbar">
+      <div class="studio-shell yf-shell yf-actionbar-in">
+        <div class="yf-status">
+          <span class="yf-status-item" id="asr-ready"><i class="yf-dot"></i><span id="asr-ready-text">正在检查语音识别…</span></span>
+          <span class="yf-status-item"><i class="yf-dot" id="chk-profile-dot"></i><span id="chk-profile">面试资料</span></span>
+          <span class="yf-status-item"><i class="yf-dot" id="chk-key-dot"></i><span id="chk-key">模型 Key</span></span>
+          <span class="yf-status-item"><i class="yf-dot" id="chk-mic-dot"></i><span id="chk-mic">麦克风</span></span>
+        </div>
+        <div class="yf-cta">
+          <span class="yf-hint" id="start-hint"></span>
+          <span class="yf-cta-note">约 6–15 分钟</span>
+          <button class="yf-primary" id="btn-start" disabled type="button">开始练习</button>
+        </div>
+      </div>
+    </footer>
+
+
+  </section>
+
+  <!-- ================= REVIEW ================= -->
+  <section id="screen-review" class="screen yf-review-screen">
+    <header class="yf-topbar"><div class="studio-shell yf-shell yf-topbar-in">
+      <a class="yf-lockup" href="#main" aria-label="小场面练习场"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>错题复习</span></a>
+      <button class="yf-btn yf-btn-ghost" id="review-back" type="button">返回首页</button>
+    </div></header>
+    <main class="studio-shell yf-shell review-main" id="review-main"></main>
+  </section>
+
+  <!-- ================= CALIBRATION ================= -->
+  <section id="screen-calibration" class="screen yf-calibration">
+    <header class="yf-topbar"><div class="studio-shell yf-shell yf-topbar-in">
+      <a class="yf-lockup" href="#main" aria-label="小场面练习场"><img src="/assets/brand/logo-40.webp" width="28" height="28" alt="" /><b>小场面</b><span>题库校准</span></a>
+      <button class="yf-btn yf-btn-ghost" id="cal-back" type="button">← 返回首页</button>
+    </div></header>
+    <main class="studio-shell yf-shell cal-main">
+      <div id="cal-intro">
+        <p class="onb-kicker">题库校准</p>
+        <h1>让面试官更懂你</h1>
+        <p class="onb-sub">这一步是题库校准，不是面试，不用回答。只评价题目即可，评 5 题可结束，最多 10 题。题目评价将上传用于优化小场面出题逻辑，可在设置关闭上传。</p>
+<div class="cal-real-block">
+          <h3>近期真实面试题 <small>选填</small></h3>
+          <p>用作您的出题参考，也为了小场面能更懂您。上传前会信息脱敏，题目不会直接用于公共题库。</p>
+          <textarea class="yf-input yf-area" id="cal-real-text" rows="3" maxlength="300" placeholder="例如：如果用户留存下降，你会怎么拆解原因？"></textarea>
+          <div class="cal-real-row">
+            <select class="yf-input" id="cal-real-recency"><option value="week">近 1 周</option><option value="month">近 1 个月</option><option value="quarter">近 3 个月</option><option value="older">更久以前</option></select>
+            <button class="yf-btn yf-btn-ghost" id="cal-real-add" type="button">加入真题</button>
+          </div>
+          <ul class="cal-real-list" id="cal-real-list"></ul>
+        </div>
+    
+        <div class="cal-actions"><button class="yf-primary" id="cal-start" type="button">开始校准</button><button class="yf-btn yf-btn-ghost" id="cal-skip" type="button">暂时跳过，直接开始</button></div>
+      </div>
+      <div id="cal-question" hidden>
+        <div class="cal-progress"><span id="cal-progress-text">第 1 / 10 题</span><span>至少评 5 题</span></div>
+        <div class="cal-question" id="cal-qtext"></div>
+        <div class="cal-tags" id="cal-tags" role="group" aria-label="题目反馈标签">
+          <button class="cal-tag" type="button" data-cal-tag="realistic">真实</button>
+          <button class="cal-tag" type="button" data-cal-tag="generic">太泛</button>
+          <button class="cal-tag" type="button" data-cal-tag="duplicate">重复</button>
+          <button class="cal-tag" type="button" data-cal-tag="hard">太难</button>
+          <button class="cal-tag" type="button" data-cal-tag="irrelevant">与岗位无关</button>
+          <button class="cal-tag" type="button" data-cal-tag="other">其他</button>
+        </div>
+        <textarea class="yf-input yf-area cal-note" id="cal-note" rows="3" maxlength="200" placeholder="具体意见（选填，1–200 字）"></textarea>
+            <div class="cal-actions">
+          <button class="yf-primary" id="cal-next" type="button">提交并生成下一题</button>
+          <button class="yf-btn yf-btn-ghost" id="cal-finish" type="button" hidden>结束校准</button>
+        </div>
+        <p class="onb-status" id="cal-status" role="status" aria-live="polite"></p>
+      </div>
+      <div id="cal-done" hidden>
+        <p class="onb-kicker">校准完成</p>
+        <h1>出题方式已校准</h1>
+        <p class="onb-sub">下一场会按你的偏好出题。</p>
+        <div class="cal-actions"><button class="yf-primary" id="cal-back-home" type="button">回到首页</button></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="screen-history" class="screen">
+    <div class="studio-shell">
+      <header class="studio-top">
+        <div class="brand-lockup">
+          <img class="brand-logo" src="/assets/brand/logo-96.webp" srcset="/assets/brand/logo-40.webp 40w, /assets/brand/logo-96.webp 96w" sizes="40px" width="40" height="40" alt="小场面" />
+          <div class="brand-text"><b>小场面</b></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="chip-btn" id="btn-history-back" type="button">返回</button>
+        </div>
+      </header>
+
+      <main class="history-main">
+        <div class="history-hero">
+          <div class="mast-kicker">小场面 · 面试记录</div>
+          <h1>面试记录</h1>
+          <div class="mast-rule" aria-hidden="true"></div>
+        </div>
+
+        <div class="history-summary" id="history-summary"></div>
+        <div class="history-trend" id="history-trend"></div>
+
+        <div class="history-state" id="history-loading">正在读取面试记录…</div>
+        <div class="history-state empty" id="history-empty" hidden></div>
+        <div class="history-state error" id="history-error" hidden>
+          <p>读取面试记录失败。</p>
+          <button class="ghost-btn" id="btn-history-retry" type="button">重试</button>
+        </div>
+
+        <ol class="history-list" id="history-list"></ol>
+        <div class="history-more" id="history-more" hidden>
+          <button class="ghost-btn" id="btn-history-more" type="button">加载更多</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ================= CALL ================= -->
+  <section id="screen-call" class="screen">
+    <div class="call-shell">
+      <header class="call-top">
+        <div class="call-state"><span class="live-dot"></span><span id="call-state">正在接通</span></div>
+        <div class="call-top-actions">
+          <button class="sound-toggle" id="btn-call-sound" type="button" aria-pressed="true" title="音效开关">音效</button>
+          <div class="call-timer" id="call-timer">00:00</div>
+        </div>
+      </header>
+
+      <div class="call-progress yf-progress" id="call-progress" aria-label="面试进度">
+        <span class="cp on" data-cp="0">开场</span>
+        <span class="cp" data-cp="1">项目</span>
+        <span class="cp" data-cp="2">追问</span>
+        <span class="cp" data-cp="3">收尾</span>
+        <span class="call-qnum" id="call-qnum">第 1 题</span>
+      </div>
+
+      <div class="call-stage yf-call-stage">
+        <main class="call-main yf-call-main">
+          <div class="avatar-wrap">
+            <div class="avatar-ring" id="avatar-ring"></div>
+            <div class="avatar">面</div>
+          </div>
+          <div class="call-name">面试官</div>
+          <div class="call-sub" id="call-sub"></div>
+          <div class="call-question" id="call-question" aria-live="polite"></div>
+      <div class="answer-feedback yf-feedback" id="answer-feedback" hidden>
+        <span class="answer-feedback-label">这题怎么样？</span>
+        <button class="fb-tag" type="button" data-tag="realistic">真实</button>
+        <button class="fb-tag" type="button" data-tag="generic">太泛</button>
+        <button class="fb-tag" type="button" data-tag="duplicate">重复</button>
+        <button class="fb-tag" type="button" data-tag="hard">太难</button>
+        <button class="fb-tag" type="button" data-tag="other" id="fb-other-btn">其他</button>
+        <div class="fb-other" id="fb-other" hidden>
+          <textarea id="fb-note" rows="2" maxlength="200" placeholder="想怎么改这道题？1–200 字，仅存本机"></textarea>
+          <label class="fb-apply"><input type="checkbox" id="fb-note-apply" /> 用于下一场出题</label>
+          <div class="fb-other-actions"><button class="fb-save" id="fb-note-save" type="button">保存要求</button><button class="fb-cancel" id="fb-note-cancel" type="button">取消</button></div>
+          <p class="fb-paused" id="fb-paused" hidden>反馈输入中 · 面试已暂停</p>
+        </div>
+      </div>
+          <div class="recording-indicator" id="recording-indicator" hidden aria-live="polite"><span class="rec-dot"></span><span>正在录音</span><i></i><i></i><i></i></div>
+          <div class="yf-cut" id="call-cut" role="status" aria-live="assertive" hidden>
+            <b>被打断了</b><span>面试官接过了话头，先听他说完。你说过的部分已经记下。</span>
+          </div>
+          <div class="asr-state" id="asr-status" role="status" aria-live="polite" hidden>
+            <span class="asr-dot" aria-hidden="true"></span>
+            <span id="asr-status-text"></span>
+          </div>
+          <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </main>
+
+        <div class="captions yf-captions" id="captions" aria-live="polite"></div>
+      </div>
+
+
+      <div class="call-focus" id="call-focus" hidden><span>本场只练</span><b id="call-focus-text"></b></div>
+
+      <div class="call-bar yf-call-bar">
+        <button class="pad-btn" id="btn-clarify" type="button"><span>先问一下</span><small>每题一次</small></button>
+  <button class="pad-btn primary" id="btn-finish" type="button" disabled>说完了</button>
+              <button class="pad-btn" id="btn-captions" type="button">字幕</button>
+        <button class="pad-btn danger" id="btn-hangup" type="button">挂断</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ENDED ================= -->
+  <section id="screen-ended" class="screen">
+    <div class="ended-shell ended-split yf-ended">
+      <aside class="tape-card ended-left yf-ended-head">
+        <div class="yf-ended-top">
+          <div class="yf-ended-copy">
+            
+            <h2>本轮结束，面试辛苦了。</h2>
+            <p id="ended-meta"></p>
+          </div>
+          <div class="yf-ended-actions">
+            <button class="primary-btn" id="btn-again" type="button">再练一场</button>
+            <button class="primary-btn" id="btn-ended-home" type="button">回到首页</button>
+            <a class="yf-ended-feedback" id="ended-feedback-link" href="/feedback.html?from=ended">反馈问题或建议</a>
+          </div>
+        </div>
+              </aside>
+      
+      <section class="ended-report-panel yf-report-panel" aria-label="面试复盘">
+        <div class="ended-report-head">
+          <span>面试复盘</span>
+          <span id="ended-report-status">正在整理这场面试…</span>
+        </div>
+        <div id="ended-report-body" class="ended-report-body">
+          <div class="report-loading">
+            <div class="spinner"></div>
+            <div id="ended-report-stage">正在整理这场面试…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= DRAWERS ================= -->
+    <aside class="drawer yf-drawer" id="drawer-profile" role="dialog" aria-modal="true" aria-labelledby="drawer-profile-title">
+      <div class="yf-drawer-head">
+        <h2 id="drawer-profile-title">面试资料</h2>
+        <button class="yf-icon-btn" id="btn-drawer-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="yf-drawer-body">
+        <div class="yf-group">
+          <h3>面试信息</h3>
+          <label class="yf-field"><span class="yf-field-label"><b>目标岗位</b><em>*</em><small>例如：高级产品经理 · 3–5 年</small></span><input class="yf-input" id="f-role" type="text" placeholder="高级产品经理" autocomplete="off" /></label>
+          <label class="yf-field"><span class="yf-field-label"><b>个人背景</b><em>*</em><small>至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-background" rows="4" placeholder="3 年 SaaS 产品经验，负责会员增长；做过 0-1 项目。"></textarea></label>
+          <label class="yf-field"><span class="yf-field-label"><b>工作描述（JD）</b><em>*</em><small>粘贴招聘 JD，至少 10 个字</small></span><textarea class="yf-input yf-area" id="f-jd" rows="4" placeholder="负责商业化产品规划与落地；主导定价与打包策略。"></textarea></label>
+          <div class="yf-field"><span class="yf-field-label"><b>目标基线</b><small>选填</small></span>
+            <div class="yf-grid-3">
+              <label class="yf-field"><span class="yf-field-label"><small>城市</small></span><input class="yf-input" id="f-city" type="text" placeholder="杭州" autocomplete="off" /></label>
+              <label class="yf-field"><span class="yf-field-label"><small>工作年限</small></span><input class="yf-input" id="f-years" type="number" min="0" max="50" step="0.5" placeholder="3.5" inputmode="decimal" /></label>
+              <label class="yf-field"><span class="yf-field-label"><small>期望月薪（K）</small></span><input class="yf-input" id="f-salary" type="number" min="0" max="500" step="1" placeholder="25" inputmode="numeric" /></label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="yf-drawer-foot">
+        <button class="yf-primary yf-drawer-done" id="btn-drawer-done" type="button">完成</button>
+      </div>
+    </aside>
+
+
+  <div class="telemetry-consent" id="telemetry-consent" hidden role="dialog" aria-modal="true" aria-labelledby="telemetry-title">
+    <div class="telemetry-consent-card">
+      <p class="onb-kicker">帮助小场面变得更好</p>
+      <h3 id="telemetry-title">小场面用户改进计划</h3>
+      <p>小场面希望获取部分脱敏行为数据（如功能是否成功、失败原因、功能日志等）用于产品优化，您的个人信息、面试内容、录音、逐字稿或 API Key 等敏感数据绝不上传。</p>
+      <p class="fine">您可以随时在设置中关闭用户改进计划。</p>
+      <div class="row"><button class="yf-primary" id="telemetry-allow" type="button">同意</button><button class="yf-btn yf-btn-ghost" id="telemetry-deny" type="button">不同意</button></div>
+      <p class="fine"><a href="/privacy.html">查看隐私说明</a></p>
+    </div>
+  </div>
+  <div class="drawer-mask" id="drawer-mask"></div>
+  <aside class="drawer" id="drawer-settings" role="dialog" aria-modal="true" aria-label="设置">
+    <div class="drawer-head"><h3>设置</h3><button class="icon-btn" type="button" aria-label="关闭" data-close>×</button></div>
+    <div class="drawer-body">
+      <div class="settings-section">
+        <h4>模型连接</h4>
+        <label class="field"><span>厂商</span><select id="set-provider"></select></label>
+        <label class="field"><span>模型名</span>
+          <select id="set-model"></select>
+          <input id="set-model-custom" type="text" placeholder="输入自定义模型名" hidden />
+        </label>
+        <label class="field"><span>Base URL</span><input id="set-base" type="text" /></label>
+        <label class="field"><span>API Key *</span><input id="set-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+        <p class="fine" id="set-key-privacy">Key 仅存本机（DPAPI 加密），只发给你配置的厂商。</p>
+        <p class="fine" id="set-key-hint"></p>
+        <div class="key-guide-callout" id="key-guide-callout" hidden>
+          <div class="key-guide-copy"><b>还没有 API Key？</b><span>先看 3 分钟申请教程。</span></div>
+          <a class="ghost-btn" href="/guide-api-key.html">看教程</a>
+          <button class="key-guide-close" id="key-guide-close" type="button" aria-label="关闭教程提示" title="关闭">×</button>
+        </div>
+        <p class="key-guide-fallback" id="key-guide-fallback"><a class="key-guide-button" href="/guide-api-key.html">看 API Key 申请教程 →</a></p>
+        <div class="drawer-actions"><button class="ghost-btn" id="btn-test-llm">测试连接</button><button class="primary-btn small" id="btn-save-settings">保存</button></div>
+        <p class="fine" id="set-test-result"></p>
+        <p class="fine">测试使用当前填写内容；模型列表获取失败时可用自定义模型名。</p>
+      </div>
+
+      <div class="settings-section">
+        <h4>面试偏好</h4>
+        <label class="cal-setting"><input type="checkbox" id="set-opening-variation" checked /> 开场缓冲语偶尔变化</label>
+        <label class="cal-setting"><input type="checkbox" id="set-refine-answers" checked /> 自动整理回答（去语气词、补标点）</label>
+        <p class="fine">整理失败时保留原始回答。</p>
+      </div>
+
+      <div class="settings-section">
+        <h4>数据与隐私</h4>
+        <div class="improvement-row">
+          <label class="cal-setting improvement-check"><input type="checkbox" id="set-improvement" /> 参与</label>
+          <button class="improvement-link" id="btn-improvement-details" type="button" data-improvement-open>共享改进计划</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>记录与支持</h4>
+        <div class="settings-nav" aria-label="更多入口">
+          <button class="chip-btn" id="btn-history" type="button">面试记录 <span id="history-count" hidden>0</span></button>
+          <button class="chip-btn" id="btn-bank" type="button">题库 <span id="bank-count">0</span></button>
+        </div>
+        <div class="settings-divider" aria-hidden="true"></div>
+        <div class="settings-support-actions topbar-actions">
+          <a class="settings-action-btn chip-btn privacy-chip" href="/privacy.html">隐私</a>
+          <a class="settings-action-btn chip-btn" href="/brand.html">关于</a>
+          <a class="settings-action-btn chip-btn" href="/feedback.html?from=start">反馈</a>
+          <button class="settings-action-btn chip-btn" id="btn-diagnostics" type="button">导出诊断包</button>
+          <button class="settings-action-btn chip-btn" id="btn-sound" type="button" aria-pressed="true">音效</button>
+        </div>
+        <p class="fine" id="diag-status"></p>
+        <p class="fine app-version" id="app-version"></p>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="drawer-bank" role="dialog" aria-modal="true" aria-label="题库">
+    <div class="drawer-head"><h3>题库 <span id="bank-total" class="muted"></span></h3><button class="icon-btn" type="button" aria-label="关闭" data-close>×</button></div>
+    <div class="drawer-body"><ul class="bank-list" id="bank-list"></ul></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-review" role="dialog" aria-modal="true" aria-label="错题复习">
+    <div class="drawer-head"><h3>错题复习</h3><button class="icon-btn" type="button" aria-label="关闭" data-close>×</button></div>
+    <div class="drawer-body">
+      <div class="review-filters" role="group" aria-label="筛选">
+        <button class="chip-btn review-filter on" data-filter="all" type="button">全部</button>
+        <button class="chip-btn review-filter" data-filter="unreviewed" type="button">未复习</button>
+        <button class="chip-btn review-filter" data-filter="reviewed" type="button">已复习</button>
+      </div>
+      <p class="review-empty" id="review-empty" hidden>暂无错题。完成一场面试后，低于 60 分或未回答的题会出现在这里。</p>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </aside>
+
+  <div class="review-delete-modal" id="review-delete-modal" hidden role="dialog" aria-modal="true" aria-labelledby="review-delete-title">
+    <div class="review-delete-card">
+      <button class="review-delete-close" id="review-delete-close" type="button" aria-label="关闭">×</button>
+      <p class="onb-kicker">已从错题库移除</p>
+      <h3 id="review-delete-title">这道题怎么样？</h3>
+      <p class="review-delete-sub">可选：告诉我们为什么不想练它。不填也会关闭。</p>
+      <div class="review-delete-tags" id="review-delete-tags"><button type="button" data-tag="太泛">太泛</button><button type="button" data-tag="与岗位无关">与岗位无关</button><button type="button" data-tag="表述不清">表述不清</button><button type="button" data-tag="重复">重复</button></div>
+      <textarea id="review-delete-note" maxlength="500" placeholder="可选：补充你不满意的地方"></textarea>
+      <div class="row"><button class="yf-primary" id="review-delete-send" type="button">提交反馈</button><button class="yf-btn yf-btn-ghost" id="review-delete-dismiss" type="button">先放一边</button></div>
+      <p class="review-delete-status" id="review-delete-status"></p>
+    </div>
+  </div>
+
+  <aside class="drawer" id="drawer-review-bank" role="dialog" aria-modal="true" aria-label="错题库">
+    <div class="drawer-head"><h3>错题库</h3><button class="icon-btn" type="button" aria-label="关闭" data-close>×</button></div>
+    <div class="drawer-body">
+      <div class="review-filters"><button class="chip-btn review-bank-filter on" data-filter="all" type="button">全部</button><button class="chip-btn review-bank-filter" data-filter="unreviewed" type="button">未复习</button><button class="chip-btn review-bank-filter" data-filter="reviewed" type="button">已复习</button></div>
+      <div class="review-list" id="review-bank-list"></div>
+    </div>
+  </aside>
+
+  <aside class="drawer report yf-report-drawer" id="drawer-report" role="dialog" aria-modal="true" aria-label="面试复盘">
+    <div class="drawer-head"><h3>面试复盘</h3><button class="icon-btn" type="button" aria-label="关闭" data-close>×</button></div>
+    <div class="drawer-body" id="report-body"></div>
+  </aside>
+
+
+  <div class="share-modal" id="share-modal" hidden>
+    <div class="share-modal-head">
+      <b>分享复盘</b>
+      <button type="button" id="share-modal-close" aria-label="关闭分享预览">×</button>
+    </div>
+    <iframe id="share-modal-frame" title="分享复盘预览"></iframe>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="/sfx.js"></script>
+<script src="/improvement-modal.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
