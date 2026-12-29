@@ -6819,6 +6819,7 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
 
   async function init() {
     bind();
+    installMobileShell();
     document.body.classList.toggle("first-run-simple", firstRunPending());
     if (S.recordMode) {
       document.body.classList.add("record-mode");
@@ -6858,4 +6859,38 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
   }
 
   document.addEventListener("DOMContentLoaded", init);
+  function installMobileShell() {
+    if (document.getElementById("mobile-menu-btn")) return;
+    const btn = document.createElement("button");
+    btn.id = "mobile-menu-btn"; btn.className = "mobile-menu-btn"; btn.type = "button";
+    btn.setAttribute("aria-label", "打开菜单"); btn.textContent = "☰";
+    const overlay = document.createElement("div"); overlay.className = "mobile-drawer-overlay"; overlay.id = "mobile-drawer-overlay";
+    const drawer = document.createElement("nav"); drawer.className = "mobile-drawer"; drawer.id = "mobile-drawer"; drawer.setAttribute("aria-label", "手机菜单");
+    drawer.innerHTML = '<button class="close" id="mobile-drawer-close" type="button" aria-label="关闭菜单">×</button><h3>小场面</h3>' +
+      '<button data-mact="start" type="button">开始练习</button>' +
+      '<button data-mact="review" type="button">错题复习</button>' +
+      '<button data-mact="bank" type="button">错题库</button>' +
+      '<button data-mact="history" type="button">面试记录</button>' +
+      '<button data-mact="settings" type="button">设置与配置</button>' +
+      '<button data-mact="calibration" type="button">校准题库</button>' +
+      '<button data-mact="privacy" type="button">隐私说明</button>';
+    document.body.appendChild(btn); document.body.appendChild(overlay); document.body.appendChild(drawer);
+    const close = () => { drawer.classList.remove("on"); overlay.classList.remove("on"); };
+    btn.onclick = () => { drawer.classList.add("on"); overlay.classList.add("on"); };
+    overlay.onclick = close; document.getElementById("mobile-drawer-close").onclick = close;
+    drawer.querySelectorAll("[data-mact]").forEach((b) => {
+      b.onclick = () => {
+        const act = b.dataset.mact;
+        if (act === "privacy") { location.href = "/privacy.html"; return; }
+        close();
+        if (act === "start") { screen("setup"); }
+        else if (act === "settings") { const x = $("btn-settings"); if (x) x.click(); }
+        else if (act === "history") { const x = $("btn-history"); if (x) x.click(); }
+        else if (act === "review") { const x = $("btn-review-start"); if (x) x.click(); }
+        else if (act === "bank") { const x = $("btn-review-bank"); if (x) x.click(); }
+        else if (act === "calibration") { const x = $("btn-calibration"); if (x) x.click(); }
+      };
+    });
+  }
+
 })();
