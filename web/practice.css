@@ -1122,3 +1122,5 @@ body.post-first-run-reveal #cal-entry,body.post-first-run-reveal #yf-settings{an
   .yf-cta .yf-primary{width:100%!important;min-height:52px;font-size:17px}
   .yf-cta .yf-hint{text-align:center;width:100%}
 }
+
+@media(max-width:900px){.onb-main{padding-top:calc(88px + env(safe-area-inset-top))!important}}

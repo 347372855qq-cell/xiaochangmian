@@ -2863,8 +2863,12 @@ registerProcessor("mirror-pcm-tap", MirrorPcmTap);`;
       stopMicTest();
       S.micTestPassed = false;
       updateReady();
-      updateMicHint("无法打开麦克风，请允许权限或换一个设备。", true);
-      toast("麦克风测试失败");
+      const errName = (e && e.name) || "unknown";
+      const errMsg = (e && e.message) || "";
+      updateMicHint(`无法打开麦克风（${errName}）：请按下方三步检查权限/设备。`, true);
+      if ($("mic-help")) $("mic-help").hidden = false;
+      clientLog("mic test failed", `name=${errName}; msg=${errMsg.slice(0, 120)}; secure=${location.isSecureContext}; origin=${location.origin}`);
+      toast("麦克风测试失败：" + errName);
       if (btn) btn.disabled = false;
     }
   }
