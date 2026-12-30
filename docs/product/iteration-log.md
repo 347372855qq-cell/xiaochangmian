@@ -30,6 +30,7 @@
 - 移除 12 个已合并/已结束 worktree（Neon、feedback-round ×9、logo-motion-sfx），**分支全部保留（14 个）**；e2e 截图恢复为 git 版本；
 - 保留：repo/dist 的 Portable 0.1.3 正常包 67.7MB（SHA `5f32270f…`）、测试 Key 包 69.5MB（SHA `b0f0fdfe…`，仅私聊）、TXT 指南、`xiaochangmian-launcher.exe`；桌面 Android 0.1.7 APK（SHA `e7f3e761…`）；`D:\小场面` 安装版；`%LOCALAPPDATA%\Youpu\data` 真实数据；Youpu-sealed 旧 112 场封存；`D:\android-tools` 工具链；Git 全部分支与历史；
 - 原则：旧版本/中间产物不留本地，需要时从源码和 Git 重建；0.1.3 Release 仍未上传、安装器未签名未验证、外部用户 0 不变。
+- 清理后复核（2026-12-31）：8765 已拉起（health=True, 0.1.3）；两个保留 ZIP `testzip` 通过，正常包不含 `api_key_seed`、测试 Key 包含 seed；真实库仍 2 场、封存 1166 个文件未动、`D:\小场面` 在位；`verify_install`：health 与 4 项关键标记 PASS，但 `installed app.js differs from source` FAIL——差异为 12/30 移动端抽屉/麦克风诊断改动只进了源码，`D:\小场面` 仍为 0.1.3 桌面构建、未重新部署（非清理导致），下次桌面部署时同步。
 
 ## 0.1 每周整理 · 2026-12-27
 
