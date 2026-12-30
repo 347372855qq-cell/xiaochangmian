@@ -20,7 +20,7 @@ import com.chaquo.python.android.AndroidPlatform;
 public class MainActivity extends Activity {
     private WebView web;
     private static final int MIC_REQ = 1001;
-    private static final String URL = "http://127.0.0.1:8765/";
+    private static final String URL = "http://localhost:8765/";
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -56,7 +56,11 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> request.grant(request.getResources()));
+                android.util.Log.i("XCM", "onPermissionRequest " + java.util.Arrays.toString(request.getResources()));
+                runOnUiThread(() -> {
+                    try { request.grant(request.getResources()); }
+                    catch (Exception e) { android.util.Log.e("XCM", "grant failed", e); }
+                });
             }
         });
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -83,7 +87,7 @@ public class MainActivity extends Activity {
             boolean ok = false;
             try {
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection)
-                    new java.net.URL("http://127.0.0.1:8765/api/health").openConnection();
+                    new java.net.URL("http://localhost:8765/api/health").openConnection();
                 c.setConnectTimeout(500);
                 c.setReadTimeout(500);
                 ok = c.getResponseCode() == 200;

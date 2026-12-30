@@ -1100,10 +1100,10 @@ body.post-first-run-reveal #cal-entry,body.post-first-run-reveal #yf-settings{an
 .mobile-drawer .close{position:absolute;top:12px;right:12px;width:40px;min-height:40px;padding:0;text-align:center;font-size:20px}
 @media(max-width:900px){
   .mobile-menu-btn{display:flex;align-items:center;justify-content:center;position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:80;width:46px;height:46px;border-radius:50%;border:1px solid var(--yf-line);background:#fff;color:var(--yf-ink);font-size:22px;box-shadow:0 4px 14px rgba(23,63,53,.14)}
-  .yf-topbar,.yf-legacy-brand,.mast-kicker,.mast-dek,.brand-lockup,.brand-about{display:none!important}
+  #screen-setup>.yf-topbar,#screen-onboarding>.yf-topbar,.yf-legacy-brand,.mast-kicker,.mast-dek,.brand-lockup,.brand-about{display:none!important}
   body{padding-top:0!important}
   .yf-page,.studio-shell,.yf-shell{max-width:none!important;width:auto!important;padding-left:14px!important;padding-right:14px!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box}
-  .yf-page{padding-top:calc(66px + env(safe-area-inset-top))!important;padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+  .yf-page{padding-top:calc(96px + env(safe-area-inset-top))!important;padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
   .yf-focus{padding:20px 16px!important;border-radius:16px}
   .yf-focus h1{font-size:30px!important;line-height:1.2!important;word-break:normal!important;overflow-wrap:normal!important}
   .yf-focus p{font-size:14px!important;line-height:1.7!important}
@@ -1112,8 +1112,8 @@ body.post-first-run-reveal #cal-entry,body.post-first-run-reveal #yf-settings{an
   .yf-review-invite{flex-direction:column!important;align-items:stretch!important;gap:14px!important;padding:16px!important}
   .yf-review-invite>div:first-child{width:100%!important;min-width:0!important}
   .yf-review-invite h2,.yf-review-invite p{word-break:normal!important;overflow-wrap:normal!important}
-  .yf-review-cta{display:flex!important;width:100%!important;gap:10px!important;flex-wrap:wrap!important}
-  .yf-review-cta button{flex:1 1 44%;min-height:48px;min-width:0}
+  .yf-review-cta{display:flex!important;width:100%!important;gap:10px!important;flex-wrap:nowrap!important;justify-content:stretch!important}
+  .yf-review-cta button{flex:1 1 0!important;width:50%!important;min-width:0!important;min-height:50px!important;padding:0 8px!important;font-size:15px!important}
   .yf-brief,.yf-settings,.yf-mic-entry{width:100%!important;box-sizing:border-box}
   .yf-row{flex-wrap:wrap!important}
   .yf-row .yf-input{flex:1 1 100%!important;min-width:0!important}
