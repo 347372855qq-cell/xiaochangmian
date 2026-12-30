@@ -13,7 +13,7 @@
 ## 安装
 
 - 便携版：解压后运行 `xiaochangmian-launcher.exe`；
-- 安装版：运行 Setup；未签名，SmartScreen 可能拦截；
+- 仅提供便携版；Setup 安装器未签名、未验证，已从本地产物移除并继续冻结（需要时重新构建）；
 - 数据仍在 `%LOCALAPPDATA%\Youpu\data`。
 
 ## 已知限制

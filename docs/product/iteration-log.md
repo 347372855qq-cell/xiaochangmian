@@ -2,26 +2,34 @@
 
 > 原内部名：有谱 YOUPU。用户品牌已切到「小场面」，历史记录中的旧名保留。
 
-更新：2026-12-27
+更新：2026-12-31
 用途：记录产品从原型到当前形态的迭代过程、关键思考、落地/未落地内容，供复盘、面试回答和简历提炼。
 维护：每次有实质沟通或修改后追加/更新；每个阶段结束做一次压缩整理。
 原则：**不把假设写成事实，不把测试绿写成用户价值。**
 
 ## 0. 先看这一页：项目一句话
 
-> 小场面是一个 Windows 本地优先的 AI 语音模拟面试产品：本机保存录音、记录和 Key，用用户自己的 API Key 调模型完成追问、打断与复盘；在线 Edge 语音识别为主，DeepSeek ASR 只做中断恢复，安装包暂不含本地 Whisper。
+> 小场面是一个 Windows 本地优先的 AI 语音模拟面试产品（2026-12 起有 Android 内测移植：Chaquopy 内嵌本地服务 + WebView）：本机保存录音、记录和 Key，用用户自己的 API Key 调模型完成追问、打断与复盘；在线 Edge 语音识别为主，DeepSeek ASR 只做中断恢复，安装包暂不含本地 Whisper。
 
 当前阶段：**0.1.3 已合并 Neon 修复、部署并瘦身；测试 Key 便携包与普通便携包已就绪；但 GitHub Release 仍只有旧 v0.1.1，0.1.3 未上传，外部用户仍为 0；安装器未验证、未签名。**
 这句话必须保留：没有外部用户、留存、付费数据，不能把“功能完成”说成“产品已验证”。
 
-**当前真实状态（2026-12-27）**
+**当前真实状态（2026-12-31）**
 
 - 0.1.3 已合并 Neon 修复并部署 `D:\小场面`；事实区已删除；瘦身至 160MB/67.7MB；
 - 用户真机 session 3：3 题有答案、`source=llm`；第一题提交恢复；
 - 测试 Key 包可自动导入 DPAPI；仅私聊；
 - GitHub Release 仍只有 v0.1.1；0.1.3 未上传；外部用户仍 0；
 - 8765 每次重启需手动拉起；PRD-032/033 Draft；安装器未签名未验证；
-- 数据：旧 112 场封存；当前 2 场旧自测 + 1 场预览验证（预览临时数据）；0 错题/反馈。
+- 数据：旧 112 场封存；当前 2 场旧自测 + 1 场预览验证（预览临时数据）；0 错题/反馈；
+- Android 内测移植（12/29–30）：Chaquopy 16.1 + Python 3.11 + 现有 FastAPI + WebView；桌面最新 `小场面-Android-0.1.7.apk`（24.2MB, debug 签名）；MuMu 安卓 12 实测可启动、页面加载、移动抽屉/等宽按钮/首页安全区、外链系统浏览器；麦克风权限桥已触发 `onPermissionRequest`，但 MuMu 无音频输入设备（`Unable to select audio device`），真机麦克风仍未定位；APK 未内置测试 Key；TTS/ASR/完整面试与分享图未在安卓端验证。
+
+**本地资产清理（2026-12-31）**
+
+- 删除约 2.4GB 旧产物/中间缓存：repo/dist 旧 Setup 0.1.0–0.1.3（未验证）、Portable 0.1.2、旧中文 launcher、旧 MD 指南、`小场面-server` 旧 PyInstaller 构建（354.8MB）；根工作区 dist/build、重复 0.1.3 ZIP、start-neon-preview.ps1、lean/full-data-test；repo/data 旧 Whisper 模型（463.7MB）/audio/logs/测试库与旧 dev 配置（保留 `feedback_config.json`）；`.cowork-temp`、`%TEMP%\xcm-*`；桌面 Android 0.1.3–0.1.6 APK；
+- 移除 12 个已合并/已结束 worktree（Neon、feedback-round ×9、logo-motion-sfx），**分支全部保留（14 个）**；e2e 截图恢复为 git 版本；
+- 保留：repo/dist 的 Portable 0.1.3 正常包 67.7MB（SHA `5f32270f…`）、测试 Key 包 69.5MB（SHA `b0f0fdfe…`，仅私聊）、TXT 指南、`xiaochangmian-launcher.exe`；桌面 Android 0.1.7 APK（SHA `e7f3e761…`）；`D:\小场面` 安装版；`%LOCALAPPDATA%\Youpu\data` 真实数据；Youpu-sealed 旧 112 场封存；`D:\android-tools` 工具链；Git 全部分支与历史；
+- 原则：旧版本/中间产物不留本地，需要时从源码和 Git 重建；0.1.3 Release 仍未上传、安装器未签名未验证、外部用户 0 不变。
 
 ## 0.1 每周整理 · 2026-12-27
 
